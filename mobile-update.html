@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.154';
+  var BUNDLED_VER = '48.8.156';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
     var otaVer = localStorage.getItem('mavro_ota_ver') || '';
@@ -341,7 +341,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.154";
+const MAVRO_APP_VERSION = "48.8.156";
   // Device pairToken, ownerSession, and tlsPin are NEVER stored in plaintext localStorage!
   var _mavroWebCryptoKey = null;
   function _openVaultIdb(){
@@ -828,7 +828,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     lastBeaconCheck = Date.now();
     try {
       var topic = state.beaconTopic || mavroBeaconTopic(state.pairToken);
-      var r = await raceTimeout(fetch("https://ntfy.sh/" + topic + "/json?poll=1&since=12h", { cache: "no-store" }), 4000);
+      var r = await raceTimeout(fetch("https://ntfy.sh/" + topic + "/json?poll=1&since=12h", { cache: "no-store" }), 9000);
       if (!r.ok) return "";
       var raw = await raceTimeout(r.text(), 4000);
       var lines = raw.trim().split(/\r?\n/).filter(Boolean);
@@ -1788,7 +1788,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         toast("⛔ تعذر حذف القسم");
       }
     },
-    refresh: function(){ if (getOfflineQueue().length > 0) flushOfflineQueue(false); loadTab(state.tab, true); if (window._mavro && window._mavro.checkApkUpdateSilent) window._mavro.checkApkUpdateSilent(); toast("جاري التحديث لايف..."); },
+    refresh: function(){ if (getOfflineQueue().length > 0) flushOfflineQueue(false); if (state.offline && state.pairToken) { lastBeaconCheck = 0; discoverFromCloudBeacon(true).then(function(){ loadTab(state.tab, true); }); } else { loadTab(state.tab, true); } if (window._mavro && window._mavro.checkApkUpdateSilent) window._mavro.checkApkUpdateSilent(); toast("جاري التحديث لايف..."); },
     flushQueue: function(){ flushOfflineQueue(true); },
     logout: function(){
       state.logoutConfirmModal = true;
@@ -3504,6 +3504,10 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       bodyHtml += '<div class="pills">' + periods.map(function(p){
         return '<button class="pill '+(state.period===p[0]?'active':'')+'" onclick="_mavro.setPeriod(\''+p[0]+'\')">'+p[1]+'</button>';
       }).join("") + '</div>';
+      var _ts = Number(st.totalSales || 0), _np = Number(st.netProfit || 0), _ic = Number(st.invoiceCount || 0);
+      var _margin = _ts > 0 ? ((_np / _ts) * 100).toFixed(1) : "0.0";
+      var _avgInv = _ic > 0 ? (_ts / _ic).toFixed(0) : "0";
+      bodyHtml += '<div style="margin:0 0 12px;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,#0f766e,#1d4ed8);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 6px 18px rgba(15,118,110,.26)"><div><div style="font-size:10.5px;opacity:.9;font-weight:700">📊 مؤشر الأداء الذكي</div><div style="font-size:14px;font-weight:900;margin-top:2px">هامش الربح: '+_margin+'%</div></div><div style="text-align:left"><div style="font-size:10.5px;opacity:.9;font-weight:700">🧾 متوسط الفاتورة</div><div style="font-size:14px;font-weight:900;margin-top:2px">'+num(_avgInv)+' ج.م</div></div></div>';
       bodyHtml += '<div class="kpi-grid">' +
         '<div class="kpi"><div class="lbl">💰 إجمالي المبيعات</div><div class="val" style="color:var(--accent)">'+num(st.totalSales)+' ج.م</div></div>' +
         '<div class="kpi"><div class="lbl">📈 صافي الربح</div><div class="val" style="color:var(--cyan)">'+num(st.netProfit)+' ج.م</div></div>' +
@@ -3829,6 +3833,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         '</div>';
       }
     } else if (state.tab === "manage"){
+      bodyHtml += '<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px"><div><div style="font-weight:900;font-size:13px">🚀 تحديثات تطبيق المدير</div><div class="muted" style="font-size:11px">الإصدار الحالي: v'+MAVRO_APP_VERSION+'</div></div><button type="button" class="btn-sm btn-blue" style="padding:8px 13px;font-weight:900" onclick="_mavro.checkApkUpdate()">⚡ فحص التحديث</button></div>';
       bodyHtml +=
         '<div class="card" style="border-color:rgba(217,119,6,.45);background:rgba(217,119,6,.10);margin-bottom:12px">' +
           '<div class="row" style="gap:8px;align-items:center">' +
@@ -4445,7 +4450,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '<div class="row" style="gap:8px;justify-content:flex-start;flex:1;min-width:0">' +
             '<img src="mavro-icon.png" alt="M" style="width:30px;height:30px;border-radius:9px;background:#fff;padding:2px;object-fit:contain;border:1px solid #cbd5e1;flex-shrink:0"/>' +
             '<div style="min-width:0;flex:1">' +
-              '<div style="display:flex;align-items:center;gap:5px;min-width:0"><span style="font-weight:900;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(storeName)+'</span><span style="display:inline-block;padding:1px 6px;border-radius:999px;background:#0ea5e9;color:#fff;font-weight:900;font-size:9.5px;flex-shrink:0">v'+MAVRO_APP_VERSION+'</span></div>' +
+              '<div style="display:flex;align-items:center;gap:5px;min-width:0"><span style="font-weight:900;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(storeName)+'</span><span style="display:inline-block;padding:1px 6px;border-radius:999px;background:#0d9488;color:#fff;font-weight:900;font-size:9.5px;flex-shrink:0">✨ v'+MAVRO_APP_VERSION+'</span></div>' +
               '<div class="muted" style="font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(function(ts){ts=ts?String(ts).replace(/([0-9\u0660-\u0669]{1,2}:[0-9\u0660-\u0669]{2}):[0-9\u0660-\u0669]{2}/,'$1'):'';return state.offline?'محفوظ محلياً'+(ts?' • '+ts:''):'🟢 متصل'+(ts?' • '+ts:'');})(state.lastSync)+'</div>' +
             '</div>' +
           '</div>' +
@@ -4626,7 +4631,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       }
     } catch(e){}
   }, 5000);
-  setInterval(function(){ if(state.offline && state.pairToken && state.user && !inFlight && !isUserTyping() && !state.receiptModal && !state.advanceModal && !state.empHistoryModal && !state.editModal && !state.relinkModal && !state.auditDetailModal && !state.partialReturnModal && !state.deliveryReceiptModal && !state.delPartialReturnModal) loadTab(state.tab, false); }, 6000);
+  setInterval(function(){ if(state.offline && state.pairToken && state.user && !inFlight && !isUserTyping() && !state.receiptModal && !state.advanceModal && !state.empHistoryModal && !state.editModal && !state.relinkModal && !state.auditDetailModal && !state.partialReturnModal && !state.deliveryReceiptModal && !state.delPartialReturnModal) { if (state.offline && state.pairToken && Date.now() - lastBeaconCheck > 15000) { discoverFromCloudBeacon(false).then(function(){ loadTab(state.tab, false); }); } else { loadTab(state.tab, false); } } }, 6000);
   try {
     window.addEventListener("online", function(){
       lastBeaconCheck = 0;
@@ -4660,11 +4665,36 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     if (_otaBusy) return;
     _otaBusy = true;
     try {
-      var res = await fetch("https://raw.githubusercontent.com/OmarZ11511/Mavro-Updates/main/mobile-update.html?_t=" + Date.now(), { cache: "no-store" });
-      if (!res.ok) { if (manual) toast("تعذر فحص تحديثات التطبيق حالياً", true); return; }
-      var html = await res.text();
-      if (!html || html.length < 50000 || html.indexOf("MAVRO_APP_VERSION") === -1 || html.indexOf("</html>") === -1) {
-        if (manual) toast("ملف التحديث غير مكتمل حالياً", true);
+      var sha = "";
+      try {
+        var cr = await raceTimeout(fetch("https://api.github.com/repos/OmarZ11511/Mavro-Updates/commits/main?_t=" + Date.now(), { cache: "no-store" }), 5000);
+        if (cr && cr.ok) {
+          var cj = await cr.json();
+          if (cj && cj.sha) sha = String(cj.sha).trim();
+        }
+      } catch(e){}
+      var urls = [];
+      if (sha) {
+        urls.push("https://cdn.jsdelivr.net/gh/OmarZ11511/Mavro-Updates@" + sha + "/mobile-update.html");
+        urls.push("https://raw.githubusercontent.com/OmarZ11511/Mavro-Updates/" + sha + "/mobile-update.html");
+      }
+      urls.push("https://raw.githubusercontent.com/OmarZ11511/Mavro-Updates/main/mobile-update.html?_t=" + Date.now());
+      urls.push("https://cdn.jsdelivr.net/gh/OmarZ11511/Mavro-Updates@main/mobile-update.html?_t=" + Date.now());
+      var html = "";
+      for (var ui = 0; ui < urls.length; ui++) {
+        try {
+          var res = await raceTimeout(fetch(urls[ui], { cache: "no-store" }), 9000);
+          if (res && res.ok) {
+            var txt = await raceTimeout(res.text(), 9000);
+            if (txt && txt.length >= 50000 && txt.indexOf("MAVRO_APP_VERSION") !== -1 && txt.indexOf("</html>") !== -1) {
+              html = txt;
+              break;
+            }
+          }
+        } catch(e){}
+      }
+      if (!html) {
+        if (manual) toast("تعذر الاتصال بسحابة التحديثات حالياً — تأكد من الإنترنت", true);
         return;
       }
       var m = html.match(/MAVRO_APP_VERSION\s*=\s*['"]([^'"]+)['"]/);
