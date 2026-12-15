@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.151';
+  var BUNDLED_VER = '48.8.152';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
     var otaVer = localStorage.getItem('mavro_ota_ver') || '';
@@ -27,10 +27,28 @@
       return;
     }
     sessionStorage.setItem('mavro_ota_booting', otaVer);
-    window.__MAVRO_OTA_ACTIVE__ = true;
-    document.open();
-    document.write(otaHtml);
-    document.close();
+    window.__MAVRO_OTA_SWAPPING__ = true;
+    function swapOta(){
+      try {
+        window.__MAVRO_OTA_SWAPPING__ = false;
+        window.__MAVRO_OTA_ACTIVE__ = true;
+        document.open();
+        document.write(otaHtml);
+        document.close();
+      } catch (err) {
+        try {
+          localStorage.removeItem('mavro_ota_html');
+          localStorage.removeItem('mavro_ota_ver');
+          sessionStorage.removeItem('mavro_ota_booting');
+        } catch(x){}
+        window.location.reload();
+      }
+    }
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', function(){ setTimeout(swapOta, 0); }, { once: true });
+    } else {
+      setTimeout(swapOta, 0);
+    }
   } catch (e) {}
 })();
 </script>
@@ -231,6 +249,7 @@ window.onerror = function(msg, src, line) {
   if (el) el.innerHTML = '<div class="center-screen"><div class="auth-card"><div class="err">خطأ تشغيل: ' + String(msg) + ' (سطر ' + line + ')</div></div></div>';
 };
 (function(){
+  if (window.__MAVRO_OTA_SWAPPING__) return;
   var inFlight = false;
 
   var mobileFontScale = 100;
@@ -322,7 +341,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = '48.8.151';
+const MAVRO_APP_VERSION = '48.8.152';
   // Device pairToken, ownerSession, and tlsPin are NEVER stored in plaintext localStorage!
   var _mavroWebCryptoKey = null;
   function _openVaultIdb(){
@@ -4548,8 +4567,10 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       });
     }
   }
-  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", boot);
-  else boot();
+  var _mavroBooted = false;
+  function safeBoot(){ if (_mavroBooted) return; _mavroBooted = true; boot(); }
+  if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", safeBoot); setTimeout(safeBoot, 150); }
+  else safeBoot();
   function isUserTyping(){
     var ae = document.activeElement;
     if (ae && (ae.tagName === "INPUT" || ae.tagName === "SELECT" || ae.tagName === "TEXTAREA")) return true;
