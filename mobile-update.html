@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.153';
+  var BUNDLED_VER = '48.8.154';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
     var otaVer = localStorage.getItem('mavro_ota_ver') || '';
@@ -341,7 +341,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = '48.8.153';
+const MAVRO_APP_VERSION = "48.8.154";
   // Device pairToken, ownerSession, and tlsPin are NEVER stored in plaintext localStorage!
   var _mavroWebCryptoKey = null;
   function _openVaultIdb(){
@@ -1354,7 +1354,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           }
           state.lastAuditId = newestA.id;
         }
-        state.lastSync = res.data.serverTime || new Date().toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit",second:"2-digit"});
+        state.lastSync = String(res.data.serverTime || new Date().toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"})).replace(/([0-9\u0660-\u0669]{1,2}:[0-9\u0660-\u0669]{2}):[0-9\u0660-\u0669]{2}/, "$1");
         saveCache();
       } else {
         state.offline = true;
@@ -3500,7 +3500,6 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 
 
     if (state.tab === "home"){
-      bodyHtml += '<div style="margin:0 0 12px;padding:12px 14px;border-radius:16px;background:linear-gradient(135deg,#7c3aed,#2563eb);color:#fff;font-weight:900;font-size:13px;display:flex;align-items:center;justify-content:space-between;box-shadow:0 6px 18px rgba(124,58,237,.28)"><span>🚀 تم التحديث السحابي الفوري بنجاح!</span><span style="background:rgba(255,255,255,.22);padding:3px 9px;border-radius:999px;font-size:11px">v48.8.153</span></div>';
       var periods = [["all","الكل"],["today","اليوم"],["week","أسبوع"],["month","شهر"],["year","سنة"]];
       bodyHtml += '<div class="pills">' + periods.map(function(p){
         return '<button class="pill '+(state.period===p[0]?'active':'')+'" onclick="_mavro.setPeriod(\''+p[0]+'\')">'+p[1]+'</button>';
@@ -4446,8 +4445,8 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '<div class="row" style="gap:8px;justify-content:flex-start;flex:1;min-width:0">' +
             '<img src="mavro-icon.png" alt="M" style="width:30px;height:30px;border-radius:9px;background:#fff;padding:2px;object-fit:contain;border:1px solid #cbd5e1;flex-shrink:0"/>' +
             '<div style="min-width:0;flex:1">' +
-              '<div style="display:flex;align-items:center;gap:5px;min-width:0"><span style="font-weight:900;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(storeName)+'</span><span style="display:inline-block;padding:1px 6px;border-radius:999px;background:#7c3aed;color:#fff;font-weight:900;font-size:9.5px;flex-shrink:0">✨ v'+MAVRO_APP_VERSION+'</span></div>' +
-              '<div class="muted" style="font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(state.offline?'محفوظ محلياً'+(state.lastSync?' • '+state.lastSync:''):'🟢 متصل'+(state.lastSync?' • '+state.lastSync:''))+'</div>' +
+              '<div style="display:flex;align-items:center;gap:5px;min-width:0"><span style="font-weight:900;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(storeName)+'</span><span style="display:inline-block;padding:1px 6px;border-radius:999px;background:#0ea5e9;color:#fff;font-weight:900;font-size:9.5px;flex-shrink:0">v'+MAVRO_APP_VERSION+'</span></div>' +
+              '<div class="muted" style="font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(function(ts){ts=ts?String(ts).replace(/([0-9\u0660-\u0669]{1,2}:[0-9\u0660-\u0669]{2}):[0-9\u0660-\u0669]{2}/,'$1'):'';return state.offline?'محفوظ محلياً'+(ts?' • '+ts:''):'🟢 متصل'+(ts?' • '+ts:'');})(state.lastSync)+'</div>' +
             '</div>' +
           '</div>' +
           '<div class="row" style="gap:4px;flex-shrink:0">' +
