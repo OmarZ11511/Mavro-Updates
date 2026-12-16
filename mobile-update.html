@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.162';
+  var BUNDLED_VER = '48.8.163';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
     var otaVer = localStorage.getItem('mavro_ota_ver') || '';
@@ -234,8 +234,10 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 .nav button{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card,.subcard,.kpi,.inv-tile,.audit-meta-box,.audit-kv{min-width:0;max-width:100%;overflow-wrap:break-word;word-wrap:break-word}
 .kpi .val,.inv-tile-v{font-size:clamp(14px,4.4vw,20px) !important;line-height:1.25 !important;overflow-wrap:anywhere;word-break:break-word}
-.modal-bg{padding:10px}
-.modal{width:100%;max-width:min(96vw,440px);max-height:90dvh;overflow-y:auto}
+html.modal-open,body.modal-open{overflow:hidden !important;overscroll-behavior:none !important;touch-action:none}
+.modal-bg{padding:10px;overscroll-behavior:contain;touch-action:none}
+.modal{width:100%;max-width:min(96vw,440px);max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
+.rcpt-scroll{overscroll-behavior:contain;touch-action:pan-y}
 .toast,#mavroToastEl{max-width:92vw;text-align:right;line-height:1.45;border-radius:12px;bottom:78px;top:auto}
 @media (max-width:390px){
   .wrap{padding:9px}
@@ -361,7 +363,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.162";
+const MAVRO_APP_VERSION = "48.8.163";
   // Device pairToken, ownerSession, and tlsPin are NEVER stored in plaintext localStorage!
   var _mavroWebCryptoKey = null;
   function _openVaultIdb(){
@@ -3552,7 +3554,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var _avgInv = _ic > 0 ? (_ts / _ic).toFixed(0) : "0";
       var _netFinal = _np - _ex;
       bodyHtml += '<div style="margin:0 0 12px;padding:14px;border-radius:18px;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;box-shadow:0 8px 22px rgba(79,70,229,.28)">' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><span style="font-size:12px;font-weight:900">💎 ملخص الأداء الذكي</span><span style="background:rgba(255,255,255,.2);padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800">v48.8.162</span></div>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><span style="font-size:12px;font-weight:900">💎 ملخص الأداء الذكي</span><span style="background:rgba(255,255,255,.2);padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800">v48.8.163</span></div>' +
         '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center">' +
           '<div style="background:rgba(255,255,255,.14);border-radius:12px;padding:8px 4px"><div style="font-size:10px;opacity:.9">📊 هامش الربح</div><div style="font-size:13.5px;font-weight:900;margin-top:2px">'+_margin+'%</div></div>' +
           '<div style="background:rgba(255,255,255,.14);border-radius:12px;padding:8px 4px"><div style="font-size:10px;opacity:.9">🧾 متوسط الفاتورة</div><div style="font-size:13.5px;font-weight:900;margin-top:2px">'+num(_avgInv)+' ج.م</div></div>' +
@@ -4540,6 +4542,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     } catch(e){}
     __restoreInputs(); if(window.__mavroApplyAutoDir) window.__mavroApplyAutoDir();
     if (window._mavro && _mavro.applyLabelOverrides) _mavro.applyLabelOverrides();
+    try { var _hm = !!document.querySelector(".modal-bg"); document.documentElement.classList.toggle("modal-open", _hm); document.body.classList.toggle("modal-open", _hm); } catch(e){}
     if (state.receiptModal) { requestAnimationFrame(function(){ if (window._mavro && _mavro.syncRcptScroll) _mavro.syncRcptScroll(); }); setTimeout(function(){ if (window._mavro && _mavro.syncRcptScroll) _mavro.syncRcptScroll(); }, 60); }
   }
 
