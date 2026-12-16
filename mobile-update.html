@@ -364,7 +364,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.178";
+const MAVRO_APP_VERSION = "48.8.182";
   // Device pairToken, ownerSession, and tlsPin are NEVER stored in plaintext localStorage!
   var _mavroWebCryptoKey = null;
   function _openVaultIdb(){
@@ -503,6 +503,7 @@ const MAVRO_APP_VERSION = "48.8.178";
       if (typeof cached.lowStockCount === "number") state.lowStockCount = cached.lowStockCount;
       if (cached.invoices) state.invoices = cached.invoices;
       if (cached.products) state.products = cached.products;
+      if (cached.invSummary) state.invSummary = cached.invSummary;
       if (cached.audits) state.audits = cached.audits;
       if (cached.employees) state.employees = cached.employees;
       if (cached.users) state.users = cached.users;
@@ -816,24 +817,46 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     } catch(e){}
   }
 
+  function compactProductForCache(p){
+    return {
+      id: p.id,
+      name: p.name || "",
+      barcode: p.barcode || "",
+      category: p.category || "",
+      cost: Number(p.cost || 0),
+      price: Number(p.price || 0),
+      stock: Number(p.stock || 0),
+      minStock: Number(p.minStock != null ? p.minStock : 5),
+      expiry: p.expiry || "",
+      _pendingSync: p._pendingSync ? true : undefined
+    };
+  }
   function saveCache(){
-    try {
-      localStorage.setItem("mavro_apk_cache", JSON.stringify({
+    var buildPayload = function(prodLimit){
+      return JSON.stringify({
         settings: state.settings,
         stats: state.stats,
-        invoices: state.invoices.slice(0, 30),
-        products: state.products.slice(0, 60),
+        invoices: state.invoices.slice(0, 40),
+        products: (state.products || []).slice(0, prodLimit).map(compactProductForCache),
         audits: state.audits.slice(0, 50),
         employees: state.employees,
         users: state.users,
-        expenses: state.expenses.slice(0, 30),
-        customers: state.customers.slice(0, 30),
+        expenses: state.expenses.slice(0, 40),
+        customers: state.customers.slice(0, 50),
         warehouses: state.warehouses,
+        invSummary: state.invSummary,
         enabledModules: state.enabledModules,
         lowStockCount: Number(state.lowStockCount || 0),
         lastSync: state.lastSync
-      }));
-    } catch(e){}
+      });
+    };
+    try {
+      localStorage.setItem("mavro_apk_cache", buildPayload(3000));
+    } catch(e){
+      try { localStorage.setItem("mavro_apk_cache", buildPayload(1200)); } catch(e2){
+        try { localStorage.setItem("mavro_apk_cache", buildPayload(300)); } catch(e3){}
+      }
+    }
   }
 
   function isModEnabled(id){
@@ -1267,7 +1290,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         if (res.status === 403 && res.data && res.data.revoked) {
           activeUrl = "";
           state.pairToken = ""; state.baseUrl = ""; state.lanUrl = ""; state.storeId = ""; state.user = null;
-          state.pairErr = res.data.error || "⛔ تم طرد هذا الموبايل وإلغاء ربطه من كمبيوتر المحل";
+          state.pairErr = res.data.error || "🔒 تم إيقاف صلاحية وصول هذا الهاتف إلى النظام من حاسوب المتجر";
           try {
             vaultRemove("mavro_apk_pair_token"); vaultRemove("mavro_apk_tls_pin");
             localStorage.removeItem("mavro_apk_base_url");
@@ -1317,7 +1340,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         } else if (bRes.status === 403 && bRes.data && bRes.data.revoked) {
           activeUrl = "";
           state.pairToken = ""; state.baseUrl = ""; state.lanUrl = ""; state.storeId = ""; state.user = null;
-          state.pairErr = bRes.data.error || "⛔ تم طرد هذا الموبايل وإلغاء ربطه من كمبيوتر المحل";
+          state.pairErr = bRes.data.error || "🔒 تم إيقاف صلاحية وصول هذا الهاتف إلى النظام من حاسوب المتجر";
           try {
             vaultRemove("mavro_apk_pair_token"); vaultRemove("mavro_apk_tls_pin");
             localStorage.removeItem("mavro_apk_base_url"); localStorage.removeItem("mavro_apk_lan_url"); localStorage.removeItem("mavro_apk_store_id");
@@ -1449,6 +1472,22 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         if (res.data.customers) state.customers = res.data.customers;
         if (res.data.warehouses) state.warehouses = res.data.warehouses;
         if (res.data.invSummary) state.invSummary = res.data.invSummary;
+        if (tabName === "home" && (!window.__mavroLastInvPrefetch || (Date.now() - window.__mavroLastInvPrefetch > 120000))) {
+          window.__mavroLastInvPrefetch = Date.now();
+          setTimeout(function(){
+            if (state.offline || !state.user) return;
+            apiGet("/api/owner-mobile/snapshot?tab=inventory&lowOnly=0&q=").then(function(ir){
+              if (ir && ir.ok && ir.data) {
+                if (ir.data.products) state.products = ir.data.products;
+                if (ir.data.invSummary) state.invSummary = ir.data.invSummary;
+                if (ir.data.warehouses) state.warehouses = ir.data.warehouses;
+                if (ir.data.expiringProducts) state.expiringProducts = ir.data.expiringProducts;
+                saveCache();
+                if (state.tab === "inventory") render();
+              }
+            }).catch(function(){});
+          }, 900);
+        }
         if (res.data.expiringProducts) state.expiringProducts = res.data.expiringProducts;
         if (res.data.suppliers) state.suppliers = res.data.suppliers;
         if (res.data.purchases) state.purchases = res.data.purchases;
@@ -1838,46 +1877,72 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       } else { toast((!r || !r.status || (r.data && (r.data.error === "offline" || r.data.badJson))) ? "⚠️ يتطلب تغيير بيانات الدخول اتصالاً مباشراً بحاسوب المتجر" : formatConnectionError(r, "تعذر التحديث")); }
     },
     addAccount: async function(e){
-      e.preventDefault();
-      var fullName = (document.getElementById("accFull").value||"").trim();
-      var username = (document.getElementById("accUser").value||"").trim();
-      var password = (document.getElementById("accPass").value||"").trim();
-      var password2 = document.getElementById("accPass2") ? (document.getElementById("accPass2").value||"").trim() : password;
-      var role = (document.getElementById("accRole").value||"cashier").trim();
-      if(!username || !password) return toast("⚠️ يرجى إدخال اسم المستخدم وكلمة المرور");
-      if(password.length < 6) return toast("⚠️ يجب أن تتكون كلمة المرور من 6 أحرف أو أرقام على الأقل");
-      if(password !== password2) return toast("⚠️ كلمة المرور وتأكيد كلمة المرور غير متطابقتين");
-      if(role === "update_admin"){
-        var rAdm = await api("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"updateAdmin",newFullName:fullName||"مدير النظام",newUsername:username,newPassword:password})});
-        if(rAdm.ok && !rAdm.queued && rAdm.data && rAdm.data.ok){
-          if(rAdm.data.user){
-            state.user = { fullName: rAdm.data.user.fullName, username: rAdm.data.user.username, sessionToken: rAdm.data.sessionToken || (state.user && state.user.sessionToken) || "" };
-            try{
-              vaultSet("mavro_apk_owner_session", JSON.stringify(state.user));
-              
-            }catch(err){}
-          }
-          await api("/api/audit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:state.user.fullName+" [موبايل]",action:"تغيير بيانات المالك",details:"الحساب: "+username+" — الإجراء: تحديث بيانات مدير النظام"})}).catch(function(){});
-          try{["accFull","accUser","accPass","accPass2"].forEach(function(id){var x=document.getElementById(id);if(x)x.value="";});}catch(e){} toast("✅ تم تحديث بيانات مدير النظام بنجاح"); loadTab("manage", true);
-        } else { toast((!rAdm || !rAdm.status || (rAdm.data && (rAdm.data.error === "offline" || rAdm.data.badJson))) ? "⚠️ يتطلب تغيير بيانات الدخول اتصالاً مباشراً بحاسوب المتجر" : formatConnectionError(rAdm, "تعذر التحديث")); }
-        return;
-      }
-      var r = await api("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"create",fullName:fullName||username,username:username,password:password,role:role})});
-      if(r.ok){
-        if (r.queued) {
-          state.users = (state.users || []).concat([{ id: "local_u_" + Date.now(), fullName: fullName || username, username: username, role: role, _pendingSync: true }]);
-          saveCache();
-          try{["accFull","accUser","accPass","accPass2"].forEach(function(id){var x=document.getElementById(id);if(x)x.value="";});}catch(e){}
-          toast("✅ تم الحفظ محلياً — ستتم المزامنة تلقائياً فور اتصال كمبيوتر المحل بالإنترنت");
-          render();
-        } else {
-          await api("/api/audit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:state.user.fullName+" [موبايل]",action:"إضافة حساب مستخدم",details:"اسم المستخدم: "+username+" — الصلاحية: "+role})}).catch(function(){});
-          try{["accFull","accUser","accPass","accPass2"].forEach(function(id){var x=document.getElementById(id);if(x)x.value="";});}catch(e){}
-          toast("✅ تم حفظ الحساب بنجاح");
-          loadTab("manage", true);
+      if (e && e.preventDefault) e.preventDefault();
+      if (window._mavroAddingAcc) return;
+      var msgEl = document.getElementById("accFormMsg");
+      var btnEl = document.getElementById("btnSaveAcc");
+      function showAccMsg(txt, isOk){
+        if (msgEl) {
+          msgEl.style.display = txt ? "block" : "none";
+          msgEl.style.background = isOk ? "rgba(16,185,129,.14)" : "rgba(225,29,72,.14)";
+          msgEl.style.color = isOk ? "#059669" : "#e11d48";
+          msgEl.style.border = isOk ? "1px solid rgba(16,185,129,.35)" : "1px solid rgba(225,29,72,.35)";
+          msgEl.textContent = txt || "";
         }
-      } else {
-        toast(formatConnectionError(r, "تعذر حفظ الحساب — تحقق من الاتصال والبيانات"));
+        if (txt) toast(txt);
+      }
+      var fullName = ((document.getElementById("accFull")||{}).value||"").trim();
+      var username = ((document.getElementById("accUser")||{}).value||"").trim();
+      var password = ((document.getElementById("accPass")||{}).value||"").trim();
+      var password2 = document.getElementById("accPass2") ? (document.getElementById("accPass2").value||"").trim() : password;
+      var role = ((document.getElementById("accRole")||{}).value||"cashier").trim();
+      if(!username || !password) return showAccMsg("⚠️ يرجى إدخال اسم المستخدم وكلمة المرور", false);
+      if(password.length < 6) return showAccMsg("⚠️ يجب أن تتكون كلمة المرور من 6 أحرف أو أرقام على الأقل", false);
+      if(password !== password2) return showAccMsg("⚠️ كلمة المرور وتأكيد كلمة المرور غير متطابقتين", false);
+      try{ if(document.activeElement && document.activeElement.blur) document.activeElement.blur(); }catch(_e){}
+      window._mavroAddingAcc = true;
+      if (btnEl) { btnEl.disabled = true; btnEl.textContent = "⏳ جاري الحفظ..."; }
+      showAccMsg("", false);
+      try {
+        if(role === "update_admin"){
+          var rAdm = await api("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"updateAdmin",newFullName:fullName||"مدير النظام",newUsername:username,newPassword:password})});
+          if(rAdm.ok && !rAdm.queued && rAdm.data && rAdm.data.ok){
+            if(rAdm.data.user){
+              state.user = { fullName: rAdm.data.user.fullName, username: rAdm.data.user.username, sessionToken: rAdm.data.sessionToken || (state.user && state.user.sessionToken) || "" };
+              try{ vaultSet("mavro_apk_owner_session", JSON.stringify(state.user)); }catch(err){}
+            }
+            api("/api/audit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:state.user.fullName+" [موبايل]",action:"تغيير بيانات المالك",details:"الحساب: "+username+" — الإجراء: تحديث بيانات مدير النظام"})}).catch(function(){});
+            try{["accFull","accUser","accPass","accPass2"].forEach(function(id){var x=document.getElementById(id);if(x)x.value="";});}catch(_e){}
+            showAccMsg("✅ تم تحديث بيانات مدير النظام بنجاح", true);
+            loadTab("manage", true);
+          } else {
+            showAccMsg((!rAdm || !rAdm.status || (rAdm.data && (rAdm.data.error === "offline" || rAdm.data.badJson))) ? "⚠️ يتطلب تغيير بيانات الدخول اتصالاً مباشراً بحاسوب المتجر" : formatConnectionError(rAdm, "تعذر التحديث"), false);
+          }
+          return;
+        }
+        var r = await api("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"create",fullName:fullName||username,username:username,password:password,role:role})});
+        if(r && r.ok){
+          if (r.queued) {
+            state.users = (state.users || []).concat([{ id: "local_u_" + Date.now(), fullName: fullName || username, username: username, role: role, _pendingSync: true }]);
+            saveCache();
+            try{["accFull","accUser","accPass","accPass2"].forEach(function(id){var x=document.getElementById(id);if(x)x.value="";});}catch(_e){}
+            showAccMsg("✅ تم الحفظ محلياً — ستتم المزامنة تلقائياً فور اتصال كمبيوتر المحل بالإنترنت", true);
+            render();
+          } else {
+            api("/api/audit",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({username:state.user.fullName+" [موبايل]",action:"إضافة حساب مستخدم",details:"اسم المستخدم: "+username+" — الصلاحية: "+role})}).catch(function(){});
+            try{["accFull","accUser","accPass","accPass2"].forEach(function(id){var x=document.getElementById(id);if(x)x.value="";});}catch(_e){}
+            showAccMsg("✅ تم حفظ الحساب بنجاح", true);
+            loadTab("manage", true);
+          }
+        } else {
+          showAccMsg(formatConnectionError(r, "تعذر حفظ الحساب — تحقق من الاتصال والبيانات"), false);
+        }
+      } catch(err) {
+        showAccMsg("⚠️ تعذر حفظ الحساب: " + (err && err.message ? err.message : "خطأ في الاتصال"), false);
+      } finally {
+        window._mavroAddingAcc = false;
+        var b2 = document.getElementById("btnSaveAcc");
+        if (b2) { b2.disabled = false; b2.textContent = "💾 حفظ الحساب"; }
       }
     },
     deleteAccount: async function(id, uname){
@@ -1899,7 +1964,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       } else { toast(formatConnectionError(r, "تعذر حذف الحساب")); }
     },
     setInvSearch: function(v){ state.invSearch=v; render(); },
-    setProdSearch: function(v){ state.prodSearch=v; loadTab("inventory", true); },
+    setProdSearch: function(v){ state.prodSearch=v; render(); if (!state.offline) loadTab("inventory", true); },
     toggleLow: function(){ state.lowOnly=!state.lowOnly; loadTab("inventory", true); },
     setHomeFeedFilter: function(f){ state.homeFeedFilter=f; render(); },
     setManageSub: function(s){
@@ -3969,7 +4034,17 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         var isLowView = (view === "low");
         bodyHtml += '<div class="inv-back"><button type="button" class="btn-sm btn-blue" onclick="_mavro.setInvView(\'hub\')">→ رجوع للمخازن والجرد</button><strong style="font-size:14px">'+(isLowView ? '⚠️ النواقص والمنتهي' : '📦 البضاعة والأصناف')+'</strong></div>';
         bodyHtml += '<div class="row" style="margin-bottom:8px"><input style="margin:0;flex:1" value="'+esc(state.prodSearch)+'" oninput="_mavro.setProdSearch(this.value)" placeholder="🔍 بحث باسم المنتج أو الباركود..."/><button type="button" class="btn-sm" style="padding:10px 10px;background:#334155" onclick="_mavro.scanProductBarcode(\'search\')" title="مسح باركود بالكاميرا">📷</button><button type="button" class="btn-sm btn-blue" style="padding:10px 12px" onclick="_mavro.openEditModal(\'addProduct\',\'new\')">➕ صنف</button></div>';
-        var listP = isLowView ? state.products.filter(function(p){ return Number(p.stock||0) <= Number(p.minStock||5); }) : state.products;
+        var qMob = String(state.prodSearch || "").trim().toLowerCase();
+        var listP = (state.products || []).filter(function(p){
+          if (isLowView && Number(p.stock||0) > Number(p.minStock||5)) return false;
+          if (!qMob) return true;
+          return String(p.name||"").toLowerCase().indexOf(qMob) !== -1 ||
+                 String(p.barcode||"").toLowerCase().indexOf(qMob) !== -1 ||
+                 String(p.category||"").toLowerCase().indexOf(qMob) !== -1;
+        });
+        if (state.offline) {
+          bodyHtml += '<div class="card" style="background:rgba(245,158,11,0.12);border:1px solid rgba(245,158,11,0.4);padding:10px 12px;margin-bottom:8px;font-size:12px;line-height:1.6">📦 <strong>وضع عدم الاتصال (الكمبيوتر مغلق)</strong> — يتم عرض <strong>'+listP.length+'</strong> صنف محفوظ محلياً. أي إضافة أو تعديل ستُحفظ وتُرسل تلقائياً فور فتح الكمبيوتر.</div>';
+        }
         var selCount = Object.keys(state.selectedProds || {}).length;
         bodyHtml += '<div class="row" style="margin-bottom:8px;flex-wrap:wrap;gap:6px">' +
           '<button type="button" class="btn-sm" style="background:#334155;color:#fff" onclick="_mavro.toggleAllProds('+(isLowView?'true':'false')+')">'+(listP.length>0 && selCount>=listP.length ? '☐ إلغاء التحديد' : '☑️ تحديد الكل')+'</button>' +
@@ -4131,8 +4206,10 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '</div>' +
           '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
             '<select id="accRole" style="margin-bottom:0"><option value="cashier">إضافة كاشير</option><option value="admin">إضافة مدير للنظام</option></select>' +
-            '<button type="submit" class="btn btn-blue" style="margin-bottom:0;padding:10px 8px">💾 حفظ الحساب</button>' +
-          '</div></div></form>';
+            '<button id="btnSaveAcc" type="button" onclick="_mavro.addAccount(event)" class="btn btn-blue" style="margin-bottom:0;padding:10px 8px">💾 حفظ الحساب</button>' +
+          '</div>' +
+          '<div id="accFormMsg" style="display:none;margin-top:8px;padding:8px 10px;border-radius:10px;font-size:12px;font-weight:800;text-align:center"></div>' +
+          '</div></form>';
         bodyHtml += '<div class="card"><strong>🔑 حسابات النظام ('+state.users.length+')</strong><div style="margin-top:8px">' +
           state.users.map(function(u){
             var isAdm = u.role === "admin" || u.role === "developer";
