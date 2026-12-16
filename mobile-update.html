@@ -364,7 +364,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.172";
+const MAVRO_APP_VERSION = "48.8.173";
   // Device pairToken, ownerSession, and tlsPin are NEVER stored in plaintext localStorage!
   var _mavroWebCryptoKey = null;
   function _openVaultIdb(){
@@ -1602,6 +1602,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     openRelink: function(){ state.relinkModal = true; state.pairErr = ""; render(); },
     closeModals: function(){ stopCamera(); _mavro.stopInlineBarcodeScan(); if (window._mavroOtpTimer) { clearInterval(window._mavroOtpTimer); window._mavroOtpTimer = null; } state.receiptModal = null; state.relinkModal = false; state.advanceModal = null; state.empHistoryModal = null; state.editModal = null; state.otpModal = null; state.auditDetailModal = null; state.partialReturnModal = null; state.deliveryReceiptModal = null; state.delPartialReturnModal = null; render(); },
     openAuditDetail: function(id){ var found = state.audits.find(function(x){ return String(x.id) === String(id); }); if (found) { state.auditDetailModal = found; render(); } },
+    markModalDirty: function(){ if (state.editModal) state.editModal.dirtyInputs = true; },
     openResetPw: function(id, username, fullName){ state.editModal = { kind: "resetPassword", item: { id: id, username: username, fullName: fullName || username } }; render(); },
     startOtpCountdown: function(){
       if (window._mavroOtpTimer) { clearInterval(window._mavroOtpTimer); window._mavroOtpTimer = null; }
@@ -4049,7 +4050,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         bodyHtml += '<form class="card" onsubmit="_mavro.addAccount(event)"><strong>🔑 إضافة أو تعديل حساب دخول (كاشير / مدير النظام)</strong><div style="margin-top:10px">' +
           '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">' +
             '<div><label class="acc-lbl" for="accFull">الاسم الكامل</label><input id="accFull" dir="auto" placeholder="مثال: أحمد محمد" style="margin-bottom:0"/></div>' +
-            '<div><label class="acc-lbl" for="accUser">اسم المستخدم</label><input id="accUser" dir="auto" placeholder="مثال: ahmed1" style="margin-bottom:0"/></div>' +
+            '<div><label class="acc-lbl" for="accUser">اسم المستخدم</label><input id="accUser" autocapitalize="off" autocorrect="off" dir="auto" placeholder="مثال: ahmed1" style="margin-bottom:0"/></div>' +
           '</div>' +
           '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">' +
             '<div><label class="acc-lbl" for="accPass">كلمة المرور</label><div style="position:relative"><input id="accPass" type="password" dir="auto" placeholder="6 أحرف فأكثر" style="margin-bottom:0;padding-left:36px"/><button type="button" onclick="_mavro.togglePw(\'accPass\',this)" style="position:absolute;left:6px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:16px;cursor:pointer;padding:3px">👁️</button></div></div>' +
@@ -4293,7 +4294,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '<div style="position:relative;margin-bottom:10px"><input id="emNewPw2" type="password" dir="auto" placeholder="تأكيد كلمة المرور الجديدة" style="margin-bottom:0;padding-left:42px"/><button type="button" onclick="_mavro.togglePw(\'emNewPw2\',this)" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:17px;cursor:pointer;padding:4px">👁️</button></div>' +
           '<button type="submit" class="btn" style="background:linear-gradient(135deg,#d97706,#b45309)">✅ حفظ كلمة المرور الجديدة</button>';
       }
-      modalHtml = '<div class="modal-bg" onclick="_mavro.closeModals()"><form class="modal" oninput="if(state.editModal)state.editModal.dirtyInputs=true" onsubmit="_mavro.submitEditModal(event)" onclick="event.stopPropagation()">' +
+      modalHtml = '<div class="modal-bg" onclick="_mavro.closeModals()"><form class="modal" oninput="_mavro.markModalDirty()" onsubmit="_mavro.submitEditModal(event)" onclick="event.stopPropagation()">' +
         '<div class="row" style="margin-bottom:12px"><strong style="font-size:15px">'+emTitle+'</strong><button type="button" class="btn-sm btn-rose" onclick="_mavro.closeModals()">✕ إغلاق</button></div>' +
         emBody + '</form></div>';
     } else if (state.otpModal) {
