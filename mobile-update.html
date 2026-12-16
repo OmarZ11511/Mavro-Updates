@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.164';
+  var BUNDLED_VER = '48.8.165';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
     var otaVer = localStorage.getItem('mavro_ota_ver') || '';
@@ -363,7 +363,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.164";
+const MAVRO_APP_VERSION = "48.8.165";
   // Device pairToken, ownerSession, and tlsPin are NEVER stored in plaintext localStorage!
   var _mavroWebCryptoKey = null;
   function _openVaultIdb(){
@@ -900,24 +900,31 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 
   async function _secureFetch(url, opts, timeoutMs, overridePin){
     var ms = timeoutMs || 8000;
+    var uStr = String(url || "");
     var sc = (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MavroSecureClient) ? window.Capacitor.Plugins.MavroSecureClient : null;
-    if (sc && /^https:\/\//i.test(String(url || ""))) {
-      var res = await raceTimeout(sc.request({
-        url: String(url),
-        method: (opts && opts.method) ? String(opts.method).toUpperCase() : "GET",
-        headers: (opts && opts.headers) || {},
-        body: (opts && opts.body != null) ? String(opts.body) : null,
-        tlsPin: overridePin || state.tlsPin || "",
-        timeoutMs: ms
-      }), ms + 1000);
-      return {
-        ok: Boolean(res && res.ok),
-        status: Number((res && res.status) || 0),
-        text: async function(){ return String((res && res.text) || ""); },
-        json: async function(){ return JSON.parse(String((res && res.text) || "{}")); }
-      };
+    // CRITICAL: Only apply self-signed LAN tlsPin on LAN IP URLs! Public HTTPS tunnels (lhr.life, serveo, trycloudflare) use public CA certs and fail if pinned to a LAN cert.
+    var effectivePin = isLan(uStr) ? (overridePin || state.tlsPin || "") : "";
+    if (sc && /^https?:\/\//i.test(uStr)) {
+      try {
+        var res = await raceTimeout(sc.request({
+          url: uStr,
+          method: (opts && opts.method) ? String(opts.method).toUpperCase() : "GET",
+          headers: (opts && opts.headers) || {},
+          body: (opts && opts.body != null) ? String(opts.body) : null,
+          tlsPin: effectivePin,
+          timeoutMs: ms
+        }), ms + 1000);
+        return {
+          ok: Boolean(res && res.ok),
+          status: Number((res && res.status) || 0),
+          text: async function(){ return String((res && res.text) || ""); },
+          json: async function(){ return JSON.parse(String((res && res.text) || "{}")); }
+        };
+      } catch(nativeErr) {
+        if (/^https:\/\//i.test(uStr)) throw nativeErr;
+      }
     }
-    return await raceTimeout(fetch(url, opts), ms);
+    return await raceTimeout(fetch(uStr, opts), ms);
   }
   async function _otaNativeGet(url, timeoutMs) {
     var ms = timeoutMs || 9000;
@@ -3584,7 +3591,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var _avgInv = _ic > 0 ? (_ts / _ic).toFixed(0) : "0";
       var _netFinal = _np - _ex;
       bodyHtml += '<div style="margin:0 0 12px;padding:14px;border-radius:18px;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;box-shadow:0 8px 22px rgba(79,70,229,.28)">' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><span style="font-size:12px;font-weight:900">💎 ملخص الأداء الذكي</span><span style="background:rgba(255,255,255,.2);padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800">v48.8.164</span></div>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><span style="font-size:12px;font-weight:900">💎 ملخص الأداء الذكي</span><span style="background:rgba(255,255,255,.2);padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800">v48.8.165</span></div>' +
         '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center">' +
           '<div style="background:rgba(255,255,255,.14);border-radius:12px;padding:8px 4px"><div style="font-size:10px;opacity:.9">📊 هامش الربح</div><div style="font-size:13.5px;font-weight:900;margin-top:2px">'+_margin+'%</div></div>' +
           '<div style="background:rgba(255,255,255,.14);border-radius:12px;padding:8px 4px"><div style="font-size:10px;opacity:.9">🧾 متوسط الفاتورة</div><div style="font-size:13.5px;font-weight:900;margin-top:2px">'+num(_avgInv)+' ج.م</div></div>' +
