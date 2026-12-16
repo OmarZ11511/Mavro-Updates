@@ -141,7 +141,7 @@
   .pill.active{background:#2563eb;color:#ffffff;border-color:#2563eb}
   .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
   .muted{color:var(--mut);font-size:11px}
-  .badge{display:inline-block;padding:2px 8px;border-radius:8px;font-size:10px;font-weight:800}
+  .badge{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:inline-block;padding:2px 8px;border-radius:8px;font-size:10px;font-weight:800}
   .b-green{background:rgba(37,99,235,.16);color:#60a5fa} body.light .b-green{background:rgba(37,99,235,.14);color:#1d4ed8}
   .b-rose{background:rgba(244,63,94,.18);color:#fb7185} body.light .b-rose{background:rgba(225,29,72,.12);color:#be123c}
   .b-blue{background:rgba(37,99,235,.16);color:#60a5fa} body.light .b-blue{background:rgba(37,99,235,.14);color:#1d4ed8}
@@ -364,7 +364,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.174";
+const MAVRO_APP_VERSION = "48.8.175";
   // Device pairToken, ownerSession, and tlsPin are NEVER stored in plaintext localStorage!
   var _mavroWebCryptoKey = null;
   function _openVaultIdb(){
@@ -593,20 +593,19 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     var amtColor = /مرتجع|حذف|إلغاء|مصروف|سلف|خصم/.test(act) ? "var(--red)" : "var(--accent)";
     var latestTag = isLatest ? '<span style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:8px;background:linear-gradient(135deg,#881337,#9f1239);color:#ffffff;font-size:10px;font-weight:900;margin-right:6px;box-shadow:0 2px 6px rgba(136,19,55,.32);vertical-align:middle">الأحدث</span>' : '';
     var cardBorder = isLatest ? 'border:1.5px solid rgba(159,18,57,.42);' : '';
-    return '<div class="subcard" style="padding:11px 12px;cursor:pointer;'+cardBorder+'" onclick="_mavro.openAuditDetail(\''+escJs(a.id)+'\')">' +
-      '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">' +
-        '<div style="flex:1;min-width:0">' +
-          '<div style="font-size:13px;font-weight:900;line-height:1.45;color:var(--txt)">'+ic+' '+esc(act)+latestTag+'</div>' +
-          '<div style="margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">' +
-            '<span class="badge '+bCls+'" style="font-size:10.5px;padding:2px 8px">👤 '+esc(cleanUser(a.username,'النظام'))+'</span>' +
-            ((/مرتجع جزئي/.test(act) && (!/مدير النظام|admin|مبرمج/i.test(String(a.username||'')) || /موافقة من مدير النظام/.test(String(a.details||'')))) ? '<span class="badge b-green" style="font-size:10px;padding:2px 8px">✅ تم بناءً على موافقة من مدير النظام</span>' : '') +
-          '</div>' +
-          '<div class="muted" style="margin-top:5px;font-size:10.5px">🕒 '+dt(a.createdAt)+'</div>' +
-        '</div>' +
-        '<div style="flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:6px">' +
-          (amt ? '<div style="font-size:14px;font-weight:900;color:'+amtColor+';white-space:nowrap">'+amt+'</div>' : '') +
-          '<button type="button" class="btn-detail" onclick="event.stopPropagation();_mavro.openAuditDetail(\''+escJs(a.id)+'\')">'+EYE_SVG+'<span>عرض التفاصيل</span></button>' +
-        '</div>' +
+    var hasAppr = (/مرتجع جزئي/.test(act) && (!/مدير النظام|admin|مبرمج/i.test(String(a.username||'')) || /موافقة من مدير النظام/.test(String(a.details||''))));
+    return '<div class="subcard" style="padding:10px 12px;cursor:pointer;'+cardBorder+'" onclick="_mavro.openAuditDetail(\''+escJs(a.id)+'\')">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+        '<div style="display:flex;align-items:center;gap:5px;min-width:0;flex:1;overflow:hidden"><span style="font-size:12.5px;font-weight:900;color:var(--txt);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+ic+' '+esc(act)+'</span>'+latestTag+'</div>' +
+        (amt ? '<div style="font-size:13.5px;font-weight:900;color:'+amtColor+';white-space:nowrap;flex-shrink:0">'+amt+'</div>' : '') +
+      '</div>' +
+      '<div style="margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">' +
+        '<span class="badge '+bCls+'" style="font-size:10px;padding:2px 8px;white-space:nowrap">👤 '+esc(cleanUser(a.username,'النظام'))+'</span>' +
+        (hasAppr ? '<span class="badge b-green" style="font-size:10px;padding:2px 8px;white-space:nowrap">✅ بموافقة مدير النظام</span>' : '') +
+      '</div>' +
+      '<div style="margin-top:6px;display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+        '<div class="muted" style="font-size:10.5px;white-space:nowrap">🕒 '+dt(a.createdAt)+'</div>' +
+        '<button type="button" class="btn-detail" style="white-space:nowrap;padding:4px 10px" onclick="event.stopPropagation();_mavro.openAuditDetail(\''+escJs(a.id)+'\')">'+EYE_SVG+'<span>عرض التفاصيل</span></button>' +
       '</div>' +
     '</div>';
   }
