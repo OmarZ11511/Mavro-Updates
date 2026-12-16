@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.166';
+  var BUNDLED_VER = '48.8.167';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
     var otaVer = localStorage.getItem('mavro_ota_ver') || '';
@@ -363,7 +363,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.166";
+const MAVRO_APP_VERSION = "48.8.167";
   // Device pairToken, ownerSession, and tlsPin are NEVER stored in plaintext localStorage!
   var _mavroWebCryptoKey = null;
   function _openVaultIdb(){
@@ -1153,8 +1153,10 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               if (pending <= 0 && !settled) { settled = true; resolve(null); }
             });
           }
-          tryOne(state.lanUrl, 2500);
-          tryOne(state.baseUrl, 7500);
+          var raceLanMs = (opts && opts.timeoutMs) ? opts.timeoutMs : 3500;
+          var raceRemMs = (opts && opts.timeoutMs) ? opts.timeoutMs : 9500;
+          tryOne(state.lanUrl, raceLanMs);
+          tryOne(state.baseUrl, raceRemMs);
         });
         if (raceWinner && raceWinner.res && raceWinner.res.ok) {
           activeUrl = raceWinner.url;
@@ -1174,7 +1176,8 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var u = candidates[i];
       if (!u) continue;
       try {
-        var res = await fetchJsonTry(u, path, opts, isLan(u) ? 2200 : 7500);
+        var reqTms = (opts && opts.timeoutMs) ? opts.timeoutMs : (isLan(u) ? 4000 : 10000);
+        var res = await fetchJsonTry(u, path, opts, reqTms);
         if ((res.data && res.data.error === "bad_json") || res.status === 530 || res.status === 502 || res.status === 503 || res.status === 504) {
           lastResp = { ok: false, status: res.status || 502, data: { error: "bad_json", badJson: true } };
           if (activeUrl === u) activeUrl = "";
@@ -1378,6 +1381,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         "&_t=" + Date.now();
       var res = await api(path);
       if (res.ok && res.data && !res.data.error) {
+        window.__mavroOfflineStrikes = 0;
         state.offline = false;
         if (res.data.settings) state.settings = res.data.settings;
         if (res.data.stats) state.stats = res.data.stats;
@@ -1440,10 +1444,20 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         state.lastSync = String(res.data.serverTime || new Date().toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"})).replace(/([0-9\u0660-\u0669]{1,2}:[0-9\u0660-\u0669]{2}):[0-9\u0660-\u0669]{2}/, "$1");
         saveCache();
       } else {
-        state.offline = true;
+        window.__mavroOfflineStrikes = (window.__mavroOfflineStrikes || 0) + 1;
+        if (window.__mavroOfflineStrikes >= 2 || !state.lastSync) {
+          state.offline = true;
+        } else {
+          setTimeout(function(){ if (!inFlight) loadTab(tabName, false); }, 1500);
+        }
       }
     } catch(e) {
-      state.offline = true;
+      window.__mavroOfflineStrikes = (window.__mavroOfflineStrikes || 0) + 1;
+      if (window.__mavroOfflineStrikes >= 2 || !state.lastSync) {
+        state.offline = true;
+      } else {
+        setTimeout(function(){ if (!inFlight) loadTab(tabName, false); }, 1500);
+      }
     }
     inFlight = false;
     state.syncing = false;
@@ -4681,8 +4695,11 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
   async function apkLiveLoop(){
     if (!state.baseUrl || !state.pairToken || !state.user) { setTimeout(apkLiveLoop, 3000); return; }
     try {
-      var lr = await api("/api/live?since=" + __apkLiveRev + "&wait=20000&_t=" + Date.now());
+      // CRITICAL: wait=12000 MUST be strictly shorter than timeoutMs=18000 so live long-poll never self-aborts & wipes activeUrl!
+      var lr = await api("/api/live?since=" + __apkLiveRev + "&wait=12000&_t=" + Date.now(), { timeoutMs: 18000 });
       if (lr && lr.ok && lr.data && typeof lr.data.rev === "number") {
+        window.__mavroOfflineStrikes = 0;
+        if (state.offline) { state.offline = false; if (!isUserTyping()) render(); }
         var firstL = __apkLiveRev < 0;
         var chgL = !firstL && lr.data.rev !== __apkLiveRev;
         __apkLiveRev = lr.data.rev;
@@ -4695,7 +4712,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     } catch(e) {
       await new Promise(function(res){ setTimeout(res, 3000); });
     }
-    setTimeout(apkLiveLoop, 250);
+    setTimeout(apkLiveLoop, 300);
   }
   apkLiveLoop();
   setInterval(function(){ if(state.baseUrl && state.pairToken && state.user && !isUserTyping() && !state.receiptModal && !state.advanceModal && !state.empHistoryModal && !state.editModal && !state.relinkModal && !state.auditDetailModal && !state.partialReturnModal && !state.deliveryReceiptModal && !state.delPartialReturnModal && !state.shiftModal && !state.logoutConfirmModal) loadTab(state.tab, false); }, 15000);
@@ -4729,9 +4746,14 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       if (state.pairToken) discoverFromCloudBeacon().then(function(){ if (state.user) loadTab(state.tab, true); });
     });
     document.addEventListener("visibilitychange", function(){
-      if (document.visibilityState === "visible" && state.pairToken && state.offline) {
-        lastBeaconCheck = 0;
-        discoverFromCloudBeacon().then(function(){ if (state.user) loadTab(state.tab, true); });
+      if (document.visibilityState === "visible" && state.pairToken && state.user) {
+        if (state.offline) {
+          activeUrl = "";
+          lastBeaconCheck = 0;
+          discoverFromCloudBeacon(true).then(function(){ loadTab(state.tab, true); });
+        } else if (!inFlight) {
+          loadTab(state.tab, false);
+        }
       }
     });
   } catch(e){}
