@@ -364,7 +364,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.175";
+const MAVRO_APP_VERSION = "48.8.177";
   // Device pairToken, ownerSession, and tlsPin are NEVER stored in plaintext localStorage!
   var _mavroWebCryptoKey = null;
   function _openVaultIdb(){
@@ -529,23 +529,6 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     var dc = Math.round((r2 - ip) * 100);
     var dec = dc === 0 ? "" : "." + String(dc).padStart(2, "0").replace(/0+$/, "");
     var sign = (neg && r2 > 0) ? "-" : "";
-    if (ip >= 1000000000) {
-      var b = Math.floor(ip / 1000000000);
-      var rb = ip % 1000000000;
-      var m = Math.floor(rb / 1000000);
-      var rm = rb % 1000000;
-      var parts = [b === 1 ? "مليار" : b.toLocaleString("en-US") + " مليار"];
-      if (m > 0) parts.push(m === 1 ? "مليون" : m.toLocaleString("en-US") + " مليون");
-      if (rm > 0 || dec) parts.push(rm.toLocaleString("en-US") + dec);
-      return sign + parts.join(" و ");
-    }
-    if (ip >= 1000000) {
-      var mil = Math.floor(ip / 1000000);
-      var rem = ip % 1000000;
-      var ms = mil === 1 ? "مليون" : mil.toLocaleString("en-US") + " مليون";
-      if (rem === 0 && !dec) return sign + ms;
-      return sign + ms + " و " + rem.toLocaleString("en-US") + dec;
-    }
     return sign + ip.toLocaleString("en-US") + dec;
   }
   function dt(d){ try{ return new Date(d).toLocaleString("ar-EG",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}); }catch(e){ return d||""; } }
@@ -3623,7 +3606,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         }
         if (_activeId) {
           var _ae = document.getElementById(_activeId);
-          if (_ae && _ae.focus) _ae.focus();
+          if (_ae && _ae.focus) { try { _ae.focus({ preventScroll: true }); } catch(ef) { _ae.focus(); } }
         }
       } catch(e){}
     }
@@ -4626,9 +4609,16 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     }
 
     var _savedPillScrolls = [];
+    var _savedModalScrolls = [];
+    var _savedWinY = window.scrollY || document.documentElement.scrollTop || document.body.scrollTop || 0;
+    var _curViewKey = String(state.tab || "") + "|" + String(state.invView || "") + "|" + String(state.manageView || "");
+    var _sameView = (window._mavroLastViewKey === _curViewKey);
+    window._mavroLastViewKey = _curViewKey;
     try {
       var _oldPills = document.querySelectorAll(".pills");
       for (var _pi = 0; _pi < _oldPills.length; _pi++) _savedPillScrolls.push(_oldPills[_pi].scrollLeft);
+      var _oldModals = document.querySelectorAll(".modal");
+      for (var _mi = 0; _mi < _oldModals.length; _mi++) _savedModalScrolls.push(_oldModals[_mi].scrollTop);
     } catch(e){}
     root.innerHTML = toastHtml +
       '<div class="topbar">' +
@@ -4667,11 +4657,16 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var _newPills = document.querySelectorAll(".pills");
       for (var _pj = 0; _pj < _newPills.length; _pj++) {
         if (_pj < _savedPillScrolls.length) _newPills[_pj].scrollLeft = _savedPillScrolls[_pj];
-        var _act = _newPills[_pj].querySelector(".pill.active");
-        if (_act && _act.scrollIntoView) {
-          try { _act.scrollIntoView({ behavior: "instant", inline: "nearest", block: "nearest" }); }
-          catch(e){ try { _act.scrollIntoView(false); } catch(e2){} }
-        }
+      }
+      var _newModals = document.querySelectorAll(".modal");
+      for (var _mj = 0; _mj < _newModals.length && _mj < _savedModalScrolls.length; _mj++) {
+        _newModals[_mj].scrollTop = _savedModalScrolls[_mj];
+      }
+      if (_sameView && _savedWinY > 0) {
+        window.scrollTo(0, _savedWinY);
+        requestAnimationFrame(function(){ window.scrollTo(0, _savedWinY); });
+      } else if (!_sameView) {
+        window.scrollTo(0, 0);
       }
     } catch(e){}
     __restoreInputs(); if(window.__mavroApplyAutoDir) window.__mavroApplyAutoDir();
@@ -4797,7 +4792,13 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     setTimeout(apkLiveLoop, 300);
   }
   apkLiveLoop();
-  setInterval(function(){ if(state.baseUrl && state.pairToken && state.user && !isUserTyping() && !state.receiptModal && !state.advanceModal && !state.empHistoryModal && !state.editModal && !state.relinkModal && !state.auditDetailModal && !state.partialReturnModal && !state.deliveryReceiptModal && !state.delPartialReturnModal && !state.shiftModal && !state.logoutConfirmModal) loadTab(state.tab, false); }, 15000);
+  try {
+    var _markScroll = function(){ window._mavroLastScrollTs = Date.now(); };
+    window.addEventListener("scroll", _markScroll, { passive: true });
+    window.addEventListener("touchmove", _markScroll, { passive: true });
+  } catch(e){}
+  function _isUserScrolling(){ return (Date.now() - (window._mavroLastScrollTs || 0)) < 3500; }
+  setInterval(function(){ if(state.baseUrl && state.pairToken && state.user && !isUserTyping() && !_isUserScrolling() && !state.receiptModal && !state.advanceModal && !state.empHistoryModal && !state.editModal && !state.relinkModal && !state.auditDetailModal && !state.partialReturnModal && !state.deliveryReceiptModal && !state.delPartialReturnModal && !state.shiftModal && !state.logoutConfirmModal) loadTab(state.tab, false); }, 15000);
   setInterval(async function(){
     if (!state.baseUrl || !state.pairToken || !state.user || state.offline) return;
     try {
@@ -4821,7 +4822,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       }
     } catch(e){}
   }, 5000);
-  setInterval(function(){ if(state.offline && state.pairToken && state.user && !inFlight && !isUserTyping() && !state.receiptModal && !state.advanceModal && !state.empHistoryModal && !state.editModal && !state.relinkModal && !state.auditDetailModal && !state.partialReturnModal && !state.deliveryReceiptModal && !state.delPartialReturnModal) { if (state.offline && state.pairToken && Date.now() - lastBeaconCheck > 15000) { discoverFromCloudBeacon(false).then(function(){ loadTab(state.tab, false); }); } else { loadTab(state.tab, false); } } }, 6000);
+  setInterval(function(){ if(state.offline && state.pairToken && state.user && !inFlight && !isUserTyping() && !_isUserScrolling() && !state.receiptModal && !state.advanceModal && !state.empHistoryModal && !state.editModal && !state.relinkModal && !state.auditDetailModal && !state.partialReturnModal && !state.deliveryReceiptModal && !state.delPartialReturnModal) { if (state.offline && state.pairToken && Date.now() - lastBeaconCheck > 15000) { discoverFromCloudBeacon(false).then(function(){ loadTab(state.tab, false); }); } else { loadTab(state.tab, false); } } }, 6000);
   try {
     window.addEventListener("online", function(){
       lastBeaconCheck = 0;
