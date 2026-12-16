@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.168';
+  var BUNDLED_VER = '48.8.169';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
     var otaVer = localStorage.getItem('mavro_ota_ver') || '';
@@ -364,7 +364,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.168";
+const MAVRO_APP_VERSION = "48.8.172";
   // Device pairToken, ownerSession, and tlsPin are NEVER stored in plaintext localStorage!
   var _mavroWebCryptoKey = null;
   function _openVaultIdb(){
@@ -738,6 +738,50 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
   }
 
   var _mavroToastTimer = null;
+  
+  function mavroConfirm(message, danger){
+    return new Promise(function(resolve){
+      var isDanger = typeof danger === "boolean" ? danger : /حذف|مرتجع|تفريغ|نهائياً|إخفاء|فصل|⚠️/.test(String(message||""));
+      var isLight = document.body.classList.contains("light");
+      var ov = document.createElement("div");
+      ov.dir = "rtl";
+      ov.style.cssText = "position:fixed;inset:0;z-index:2147483640;display:flex;align-items:center;justify-content:center;padding:18px;background:rgba(15,23,42,0.72);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)";
+      var card = document.createElement("div");
+      card.style.cssText = "width:100%;max-width:380px;border-radius:22px;padding:22px 18px 18px;text-align:right;box-shadow:0 24px 60px rgba(0,0,0,0.45);" + (isLight ? "background:#ffffff;color:#0f172a;border:1px solid #e2e8f0" : "background:#111827;color:#f8fafc;border:1px solid rgba(148,163,184,0.22)");
+      var hdr = document.createElement("div");
+      hdr.style.cssText = "display:flex;align-items:center;gap:10px;margin-bottom:12px";
+      var ic = document.createElement("div");
+      ic.textContent = isDanger ? "⚠️" : "❓";
+      ic.style.cssText = "width:40px;height:40px;border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0;" + (isDanger ? "background:rgba(225,29,72,0.14);border:1px solid rgba(225,29,72,0.3)" : "background:rgba(37,99,235,0.14);border:1px solid rgba(37,99,235,0.3)");
+      var ttl = document.createElement("div");
+      ttl.textContent = isDanger ? "تأكيد الإجراء" : "تأكيد العملية";
+      ttl.style.cssText = "font-size:16px;font-weight:900";
+      hdr.appendChild(ic); hdr.appendChild(ttl); card.appendChild(hdr);
+      var msgEl = document.createElement("div");
+      msgEl.textContent = String(message || "");
+      msgEl.style.cssText = "font-size:13.5px;line-height:1.7;white-space:pre-line;margin-bottom:18px;" + (isLight ? "color:#334155" : "color:#cbd5e1");
+      card.appendChild(msgEl);
+      var row = document.createElement("div");
+      row.style.cssText = "display:flex;gap:10px;flex-direction:row-reverse";
+      var okBtn = document.createElement("button");
+      okBtn.type = "button";
+      okBtn.textContent = isDanger ? "نعم، تنفيذ" : "نعم، تأكيد";
+      okBtn.style.cssText = "flex:1;padding:11px 14px;border-radius:14px;border:none;font-size:13.5px;font-weight:800;color:#fff;cursor:pointer;" + (isDanger ? "background:linear-gradient(135deg,#e11d48,#be123c)" : "background:linear-gradient(135deg,#2563eb,#1d4ed8)");
+      var noBtn = document.createElement("button");
+      noBtn.type = "button";
+      noBtn.textContent = "إلغاء";
+      noBtn.style.cssText = "padding:11px 16px;border-radius:14px;font-size:13.5px;font-weight:800;cursor:pointer;" + (isLight ? "background:#f1f5f9;color:#334155;border:1px solid #cbd5e1" : "background:#1e293b;color:#e2e8f0;border:1px solid rgba(148,163,184,0.28)");
+      row.appendChild(okBtn); row.appendChild(noBtn); card.appendChild(row);
+      ov.appendChild(card);
+      document.body.appendChild(ov);
+      var done = false;
+      function fin(v){ if(done) return; done = true; try{ ov.remove(); }catch(e){} resolve(v); }
+      ov.onclick = function(e){ if(e.target === ov) fin(false); };
+      okBtn.onclick = function(){ fin(true); };
+      noBtn.onclick = function(){ fin(false); };
+    });
+  }
+
   function toast(msg){
     state.toast = msg || "";
     try {
@@ -1697,7 +1741,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       } else { toast(formatConnectionError(r, "تعذر إضافة الموظف")); }
     },
     deleteEmployee: async function(id, name){
-      if(!confirm("تأكيد حذف الموظف «"+name+"» نهائياً؟")) return;
+      if (!(await mavroConfirm("تأكيد حذف الموظف «"+name+"» نهائياً؟"))) return;
       var r = await api("/api/employees?id="+encodeURIComponent(id),{method:"DELETE"});
       if(r.ok){
         if (r.queued) {
@@ -1751,7 +1795,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       render();
     },
     paySalary: async function(id, name){
-      if(!confirm("صرف صافي راتب الموظف «"+name+"» وتصفير السلف؟")) return;
+      if (!(await mavroConfirm("صرف صافي راتب الموظف «"+name+"» وتصفير السلف؟"))) return;
       var r = await api("/api/employees",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"paySalary",employeeId:id})});
       if(r.ok){
         if (r.queued) {
@@ -1833,7 +1877,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var adminsCount = state.users.filter(function(x){ return x.role === "admin"; }).length;
       var targetU = state.users.find(function(x){ return x.id === id; });
       if(targetU && targetU.role === "admin" && adminsCount <= 1) return toast("⛔ لا يمكن حذف المالك الأخير للنظام");
-      if(!confirm("تأكيد حذف حساب الدخول «"+uname+"»؟")) return;
+      if (!(await mavroConfirm("تأكيد حذف حساب الدخول «"+uname+"»؟"))) return;
       var r = await api("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"delete",id:id})});
       if(r.ok){
         if (r.queued) {
@@ -1884,7 +1928,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       }
     },
     removeCategory: async function(name){
-      if (!confirm("هل تريد إخفاء/حذف القسم «" + name + "»؟")) return;
+      if (!(await mavroConfirm("هل تريد إخفاء/حذف القسم «" + name + "»؟"))) return;
       var nextCustom = (state.customCategories || []).filter(function(c){ return c !== name; });
       var nextHidden = Array.from(new Set([name].concat(state.hiddenCategories || [])));
       var r = await api("/api/categories", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ custom: nextCustom, hidden: nextHidden }) });
@@ -2123,7 +2167,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     confirmDelFullReturn: async function(){
       var dm = state.deliveryReceiptModal;
       if (!dm || !dm.id || dm.status === "returned") return;
-      if (!confirm("تأكيد عمل مرتجع كلي لأوردر «" + (dm.customerName || "") + "» وإرجاع جميع الأصناف للمخزن؟")) return;
+      if (!(await mavroConfirm("تأكيد عمل مرتجع كلي لأوردر «" + (dm.customerName || "") + "» وإرجاع جميع الأصناف للمخزن؟"))) return;
       var r = await api("/api/delivery", {
         method: "POST",
         body: JSON.stringify({ action: "fullReturn", id: dm.id })
@@ -2613,7 +2657,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       toast("💾 تم تحميل صورة فاتورة الدليفري");
     },
     returnInv: async function(id){
-      if(!confirm("تأكيد عمل مرتجع كامل لهذه الفاتورة؟")) return;
+      if (!(await mavroConfirm("تأكيد عمل مرتجع كامل لهذه الفاتورة؟"))) return;
       var r = await api("/api/invoices",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({invoiceId:id,reason:"مرتجع كامل من تطبيق المدير"})});
       if(r.ok){ state.receiptModal=null; state.partialReturnModal=null; render(); toast("✅ تم تنفيذ المرتجع الكامل بنجاح"); loadTab(state.tab, true); } else { toast((r.data&&r.data.error)||"تعذر تنفيذ المرتجع — تأكد من الاتصال بحاسوب المتجر"); }
     },
@@ -2703,7 +2747,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       return Number(s);
     },
     deleteExpense: async function(id, title){
-      if (!confirm("حذف المصروف: " + title + "؟")) return;
+      if (!(await mavroConfirm("حذف المصروف: " + title + "؟"))) return;
       var r = await api("/api/expenses?id=" + encodeURIComponent(id), { method: "DELETE" });
       if (r.ok) {
         if (r.queued) {
@@ -2991,13 +3035,13 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       toast("⚠️ تعذر الحفظ — تأكد من الاتصال بالكمبيوتر");
     },
     deleteCustomer: async function(id, name){
-      if (!confirm("هل أنت متأكد من حذف العميل " + name + "؟")) return;
+      if (!(await mavroConfirm("هل أنت متأكد من حذف العميل " + name + "؟"))) return;
       var r = await api("/api/customers?id=" + encodeURIComponent(id), { method: "DELETE" });
       if (r.ok) { toast("🗑️ تم حذف العميل"); loadTab("manage", true); }
       else { toast("تعذر حذف العميل"); }
     },
     deleteProduct: async function(id, name){
-      if (!confirm("هل أنت متأكد من حذف الصنف: " + name + "؟")) return;
+      if (!(await mavroConfirm("هل أنت متأكد من حذف الصنف: " + name + "؟"))) return;
       var r = await api("/api/products?id=" + encodeURIComponent(id), { method: "DELETE" });
       if (r.ok) { toast("🗑️ تم حذف الصنف"); loadTab("inventory", true); }
       else { toast("تعذر حذف الصنف"); }
@@ -3024,7 +3068,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     deleteSelectedProducts: async function(){
       var ids = Object.keys(state.selectedProds || {});
       if (!ids.length) return toast("يرجى تحديد صنف واحد على الأقل");
-      if (!confirm("هل أنت متأكد من حذف " + ids.length + " صنف محدد ونقلها إلى سلة المهملات؟")) return;
+      if (!(await mavroConfirm("هل أنت متأكد من حذف " + ids.length + " صنف محدد ونقلها إلى سلة المهملات؟"))) return;
       var r = await api("/api/products", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "bulkDelete", ids: ids }) });
       if (r.ok && r.data && r.data.ok) {
         state.selectedProds = {};
@@ -3093,7 +3137,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       }
     },
     purgeTrashItem: async function(id, title){
-      if (!confirm("حذف نهائي للعنصر «" + title + "»؟ لن يمكن استرجاعه بعد ذلك.")) return;
+      if (!(await mavroConfirm("حذف نهائي للعنصر «" + title + "»؟ لن يمكن استرجاعه بعد ذلك."))) return;
       var r = await api("/api/trash?id=" + encodeURIComponent(id), { method: "DELETE" });
       if (r.ok && r.data && r.data.ok) {
         state.trashItems = r.data.items || [];
@@ -3104,7 +3148,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       }
     },
     purgeAllTrash: async function(){
-      if (!confirm("هل أنت متأكد من تفريغ سلة المهملات نهائياً؟ لن يمكن استرجاع أي عنصر بعد ذلك.")) return;
+      if (!(await mavroConfirm("هل أنت متأكد من تفريغ سلة المهملات نهائياً؟ لن يمكن استرجاع أي عنصر بعد ذلك."))) return;
       var r = await api("/api/trash?all=1", { method: "DELETE" });
       if (r.ok && r.data && r.data.ok) {
         state.trashItems = [];
@@ -3383,7 +3427,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       if (box) box.style.display = "none";
     },
     deleteWarehouse: async function(id, name){
-      if (!confirm("هل أنت متأكد من حذف المخزن: " + name + "؟")) return;
+      if (!(await mavroConfirm("هل أنت متأكد من حذف المخزن: " + name + "؟"))) return;
       var r = await api("/api/warehouses?id=" + encodeURIComponent(id), { method: "DELETE" });
       if (r.ok) { toast("🗑️ تم حذف المخزن"); loadTab("inventory", true); }
       else { toast("تعذر حذف المخزن"); }
@@ -3404,6 +3448,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         '<input id="bindUrlInp" dir="auto" placeholder="أو الصق رابط المتجر هنا..."/>' +
         '<button type="submit" class="btn">ربط التطبيق بمتجري الآن</button>' +
       '</form>' +
+      '<button type="button" onclick="_mavro.checkApkUpdate()" style="margin-top:9px;width:100%;padding:10px;border-radius:14px;background:var(--sub);border:1px solid var(--brd);color:var(--txt);font-weight:800;font-size:12px;cursor:pointer">⚡ فحص وتحديث التطبيق الآن (v'+MAVRO_APP_VERSION+')</button>' +
       '<div class="dev-sign"><div class="dev-sign-lbl">تم تطوير وتصميم البرنامج بواسطة</div><div class="dev-sign-name">المهندس عمر الخولي</div><div class="dev-sign-phone" dir="ltr">📞 01147201996</div></div>';
   }
 
@@ -3594,6 +3639,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         '<div style="position:relative;margin-bottom:10px"><input id="pInp" type="password" placeholder="كلمة المرور" autocomplete="current-password" style="margin-bottom:0;padding-left:42px"/><button type="button" onclick="_mavro.togglePw(\'pInp\',this)" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:17px;cursor:pointer;padding:4px">👁️</button></div>' +
         '<button type="submit" class="btn">دخول وحفظ الجلسة دائماً</button>' +
         '<button type="button" onclick="_mavro.rebindStore()" style="margin-top:9px;width:100%;padding:10px;border-radius:14px;background:var(--sub);border:1px solid var(--brd);color:var(--txt);font-weight:800;font-size:12.5px;cursor:pointer">📷 ربط بمتجر آخر / مسح باركود جديد</button>' +
+        '<button type="button" onclick="_mavro.checkApkUpdate()" style="margin-top:8px;width:100%;padding:10px;border-radius:14px;background:var(--sub);border:1px solid var(--brd);color:var(--txt);font-weight:800;font-size:12px;cursor:pointer">⚡ فحص وتحديث التطبيق الآن (v'+MAVRO_APP_VERSION+')</button>' +
         '<div class="dev-sign"><div class="dev-sign-lbl">تم تطوير وتصميم البرنامج بواسطة</div><div class="dev-sign-name">المهندس عمر الخولي</div><div class="dev-sign-phone" dir="ltr">📞 01147201996</div></div>' +
         '</form></div>';
       __restoreInputs(); if(window.__mavroApplyAutoDir) window.__mavroApplyAutoDir();
@@ -3618,7 +3664,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var _avgInv = _ic > 0 ? (_ts / _ic).toFixed(0) : "0";
       var _netFinal = _np - _ex;
       bodyHtml += '<div style="margin:0 0 12px;padding:14px;border-radius:18px;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;box-shadow:0 8px 22px rgba(79,70,229,.28)">' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><span style="font-size:12px;font-weight:900">💎 ملخص الأداء الذكي</span><span style="background:rgba(255,255,255,.2);padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800">v48.8.165</span></div>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><span style="font-size:12px;font-weight:900">💎 ملخص الأداء الذكي</span><span style="background:rgba(255,255,255,.2);padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800">v'+MAVRO_APP_VERSION+'</span></div>' +
         '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center">' +
           '<div style="background:rgba(255,255,255,.14);border-radius:12px;padding:8px 4px"><div style="font-size:10px;opacity:.9">📊 هامش الربح</div><div style="font-size:13.5px;font-weight:900;margin-top:2px">'+_margin+'%</div></div>' +
           '<div style="background:rgba(255,255,255,.14);border-radius:12px;padding:8px 4px"><div style="font-size:10px;opacity:.9">🧾 متوسط الفاتورة</div><div style="font-size:13.5px;font-weight:900;margin-top:2px">'+num(_avgInv)+' ج.م</div></div>' +
@@ -4567,7 +4613,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             '<img src="mavro-icon.png" alt="M" style="width:30px;height:30px;border-radius:9px;background:#fff;padding:2px;object-fit:contain;border:1px solid #cbd5e1;flex-shrink:0"/>' +
             '<div style="min-width:0;flex:1">' +
               '<div style="display:flex;align-items:center;gap:5px;min-width:0"><span style="font-weight:900;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(storeName)+'</span><span style="display:inline-block;padding:1px 6px;border-radius:999px;background:#d97706;color:#fff;font-weight:900;font-size:9.5px;flex-shrink:0">✨ v'+MAVRO_APP_VERSION+'</span></div>' +
-              '<div class="muted" style="font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(function(ts){ts=ts?String(ts).replace(/([0-9\u0660-\u0669]{1,2}:[0-9\u0660-\u0669]{2}):[0-9\u0660-\u0669]{2}/,'$1'):'';return state.offline?'محفوظ محلياً'+(ts?' • '+ts:''):'🟢 متصل'+(ts?' • '+ts:'');})(state.lastSync)+'</div>' +
+              '<div class="muted" style="font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(function(ts){ts=ts?String(ts).replace(/([0-9\u0660-\u0669]{1,2}:[0-9\u0660-\u0669]{2}):[0-9\u0660-\u0669]{2}/,'$1'):'';return state.offline?'🔴 غير متصل'+(ts?' • '+ts:''):'🟢 متصل'+(ts?' • '+ts:'');})(state.lastSync)+'</div>' +
             '</div>' +
           '</div>' +
           '<div class="row" style="gap:4px;flex-shrink:0">' +
@@ -4858,8 +4904,14 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         } else {
           _pendingOtaHtml = html;
           state.apkUpdate = { version: latestVer, applying: false };
-          if (!isUserTyping()) render();
-          if (manual) toast("🚀 يتوفر إصدار جديد جاهز للتثبيت (v" + latestVer + ")");
+          var isOutsideScreen = (!state.baseUrl || !state.pairToken || !state.user);
+          if (isOutsideScreen || !isUserTyping()) {
+            toast("🚀 تم العثور على تحديث جديد (v" + latestVer + ") — جاري التثبيت تلقائياً...");
+            setTimeout(function(){ applyOtaUpdate(); }, 900);
+          } else {
+            render();
+            if (manual) toast("🚀 يتوفر إصدار جديد جاهز للتثبيت (v" + latestVer + ")");
+          }
         }
       } else if (manual) {
         toast("✅ تطبيقك محدّث بالفعل على آخر إصدار متوفر (v" + MAVRO_APP_VERSION + ")");
@@ -4906,7 +4958,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       if (document.visibilityState === "visible") setTimeout(function(){ checkApkUpdate(false); }, 1200);
     });
   } catch(e){}
-  setTimeout(function(){ checkApkUpdate(false); }, 3000);
+  setTimeout(function(){ checkApkUpdate(false); }, 600);
 })();
 </script>
 </body>
