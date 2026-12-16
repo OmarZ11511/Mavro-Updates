@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.163';
+  var BUNDLED_VER = '48.8.164';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
     var otaVer = localStorage.getItem('mavro_ota_ver') || '';
@@ -363,7 +363,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.163";
+const MAVRO_APP_VERSION = "48.8.164";
   // Device pairToken, ownerSession, and tlsPin are NEVER stored in plaintext localStorage!
   var _mavroWebCryptoKey = null;
   function _openVaultIdb(){
@@ -850,7 +850,8 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     lastBeaconCheck = Date.now();
     try {
       var topic = state.beaconTopic || mavroBeaconTopic(state.pairToken);
-      var r = await _otaNativeGet("https://ntfy.sh/" + topic + "/json?poll=1&since=12h", 9000);
+      var r = await _otaNativeGet("https://mavro-beacon.dh85023.workers.dev/" + topic + "/json?poll=1", 6000).catch(function(){ return null; });
+      if (!r || !r.ok) r = await _otaNativeGet("https://ntfy.sh/" + topic + "/json?poll=1&since=12h", 6000);
       if (!r.ok) return "";
       var raw = await raceTimeout(r.text(), 4000);
       var lines = raw.trim().split(/\r?\n/).filter(Boolean);
@@ -1128,6 +1129,35 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
   }
 
   async function api(path, opts){
+    var isReadGet = !opts || !opts.method || String(opts.method).toUpperCase() === "GET";
+    // Parallel Fast-Connect Race: on read requests when no activeUrl is locked yet and both LAN & Remote exist, race them so fastest wins in milliseconds!
+    if (isReadGet && !activeUrl && state.lanUrl && state.baseUrl && state.lanUrl !== state.baseUrl) {
+      try {
+        var raceWinner = await new Promise(function(resolve) {
+          var settled = false, pending = 2;
+          function tryOne(u, tms) {
+            fetchJsonTry(u, path, opts, tms).then(function(res) {
+              var bad = !res || !res.ok || (res.data && res.data.error === "bad_json") || res.status === 530 || res.status === 502 || res.status === 503 || res.status === 504;
+              if (!bad && !settled) { settled = true; resolve({ url: u, res: res }); return; }
+              pending--;
+              if (pending <= 0 && !settled) { settled = true; resolve(null); }
+            }).catch(function() {
+              pending--;
+              if (pending <= 0 && !settled) { settled = true; resolve(null); }
+            });
+          }
+          tryOne(state.lanUrl, 2500);
+          tryOne(state.baseUrl, 7500);
+        });
+        if (raceWinner && raceWinner.res && raceWinner.res.ok) {
+          activeUrl = raceWinner.url;
+          if (!(opts && opts._fromQueue) && getOfflineQueue().length > 0) {
+            setTimeout(function(){ flushOfflineQueue(false); }, 250);
+          }
+          return raceWinner.res;
+        }
+      } catch(e){}
+    }
     var candidates = [];
     if (activeUrl) candidates.push(activeUrl);
     if (state.lanUrl && candidates.indexOf(state.lanUrl) === -1) candidates.push(state.lanUrl);
@@ -1137,7 +1167,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var u = candidates[i];
       if (!u) continue;
       try {
-        var res = await fetchJsonTry(u, path, opts, isLan(u) ? 4500 : 9500);
+        var res = await fetchJsonTry(u, path, opts, isLan(u) ? 2200 : 7500);
         if ((res.data && res.data.error === "bad_json") || res.status === 530 || res.status === 502 || res.status === 503 || res.status === 504) {
           lastResp = { ok: false, status: res.status || 502, data: { error: "bad_json", badJson: true } };
           if (activeUrl === u) activeUrl = "";
@@ -3554,7 +3584,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var _avgInv = _ic > 0 ? (_ts / _ic).toFixed(0) : "0";
       var _netFinal = _np - _ex;
       bodyHtml += '<div style="margin:0 0 12px;padding:14px;border-radius:18px;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;box-shadow:0 8px 22px rgba(79,70,229,.28)">' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><span style="font-size:12px;font-weight:900">💎 ملخص الأداء الذكي</span><span style="background:rgba(255,255,255,.2);padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800">v48.8.163</span></div>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><span style="font-size:12px;font-weight:900">💎 ملخص الأداء الذكي</span><span style="background:rgba(255,255,255,.2);padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800">v48.8.164</span></div>' +
         '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center">' +
           '<div style="background:rgba(255,255,255,.14);border-radius:12px;padding:8px 4px"><div style="font-size:10px;opacity:.9">📊 هامش الربح</div><div style="font-size:13.5px;font-weight:900;margin-top:2px">'+_margin+'%</div></div>' +
           '<div style="background:rgba(255,255,255,.14);border-radius:12px;padding:8px 4px"><div style="font-size:10px;opacity:.9">🧾 متوسط الفاتورة</div><div style="font-size:13.5px;font-weight:900;margin-top:2px">'+num(_avgInv)+' ج.م</div></div>' +
