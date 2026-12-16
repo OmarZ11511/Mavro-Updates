@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.161';
+  var BUNDLED_VER = '48.8.162';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
     var otaVer = localStorage.getItem('mavro_ota_ver') || '';
@@ -20,28 +20,48 @@
       localStorage.removeItem('mavro_ota_ver');
       return;
     }
+    function rollbackOta(badVer, shouldReload) {
+      try {
+        if (badVer) localStorage.setItem('mavro_ota_bad_ver', badVer);
+        sessionStorage.removeItem('mavro_ota_booting');
+        var prevHtml = localStorage.getItem('mavro_ota_prev_html') || '';
+        var prevVer = localStorage.getItem('mavro_ota_prev_ver') || '';
+        if (prevHtml && prevHtml.length >= 50000 && prevVer && prevVer !== badVer) {
+          localStorage.setItem('mavro_ota_html', prevHtml);
+          localStorage.setItem('mavro_ota_ver', prevVer);
+          localStorage.removeItem('mavro_ota_prev_html');
+          localStorage.removeItem('mavro_ota_prev_ver');
+        } else {
+          localStorage.removeItem('mavro_ota_html');
+          localStorage.removeItem('mavro_ota_ver');
+        }
+      } catch(x){}
+      if (shouldReload) { try { window.location.reload(); } catch(x){} }
+    }
+    var badVer = localStorage.getItem('mavro_ota_bad_ver') || '';
+    if (badVer && badVer === otaVer) {
+      rollbackOta(otaVer, false);
+      return;
+    }
     if (sessionStorage.getItem('mavro_ota_booting') === otaVer) {
-      localStorage.removeItem('mavro_ota_html');
-      localStorage.removeItem('mavro_ota_ver');
-      sessionStorage.removeItem('mavro_ota_booting');
+      rollbackOta(otaVer, false);
       return;
     }
     sessionStorage.setItem('mavro_ota_booting', otaVer);
     window.__MAVRO_OTA_SWAPPING__ = true;
+    window.__MAVRO_OTA_HEALTHY__ = false;
     function swapOta(){
       try {
         window.__MAVRO_OTA_SWAPPING__ = false;
         window.__MAVRO_OTA_ACTIVE__ = true;
+        setTimeout(function(){
+          if (!window.__MAVRO_OTA_HEALTHY__) rollbackOta(otaVer, true);
+        }, 6500);
         document.open();
         document.write(otaHtml);
         document.close();
       } catch (err) {
-        try {
-          localStorage.removeItem('mavro_ota_html');
-          localStorage.removeItem('mavro_ota_ver');
-          sessionStorage.removeItem('mavro_ota_booting');
-        } catch(x){}
-        window.location.reload();
+        rollbackOta(otaVer, true);
       }
     }
     if (document.readyState === 'loading') {
@@ -341,7 +361,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.161";
+const MAVRO_APP_VERSION = "48.8.162";
   // Device pairToken, ownerSession, and tlsPin are NEVER stored in plaintext localStorage!
   var _mavroWebCryptoKey = null;
   function _openVaultIdb(){
@@ -3532,7 +3552,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var _avgInv = _ic > 0 ? (_ts / _ic).toFixed(0) : "0";
       var _netFinal = _np - _ex;
       bodyHtml += '<div style="margin:0 0 12px;padding:14px;border-radius:18px;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;box-shadow:0 8px 22px rgba(79,70,229,.28)">' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><span style="font-size:12px;font-weight:900">💎 ملخص الأداء الذكي</span><span style="background:rgba(255,255,255,.2);padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800">v48.8.161</span></div>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><span style="font-size:12px;font-weight:900">💎 ملخص الأداء الذكي</span><span style="background:rgba(255,255,255,.2);padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800">v48.8.162</span></div>' +
         '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center">' +
           '<div style="background:rgba(255,255,255,.14);border-radius:12px;padding:8px 4px"><div style="font-size:10px;opacity:.9">📊 هامش الربح</div><div style="font-size:13.5px;font-weight:900;margin-top:2px">'+_margin+'%</div></div>' +
           '<div style="background:rgba(255,255,255,.14);border-radius:12px;padding:8px 4px"><div style="font-size:10px;opacity:.9">🧾 متوسط الفاتورة</div><div style="font-size:13.5px;font-weight:900;margin-top:2px">'+num(_avgInv)+' ج.م</div></div>' +
@@ -4603,7 +4623,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     }
   }
   var _mavroBooted = false;
-  function safeBoot(){ if (_mavroBooted) return; _mavroBooted = true; boot(); }
+  function safeBoot(){ if (_mavroBooted) return; _mavroBooted = true; try { boot(); window.__MAVRO_OTA_HEALTHY__ = true; sessionStorage.removeItem('mavro_ota_booting'); } catch(e) { try { var bv = localStorage.getItem('mavro_ota_ver') || ''; if (bv) localStorage.setItem('mavro_ota_bad_ver', bv); localStorage.removeItem('mavro_ota_html'); localStorage.removeItem('mavro_ota_ver'); window.location.reload(); } catch(x){} } }
   if (document.readyState === "loading") { document.addEventListener("DOMContentLoaded", safeBoot); setTimeout(safeBoot, 150); }
   else safeBoot();
   function isUserTyping(){
@@ -4738,13 +4758,34 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         if (manual) toast("⏳ لم نتمكن من التحقق حالياً — يرجى المحاولة مرة أخرى بعد قليل");
         return;
       }
+      function _validateOtaSyntax(rawHtml) {
+        try {
+          var re = /<script(?:\s[^>]*)?>([\s\S]*?)<\/script>/gi;
+          var mm, count = 0;
+          while ((mm = re.exec(rawHtml)) !== null) {
+            var code = String(mm[1] || "").trim();
+            if (!code) continue;
+            new Function(code);
+            count++;
+          }
+          return count > 0;
+        } catch(e) { return false; }
+      }
       var m = html.match(/MAVRO_APP_VERSION\s*=\s*['"]([^'"]+)['"]/);
       var latestVer = m ? String(m[1] || "").trim() : "";
-      if (latestVer && cmpMavroVer(latestVer, MAVRO_APP_VERSION) > 0) {
-        _pendingOtaHtml = html;
-        state.apkUpdate = { version: latestVer, applying: false };
-        if (!isUserTyping()) render();
-        if (manual) toast("🚀 يتوفر إصدار جديد جاهز للتثبيت (v" + latestVer + ")");
+      var badVer = "";
+      try { badVer = localStorage.getItem("mavro_ota_bad_ver") || ""; } catch(e){}
+      if (latestVer && badVer && cmpMavroVer(latestVer, badVer) <= 0) {
+        if (manual) toast("✅ تطبيقك يعمل على آخر إصدار مستقر (v" + MAVRO_APP_VERSION + ")");
+      } else if (latestVer && cmpMavroVer(latestVer, MAVRO_APP_VERSION) > 0) {
+        if (!_validateOtaSyntax(html)) {
+          if (manual) toast("🛡️ تم رفض ملف تحديث غير مكتمل لحماية تطبيقك — سيبقى التطبيق مستقراً");
+        } else {
+          _pendingOtaHtml = html;
+          state.apkUpdate = { version: latestVer, applying: false };
+          if (!isUserTyping()) render();
+          if (manual) toast("🚀 يتوفر إصدار جديد جاهز للتثبيت (v" + latestVer + ")");
+        }
       } else if (manual) {
         toast("✅ تطبيقك محدّث بالفعل على آخر إصدار متوفر (v" + MAVRO_APP_VERSION + ")");
       }
@@ -4759,8 +4800,17 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     try {
       state.apkUpdate.applying = true;
       render();
+      try {
+        var curHtml = localStorage.getItem("mavro_ota_html") || "";
+        var curVer = localStorage.getItem("mavro_ota_ver") || "";
+        if (curHtml && curHtml.length >= 50000 && curVer && curVer !== state.apkUpdate.version) {
+          localStorage.setItem("mavro_ota_prev_html", curHtml);
+          localStorage.setItem("mavro_ota_prev_ver", curVer);
+        }
+      } catch(bkErr){}
       localStorage.setItem("mavro_ota_html", _pendingOtaHtml);
       localStorage.setItem("mavro_ota_ver", state.apkUpdate.version);
+      localStorage.removeItem("mavro_ota_bad_ver");
       sessionStorage.removeItem("mavro_ota_booting");
       toast("✅ تم تثبيت التحديث v" + state.apkUpdate.version + " — جاري إعادة التشغيل...");
       setTimeout(function(){ window.location.reload(); }, 450);
