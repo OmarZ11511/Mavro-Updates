@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.165';
+  var BUNDLED_VER = '48.8.166';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
     var otaVer = localStorage.getItem('mavro_ota_ver') || '';
@@ -363,7 +363,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.165";
+const MAVRO_APP_VERSION = "48.8.166";
   // Device pairToken, ownerSession, and tlsPin are NEVER stored in plaintext localStorage!
   var _mavroWebCryptoKey = null;
   function _openVaultIdb(){
@@ -921,7 +921,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           json: async function(){ return JSON.parse(String((res && res.text) || "{}")); }
         };
       } catch(nativeErr) {
-        if (/^https:\/\//i.test(uStr)) throw nativeErr;
+        if (isLan(uStr) && /^https:\/\//i.test(uStr)) throw nativeErr;
       }
     }
     return await raceTimeout(fetch(uStr, opts), ms);
@@ -1358,7 +1358,8 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       render();
       if (state.user) loadTab(state.tab, true);
     } catch(e) {
-      state.pairErr = "تعذر الاتصال بالمتجر — تأكد من تشغيل البرنامج على الكمبيوتر";
+      var errHint = (e && e.message) ? String(e.message).slice(0, 48) : "";
+      state.pairErr = "تعذر الاتصال بالمتجر — تأكد من تشغيل البرنامج على الكمبيوتر" + (errHint ? " (" + errHint + ")" : "");
       render();
     }
   }
@@ -1870,7 +1871,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         toast("⛔ تعذر حذف القسم");
       }
     },
-    refresh: function(){ if (getOfflineQueue().length > 0) flushOfflineQueue(false); if (state.offline && state.pairToken) { lastBeaconCheck = 0; discoverFromCloudBeacon(true).then(function(){ loadTab(state.tab, true); }); } else { loadTab(state.tab, true); } if (window._mavro && window._mavro.checkApkUpdateSilent) window._mavro.checkApkUpdateSilent(); toast("جاري التحديث لايف..."); },
+    refresh: function(){ if (getOfflineQueue().length > 0) flushOfflineQueue(false); if (state.offline && state.pairToken) { activeUrl = ""; lastBeaconCheck = 0; discoverFromCloudBeacon(true).then(function(){ loadTab(state.tab, true); }); } else { loadTab(state.tab, true); } if (window._mavro && window._mavro.checkApkUpdateSilent) window._mavro.checkApkUpdateSilent(); toast("جاري التحديث لايف..."); },
     flushQueue: function(){ flushOfflineQueue(true); },
     logout: function(){
       state.logoutConfirmModal = true;
