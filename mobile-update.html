@@ -364,7 +364,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.177";
+const MAVRO_APP_VERSION = "48.8.178";
   // Device pairToken, ownerSession, and tlsPin are NEVER stored in plaintext localStorage!
   var _mavroWebCryptoKey = null;
   function _openVaultIdb(){
@@ -2788,6 +2788,32 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         toast("تعذر إضافة العميل");
       }
     },
+    _getAllCategories: function(extraCat){
+      var hidden = Array.isArray(state.hiddenCategories) ? state.hiddenCategories : [];
+      var list = [];
+      var addOne = function(v){
+        var c = String(v || "").trim();
+        if (!c || c === "الكل" || hidden.indexOf(c) >= 0) return;
+        if (list.indexOf(c) === -1) list.push(c);
+      };
+      if (state.meta && Array.isArray(state.meta.categories)) state.meta.categories.forEach(addOne);
+      if (Array.isArray(state.customCategories)) state.customCategories.forEach(addOne);
+      (state.products || []).forEach(function(pr){ addOne(pr && pr.category); });
+      if (extraCat) addOne(extraCat);
+      if (list.indexOf("أصناف عامة") === -1) list.push("أصناف عامة");
+      return list;
+    },
+    onProdCatChange: function(val){
+      if (state.editModal) state.editModal.dirtyInputs = true;
+      var newInp = document.getElementById("emPCatNew");
+      if (newInp) {
+        newInp.style.display = val === "__NEW__" ? "block" : "none";
+        if (val === "__NEW__") setTimeout(function(){ try { newInp.focus(); } catch(e){} }, 50);
+      }
+      if (state.editModal && state.editModal.item && val !== "__NEW__") {
+        state.editModal.item.category = val;
+      }
+    },
     openEditModal: function(kind, id){
       var item = null;
       if (kind === "customer") item = (state.customers || []).find(function(x){ return x.id === id; });
@@ -2822,6 +2848,17 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       cloned._hadBatches = initBatches.length > 0;
       state.editModal = { kind: kind, item: cloned, batches: initBatches, dirtyBatches: false };
       render();
+      if (kind === "addProduct" || kind === "product") {
+        if (!Array.isArray(state.customCategories) || state.customCategories.length === 0) {
+          api("/api/categories?_t=" + Date.now()).then(function(cr){
+            if (cr && cr.ok && cr.data) {
+              state.customCategories = Array.isArray(cr.data.custom) ? cr.data.custom : [];
+              state.hiddenCategories = Array.isArray(cr.data.hidden) ? cr.data.hidden : [];
+              if (state.editModal && !state.editModal.dirtyInputs && !state.editModal.dirtyBatches) render();
+            }
+          }).catch(function(){});
+        }
+      }
       if (kind === "addProduct" && !item.barcode) {
         setTimeout(function(){ _mavro.startInlineBarcodeScan(); }, 120);
       } else if (kind === "product" && cloned.id) {
@@ -2842,6 +2879,12 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       if (!em || em.kind !== "product") return;
       var it = em.item || {};
       var nEl = document.getElementById("emPName"); if (nEl) it.name = nEl.value;
+      var bcEl = document.getElementById("emPBarcode"); if (bcEl) it.barcode = bcEl.value;
+      var catSel = document.getElementById("emPCat");
+      var catNew = document.getElementById("emPCatNew");
+      if (catSel) {
+        it.category = catSel.value === "__NEW__" ? ((catNew && catNew.value) ? catNew.value.trim() : (it.category || "أصناف عامة")) : catSel.value;
+      }
       var cEl = document.getElementById("emPCost"); if (cEl) it.cost = cEl.value;
       var pEl = document.getElementById("emPPrice"); if (pEl) it.price = pEl.value;
       var sEl = document.getElementById("emPStock"); if (sEl) it.stock = sEl.value;
@@ -2925,19 +2968,29 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         }
       } else if (k === "addProduct") {
         var pname = (document.getElementById("emPName").value || "").trim();
+        var pCatSel = document.getElementById("emPCat");
+        var pCatNew = document.getElementById("emPCatNew");
+        var isNewCat = pCatSel && pCatSel.value === "__NEW__";
+        var pcat = (isNewCat ? (pCatNew ? pCatNew.value : "") : (pCatSel ? pCatSel.value : "")).trim() || "أصناف عامة";
         var pbc = (document.getElementById("emPBarcode").value || "").trim() || ("MV" + Date.now().toString().slice(-8));
         var pcost = _mavro.parseNum(document.getElementById("emPCost").value) || 0;
         var pprice = _mavro.parseNum(document.getElementById("emPPrice").value) || 0;
         var pstock = _mavro.parseNum(document.getElementById("emPStock").value) || 0;
         var pmin = _mavro.parseNum(document.getElementById("emPMin").value) || 5;
         if (!pname || pprice <= 0) { if (btn) { btn.disabled = false; btn.textContent = "حفظ الصنف الجديد"; } return toast("أدخل اسم الصنف وسعر البيع"); }
-        r = await api("/api/products", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: pname, barcode: pbc, category: "أصناف عامة", cost: pcost || Number((pprice * 0.8).toFixed(2)), price: pprice, stock: pstock, minStock: pmin }) });
+        if (isNewCat && pcat && pcat !== "أصناف عامة") {
+          var ncList = Array.from(new Set([pcat].concat(state.customCategories || [])));
+          var nhList = (state.hiddenCategories || []).filter(function(c){ return c !== pcat; });
+          state.customCategories = ncList; state.hiddenCategories = nhList;
+          api("/api/categories", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ custom: ncList, hidden: nhList }) }).catch(function(){});
+        }
+        r = await api("/api/products", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: pname, barcode: pbc, category: pcat, cost: pcost || Number((pprice * 0.8).toFixed(2)), price: pprice, stock: pstock, minStock: pmin }) });
         if (r.ok) {
           try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();}catch(_e){}
           _mavro.stopInlineBarcodeScan();
           state.editModal = null;
           if (r.queued) {
-            state.products = [{ id: "local_prod_" + Date.now(), name: pname, barcode: pbc, category: "أصناف عامة", cost: pcost || Number((pprice * 0.8).toFixed(2)), price: pprice, stock: pstock, minStock: pmin, _pendingSync: true }].concat(state.products || []);
+            state.products = [{ id: "local_prod_" + Date.now(), name: pname, barcode: pbc, category: pcat, cost: pcost || Number((pprice * 0.8).toFixed(2)), price: pprice, stock: pstock, minStock: pmin, _pendingSync: true }].concat(state.products || []);
             saveCache();
             render();
             toast("✅ تم الحفظ محلياً — ستتم المزامنة تلقائياً فور اتصال كمبيوتر المحل بالإنترنت");
@@ -2951,13 +3004,25 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       } else if (k === "product") {
         _mavro._syncProductEditDom();
         var epName = (document.getElementById("emPName").value || "").trim();
+        var epBcEl = document.getElementById("emPBarcode");
+        var epBarcode = epBcEl ? String(epBcEl.value || "").trim() : String(it.barcode || "").trim();
+        var epCatSel = document.getElementById("emPCat");
+        var epCatNew = document.getElementById("emPCatNew");
+        var epIsNewCat = epCatSel && epCatSel.value === "__NEW__";
+        var epCat = (epIsNewCat ? (epCatNew ? epCatNew.value : "") : (epCatSel ? epCatSel.value : (it.category || ""))).trim() || "أصناف عامة";
         var epCost = _mavro.parseNum(document.getElementById("emPCost").value) || 0;
         var epPrice = _mavro.parseNum(document.getElementById("emPPrice").value) || 0;
         var epStock = _mavro.parseNum(document.getElementById("emPStock").value);
         var epMin = _mavro.parseNum(document.getElementById("emPMin").value);
         var epSingleExpEl = document.getElementById("emPSingleExp");
         var epSingleExp = epSingleExpEl ? String(epSingleExpEl.value || "").slice(0, 10) : String(it.expiry || "").slice(0, 10);
-        if (!epName || epPrice <= 0) { if (btn) { btn.disabled = false; btn.textContent = "حفظ التعديلات"; } return toast("أدخل اسم الصنف وسعر البيع"); }
+        if (!epName || epPrice <= 0) { if (btn) { btn.disabled = false; btn.textContent = "💾 حفظ التعديلات والصلاحيات"; } return toast("أدخل اسم الصنف وسعر البيع"); }
+        if (epIsNewCat && epCat && epCat !== "أصناف عامة") {
+          var encList = Array.from(new Set([epCat].concat(state.customCategories || [])));
+          var enhList = (state.hiddenCategories || []).filter(function(c){ return c !== epCat; });
+          state.customCategories = encList; state.hiddenCategories = enhList;
+          api("/api/categories", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ custom: encList, hidden: enhList }) }).catch(function(){});
+        }
         var curBatches = Array.isArray(state.editModal.batches) ? state.editModal.batches : [];
         var cleanBatches = curBatches.map(function(b){
           return {
@@ -2976,7 +3041,8 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         var patchBody = {
           id: it.id,
           name: epName,
-          category: it.category || "أصناف عامة",
+          category: epCat,
+          barcode: epBarcode,
           cost: epCost,
           price: epPrice,
           stock: computedStock,
@@ -2987,10 +3053,11 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         r = await api("/api/products", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patchBody) });
         if (r.ok) {
           try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();}catch(_e){}
+          _mavro.stopInlineBarcodeScan();
           state.editModal = null;
           if (r.queued) {
             state.products = (state.products || []).map(function(p){
-              return p.id === it.id ? Object.assign({}, p, { name: epName, cost: epCost, price: epPrice, stock: computedStock, minStock: patchBody.minStock, expiry: patchBody.expiry, _pendingSync: true }) : p;
+              return p.id === it.id ? Object.assign({}, p, { name: epName, category: epCat, barcode: epBarcode, cost: epCost, price: epPrice, stock: computedStock, minStock: patchBody.minStock, expiry: patchBody.expiry, _pendingSync: true }) : p;
             });
             saveCache();
             render();
@@ -3398,7 +3465,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       if (!box || !vid) return;
       try {
         var stream = await openHdRearCamera();
-        if (!state.editModal || state.editModal.kind !== "addProduct") {
+        if (!state.editModal || (state.editModal.kind !== "addProduct" && state.editModal.kind !== "product")) {
           try { stream.getTracks().forEach(function(t){ t.stop(); }); } catch(e){}
           return;
         }
@@ -3410,7 +3477,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         window._mavroInlineBcTimer = setInterval(async function(){
           try {
             var vEl = document.getElementById("inlineBcVideo");
-            if (!vEl || vEl.readyState < 2 || !state.editModal || state.editModal.kind !== "addProduct") return;
+            if (!vEl || vEl.readyState < 2 || !state.editModal || (state.editModal.kind !== "addProduct" && state.editModal.kind !== "product")) return;
             var codes = await det.detect(vEl);
             if (codes && codes[0] && codes[0].rawValue) {
               var code = String(codes[0].rawValue).trim();
@@ -4260,9 +4327,20 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '<button type="submit" class="btn">تأكيد السداد</button>';
       } else if (ek === "addProduct" || ek === "product") {
         var batchesList = ek === "product" && Array.isArray(em.batches) ? em.batches : [];
+        var curCatVal = String(ei.category || "").trim() || "أصناف عامة";
+        var allCatOpts = _mavro._getAllCategories(curCatVal);
         emTitle = ek === "addProduct" ? "➕ إضافة صنف جديد" : "✏️ تعديل الصنف والصلاحيات";
         emBody = '<input id="emPName" value="'+esc(ei.name||'')+'" placeholder="اسم الصنف"/>' +
-          (ek === "addProduct" ? '<div id="inlineBcBox" style="display:none;margin-bottom:10px;position:relative;border-radius:12px;overflow:hidden;border:2px solid #2563eb;background:#000"><video id="inlineBcVideo" autoplay playsinline muted style="width:100%;height:110px;object-fit:cover;display:block"></video><div style="position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:11px;font-weight:800;color:#fff;text-shadow:0 1px 4px #000">📷 وجّه الكاميرا نحو باركود المنتج للالتقاط التلقائي</div></div><input id="emPBarcode" style="margin-bottom:10px" value="'+esc(ei.barcode||'')+'" placeholder="الباركود (يُلتقط تلقائياً بالكاميرا أو اكتب يدوياً)"/>' : '<div class="muted" style="font-size:11px;margin-bottom:8px">القسم: <strong>'+esc(ei.category||'عام')+'</strong>'+(ei.barcode?' • باركود: <span dir="ltr">'+esc(ei.barcode)+'</span>':'')+'</div>') +
+          '<select id="emPCat" onchange="_mavro.onProdCatChange(this.value)" style="margin-bottom:10px">' +
+            allCatOpts.map(function(c){ return '<option value="'+esc(c)+'"'+(c===curCatVal?' selected':'')+'>🗂️ القسم: '+esc(c)+'</option>'; }).join("") +
+            '<option value="__NEW__">➕ إضافة قسم جديد...</option>' +
+          '</select>' +
+          '<input id="emPCatNew" style="display:none;margin-bottom:10px" placeholder="اكتب اسم القسم الجديد..."/>' +
+          '<div id="inlineBcBox" style="display:none;margin-bottom:10px;position:relative;border-radius:12px;overflow:hidden;border:2px solid #2563eb;background:#000"><video id="inlineBcVideo" autoplay playsinline muted style="width:100%;height:110px;object-fit:cover;display:block"></video><div style="position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:11px;font-weight:800;color:#fff;text-shadow:0 1px 4px #000">📷 وجّه الكاميرا نحو باركود المنتج للالتقاط التلقائي</div></div>' +
+          '<div class="row" style="gap:6px;margin-bottom:10px">' +
+            '<input id="emPBarcode" dir="ltr" style="margin:0;flex:1" value="'+esc(ei.barcode||'')+'" placeholder="الباركود (اكتب يدوياً أو امسح بالكاميرا)"/>' +
+            '<button type="button" class="btn-sm btn-blue" style="white-space:nowrap;padding:10px 12px" onclick="_mavro.startInlineBarcodeScan()">📷 مسح</button>' +
+          '</div>' +
           '<div class="row"><input id="emPCost" type="text" inputmode="decimal" value="'+esc(ei.cost!=null?ei.cost:'')+'" placeholder="سعر الشراء" style="margin-bottom:10px"/><input id="emPPrice" type="text" inputmode="decimal" value="'+esc(ei.price!=null?ei.price:'')+'" placeholder="سعر البيع" style="margin-bottom:10px"/></div>' +
           '<div class="row"><input id="emPStock" type="text" inputmode="decimal" '+(batchesList.length?'readonly ':'')+'value="'+esc(ei.stock!=null?ei.stock:10)+'" placeholder="الرصيد الحالي" style="margin-bottom:10px'+(batchesList.length?';opacity:.75':'')+'"/><input id="emPMin" type="text" inputmode="numeric" value="'+esc(ei.minStock!=null?ei.minStock:5)+'" placeholder="حد النواقص" style="margin-bottom:10px"/></div>' +
           (ek === "product" ? (
