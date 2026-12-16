@@ -364,7 +364,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.173";
+const MAVRO_APP_VERSION = "48.8.174";
   // Device pairToken, ownerSession, and tlsPin are NEVER stored in plaintext localStorage!
   var _mavroWebCryptoKey = null;
   function _openVaultIdb(){
@@ -522,7 +522,31 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
   function num(v){
     var n = Number(String(v == null ? 0 : v).replace(/,/g, ""));
     if (!isFinite(n)) n = 0;
-    return n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    var neg = n < 0;
+    var abs = Math.abs(n);
+    var r2 = Math.round(abs * 100) / 100;
+    var ip = Math.floor(r2);
+    var dc = Math.round((r2 - ip) * 100);
+    var dec = dc === 0 ? "" : "." + String(dc).padStart(2, "0").replace(/0+$/, "");
+    var sign = (neg && r2 > 0) ? "-" : "";
+    if (ip >= 1000000000) {
+      var b = Math.floor(ip / 1000000000);
+      var rb = ip % 1000000000;
+      var m = Math.floor(rb / 1000000);
+      var rm = rb % 1000000;
+      var parts = [b === 1 ? "مليار" : b.toLocaleString("en-US") + " مليار"];
+      if (m > 0) parts.push(m === 1 ? "مليون" : m.toLocaleString("en-US") + " مليون");
+      if (rm > 0 || dec) parts.push(rm.toLocaleString("en-US") + dec);
+      return sign + parts.join(" و ");
+    }
+    if (ip >= 1000000) {
+      var mil = Math.floor(ip / 1000000);
+      var rem = ip % 1000000;
+      var ms = mil === 1 ? "مليون" : mil.toLocaleString("en-US") + " مليون";
+      if (rem === 0 && !dec) return sign + ms;
+      return sign + ms + " و " + rem.toLocaleString("en-US") + dec;
+    }
+    return sign + ip.toLocaleString("en-US") + dec;
   }
   function dt(d){ try{ return new Date(d).toLocaleString("ar-EG",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}); }catch(e){ return d||""; } }
   var EYE_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
