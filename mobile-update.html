@@ -364,7 +364,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.182";
+const MAVRO_APP_VERSION = "48.8.183";
   // Device pairToken, ownerSession, and tlsPin are NEVER stored in plaintext localStorage!
   var _mavroWebCryptoKey = null;
   function _openVaultIdb(){
@@ -1170,23 +1170,44 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       if (getOfflineQueue().length > 0) flushOfflineQueue(false);
     }, 15000);
 
-  // Instant account revocation watchdog (48.8.46): kick out immediately if Admin deletes this account
+  // Permanent Stay-Logged-In silent re-auth helper (48.8.183):
+  // Never kicks the owner to the login screen on token expiry or PC restart — silently refreshes the session!
+  var _reauthInFlight = false;
+  async function silentAutoReauth() {
+    if (_reauthInFlight || !state.user || state.licenseExpired) return false;
+    _reauthInFlight = true;
+    try {
+      var rawCreds = await vaultGet("mavro_apk_reauth_creds");
+      if (!rawCreds) return false;
+      var creds = JSON.parse(rawCreds);
+      if (!creds || !creds.u || !creds.p) return false;
+      var r = await api("/api/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "login", username: creds.u, password: creds.p, rememberMe: true })
+      });
+      if (r && r.ok && r.data && r.data.username) {
+        state.user = { id: r.data.id, username: r.data.username, fullName: r.data.fullName, role: r.data.role, sessionToken: r.data.sessionToken || "" };
+        if (r.data.sessionToken) state.sessionToken = r.data.sessionToken;
+        try {
+        vaultSet("mavro_apk_owner_session", JSON.stringify(state.user));
+        vaultSet("mavro_apk_reauth_creds", JSON.stringify({ u: u, p: p }));
+      } catch(e){}
+        return true;
+      }
+    } catch(e){}
+    finally { _reauthInFlight = false; }
+    return false;
+  }
   try {
     setInterval(function(){
-      if (!state.user || state.licenseExpired) return;
+      if (!state.user || state.licenseExpired || state.offline) return;
       api("/api/auth?action=me", { method: "GET" }).then(function(r){
         if (r && r.status === 401 && state.user) {
-          state.user = null;
-          state.sessionToken = "";
-          try {
-            vaultRemove("mavro_apk_owner_session");
-            localStorage.removeItem("mavro_manager_mobile_user");
-          } catch(e){}
-          toast("⛔ تم حذف أو إيقاف حسابك من قِبل المدير — تم تسجيل الخروج فوراً");
-          render();
+          silentAutoReauth();
         }
       }).catch(function(){});
-    }, 5000);
+    }, 30000);
   } catch(e){}
 
   } catch(e){}
@@ -1302,13 +1323,10 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           render();
           return res;
         }
-        // If session expired (401), cleanly prompt owner re-login while preserving store pairing
-        if (res.status === 401 && (path.indexOf("/api/auth") === -1 || (res.data && res.data.revoked))) {
+        // Permanent Stay-Logged-In (48.8.183): on 401 session expiry, silently refresh token instead of logging out!
+        if (res.status === 401 && path.indexOf("/api/auth") === -1) {
           activeUrl = u;
-          state.user = null;
-          try { vaultRemove("mavro_apk_owner_session"); } catch(e){}
-          toast("🔒 انتهت جلسة الدخول — يرجى تسجيل الدخول مرة أخرى");
-          render();
+          silentAutoReauth();
           return res;
         }
         // If server responded with ANY real JSON HTTP error (4xx or 5xx), do NOT enqueue or lie as offline!
@@ -2021,7 +2039,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     },
     confirmLogout: function(){
       state.logoutConfirmModal = false;
-      try { vaultRemove("mavro_apk_owner_session"); } catch(e){}
+      try { vaultRemove("mavro_apk_owner_session"); vaultRemove("mavro_apk_reauth_creds"); } catch(e){}
       state.user = null;
       render();
     },
