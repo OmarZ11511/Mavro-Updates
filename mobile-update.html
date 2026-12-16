@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.156';
+  var BUNDLED_VER = '48.8.160';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
     var otaVer = localStorage.getItem('mavro_ota_ver') || '';
@@ -341,7 +341,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.156";
+const MAVRO_APP_VERSION = "48.8.160";
   // Device pairToken, ownerSession, and tlsPin are NEVER stored in plaintext localStorage!
   var _mavroWebCryptoKey = null;
   function _openVaultIdb(){
@@ -828,7 +828,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     lastBeaconCheck = Date.now();
     try {
       var topic = state.beaconTopic || mavroBeaconTopic(state.pairToken);
-      var r = await raceTimeout(fetch("https://ntfy.sh/" + topic + "/json?poll=1&since=12h", { cache: "no-store" }), 9000);
+      var r = await _otaNativeGet("https://ntfy.sh/" + topic + "/json?poll=1&since=12h", 9000);
       if (!r.ok) return "";
       var raw = await raceTimeout(r.text(), 4000);
       var lines = raw.trim().split(/\r?\n/).filter(Boolean);
@@ -895,6 +895,29 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       };
     }
     return await raceTimeout(fetch(url, opts), ms);
+  }
+  async function _otaNativeGet(url, timeoutMs) {
+    var ms = timeoutMs || 9000;
+    try {
+      var sc = (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MavroSecureClient) ? window.Capacitor.Plugins.MavroSecureClient : null;
+      if (sc && /^https:\/\//i.test(String(url || ""))) {
+        var res = await raceTimeout(sc.request({
+          url: String(url),
+          method: "GET",
+          headers: { "Cache-Control": "no-cache" },
+          body: null,
+          tlsPin: "",
+          timeoutMs: ms
+        }), ms + 1500);
+        return {
+          ok: Boolean(res && res.ok),
+          status: Number((res && res.status) || 0),
+          text: async function(){ return String((res && res.text) || ""); },
+          json: async function(){ return JSON.parse(String((res && res.text) || "{}")); }
+        };
+      }
+    } catch(e){}
+    return await raceTimeout(fetch(url, { cache: "no-store" }), ms);
   }
 
   async function fetchJsonTry(base, path, opts, timeoutMs){
@@ -4450,7 +4473,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '<div class="row" style="gap:8px;justify-content:flex-start;flex:1;min-width:0">' +
             '<img src="mavro-icon.png" alt="M" style="width:30px;height:30px;border-radius:9px;background:#fff;padding:2px;object-fit:contain;border:1px solid #cbd5e1;flex-shrink:0"/>' +
             '<div style="min-width:0;flex:1">' +
-              '<div style="display:flex;align-items:center;gap:5px;min-width:0"><span style="font-weight:900;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(storeName)+'</span><span style="display:inline-block;padding:1px 6px;border-radius:999px;background:#0d9488;color:#fff;font-weight:900;font-size:9.5px;flex-shrink:0">✨ v'+MAVRO_APP_VERSION+'</span></div>' +
+              '<div style="display:flex;align-items:center;gap:5px;min-width:0"><span style="font-weight:900;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(storeName)+'</span><span style="display:inline-block;padding:1px 6px;border-radius:999px;background:#059669;color:#fff;font-weight:900;font-size:9.5px;flex-shrink:0">✨ v'+MAVRO_APP_VERSION+'</span></div>' +
               '<div class="muted" style="font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(function(ts){ts=ts?String(ts).replace(/([0-9\u0660-\u0669]{1,2}:[0-9\u0660-\u0669]{2}):[0-9\u0660-\u0669]{2}/,'$1'):'';return state.offline?'محفوظ محلياً'+(ts?' • '+ts:''):'🟢 متصل'+(ts?' • '+ts:'');})(state.lastSync)+'</div>' +
             '</div>' +
           '</div>' +
@@ -4662,12 +4685,23 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     return 0;
   }
   async function checkApkUpdate(manual) {
-    if (_otaBusy) return;
+    if (_otaBusy) {
+      if (manual) toast("🔍 جاري التحقق من التحديثات...");
+      return;
+    }
     _otaBusy = true;
+    if (manual) {
+      if (typeof navigator !== "undefined" && navigator.onLine === false) {
+        _otaBusy = false;
+        toast("📶 يرجى الاتصال بالإنترنت للتحقق من وجود تحديث جديد");
+        return;
+      }
+      toast("🔍 جاري التحقق من توفر تحديث جديد...");
+    }
     try {
       var sha = "";
       try {
-        var cr = await raceTimeout(fetch("https://api.github.com/repos/OmarZ11511/Mavro-Updates/commits/main?_t=" + Date.now(), { cache: "no-store" }), 5000);
+        var cr = await _otaNativeGet("https://api.github.com/repos/OmarZ11511/Mavro-Updates/commits/main?_t=" + Date.now(), 6000);
         if (cr && cr.ok) {
           var cj = await cr.json();
           if (cj && cj.sha) sha = String(cj.sha).trim();
@@ -4683,9 +4717,9 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var html = "";
       for (var ui = 0; ui < urls.length; ui++) {
         try {
-          var res = await raceTimeout(fetch(urls[ui], { cache: "no-store" }), 9000);
+          var res = await _otaNativeGet(urls[ui], 10000);
           if (res && res.ok) {
-            var txt = await raceTimeout(res.text(), 9000);
+            var txt = await raceTimeout(res.text(), 10000);
             if (txt && txt.length >= 50000 && txt.indexOf("MAVRO_APP_VERSION") !== -1 && txt.indexOf("</html>") !== -1) {
               html = txt;
               break;
@@ -4694,7 +4728,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         } catch(e){}
       }
       if (!html) {
-        if (manual) toast("تعذر الاتصال بسحابة التحديثات حالياً — تأكد من الإنترنت", true);
+        if (manual) toast("⏳ لم نتمكن من التحقق حالياً — يرجى المحاولة مرة أخرى بعد قليل");
         return;
       }
       var m = html.match(/MAVRO_APP_VERSION\s*=\s*['"]([^'"]+)['"]/);
@@ -4703,12 +4737,12 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         _pendingOtaHtml = html;
         state.apkUpdate = { version: latestVer, applying: false };
         if (!isUserTyping()) render();
-        if (manual) toast("🚀 يتوفر تحديث فوري v" + latestVer);
+        if (manual) toast("🚀 يتوفر إصدار جديد جاهز للتثبيت (v" + latestVer + ")");
       } else if (manual) {
-        toast("✅ تطبيقك على أحدث إصدار (v" + MAVRO_APP_VERSION + ")");
+        toast("✅ تطبيقك محدّث بالفعل على آخر إصدار متوفر (v" + MAVRO_APP_VERSION + ")");
       }
     } catch(e) {
-      if (manual) toast("تعذر الاتصال بسحابة التحديثات حالياً", true);
+      if (manual) toast("⏳ لم نتمكن من التحقق حالياً — يرجى المحاولة مرة أخرى بعد قليل");
     } finally {
       _otaBusy = false;
     }
