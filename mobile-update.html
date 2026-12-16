@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.167';
+  var BUNDLED_VER = '48.8.168';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
     var otaVer = localStorage.getItem('mavro_ota_ver') || '';
@@ -237,7 +237,8 @@ body{padding-bottom:calc(84px + env(safe-area-inset-bottom,0px))}
 html.modal-open,body.modal-open{overflow:hidden !important;overscroll-behavior:none !important;touch-action:none}
 .modal-bg{padding:10px;overscroll-behavior:contain;touch-action:none}
 .modal{width:100%;max-width:min(96vw,440px);max-height:90dvh;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y}
-.rcpt-scroll{overscroll-behavior:contain;touch-action:pan-y}
+.rcpt-scroll{overscroll-behavior:contain;touch-action:pan-y;-webkit-overflow-scrolling:touch;will-change:scroll-position;transform:translateZ(0);contain:layout style paint}
+.rcpt-thumb{will-change:transform;transform:translate3d(0,0,0)}
 .toast,#mavroToastEl{max-width:92vw;text-align:right;line-height:1.45;border-radius:12px;bottom:78px;top:auto}
 @media (max-width:390px){
   .wrap{padding:9px}
@@ -363,7 +364,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.167";
+const MAVRO_APP_VERSION = "48.8.168";
   // Device pairToken, ownerSession, and tlsPin are NEVER stored in plaintext localStorage!
   var _mavroWebCryptoKey = null;
   function _openVaultIdb(){
@@ -1637,21 +1638,32 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       } catch(e){ toast("كود التصريح (OTP): " + code); }
     },
     syncRcptScroll: function(){
-      var box = document.getElementById("rcptScrollBox");
-      var rail = document.getElementById("rcptRail");
-      var thumb = document.getElementById("rcptThumb");
-      if (!box || !rail || !thumb) return;
-      var sh = box.scrollHeight, ch = box.clientHeight, st = box.scrollTop;
-      var hasOverflow = sh > ch + 4;
-      rail.style.display = hasOverflow ? "block" : "none";
-      if (hasOverflow) {
-        var railH = rail.clientHeight || Math.max(40, ch - 36);
-        var thumbH = Math.max(28, Math.round((ch / sh) * railH));
-        var maxTop = Math.max(0, railH - thumbH);
-        var ratio = st / Math.max(1, sh - ch);
-        thumb.style.height = thumbH + "px";
-        thumb.style.top = Math.round(ratio * maxTop) + "px";
-      }
+      if (window.__rcptScrollRaf) return;
+      window.__rcptScrollRaf = requestAnimationFrame(function(){
+        window.__rcptScrollRaf = 0;
+        var box = document.getElementById("rcptScrollBox");
+        var rail = document.getElementById("rcptRail");
+        var thumb = document.getElementById("rcptThumb");
+        if (!box || !rail || !thumb) return;
+        var sh = box.scrollHeight, ch = box.clientHeight, st = box.scrollTop;
+        var hasOverflow = sh > ch + 4;
+        if (box._lastSh !== sh || box._lastCh !== ch) {
+          box._lastSh = sh;
+          box._lastCh = ch;
+          rail.style.display = hasOverflow ? "block" : "none";
+          if (hasOverflow) {
+            var railH = rail.clientHeight || Math.max(40, ch - 36);
+            var thumbH = Math.max(28, Math.round((ch / sh) * railH));
+            box._rcptMaxTop = Math.max(0, railH - thumbH);
+            thumb.style.height = thumbH + "px";
+          }
+        }
+        if (hasOverflow) {
+          var ratio = st / Math.max(1, sh - ch);
+          var ty = Math.round(ratio * (box._rcptMaxTop || 0));
+          thumb.style.transform = "translate3d(0," + ty + "px,0)";
+        }
+      });
     },
     setMode: function(m){ state.loginMode=m; state.authErr=""; render(); },
     toggleDark: function(){ state.dark=!state.dark; document.body.classList.toggle("light",!state.dark); try{localStorage.setItem("mavro_apk_dark",state.dark?"1":"0"); var m=document.querySelector('meta[name="theme-color"]'); if(m)m.setAttribute("content",state.dark?"#16181D":"#eef2f7"); document.documentElement.style.background=state.dark?"#16181D":"#eef2f7";}catch(e){} render(); },
