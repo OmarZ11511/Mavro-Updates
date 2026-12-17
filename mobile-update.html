@@ -369,7 +369,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.193";
+const MAVRO_APP_VERSION = "48.8.194";
   // Device pairToken, ownerSession, and tlsPin are NEVER stored in plaintext localStorage!
   var _mavroWebCryptoKey = null;
   function _openVaultIdb(){
@@ -992,12 +992,14 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     });
   }
 
-  async function _secureFetch(url, opts, timeoutMs, overridePin){
-    var ms = timeoutMs || 8000;
-    var uStr = String(url || "");
+  function _toCfEdgeRelayUrl(uStr){
+    var m = String(uStr || "").match(/^https:\/\/([a-z0-9-]+\.trycloudflare\.com)(\/.*)?$/i);
+    if (!m) return "";
+    return "https://mavro-beacon.dh85023.workers.dev/relay/" + m[1].toLowerCase() + (m[2] || "/");
+  }
+
+  async function _secureFetchOnce(uStr, opts, ms, effectivePin){
     var sc = (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MavroSecureClient) ? window.Capacitor.Plugins.MavroSecureClient : null;
-    // CRITICAL: Only apply self-signed LAN tlsPin on LAN IP URLs! Public HTTPS tunnels (lhr.life, serveo, trycloudflare) use public CA certs and fail if pinned to a LAN cert.
-    var effectivePin = isLan(uStr) ? (overridePin || state.tlsPin || "") : "";
     if (sc && /^https?:\/\//i.test(uStr)) {
       try {
         var res = await raceTimeout(sc.request({
@@ -1019,6 +1021,27 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       }
     }
     return await raceTimeout(fetch(uStr, opts), ms);
+  }
+
+  async function _secureFetch(url, opts, timeoutMs, overridePin){
+    var ms = timeoutMs || 8000;
+    var uStr = String(url || "");
+    // CRITICAL: Only apply self-signed LAN tlsPin on LAN IP URLs! Public HTTPS tunnels (lhr.life, serveo, trycloudflare) use public CA certs and fail if pinned to a LAN cert.
+    var effectivePin = isLan(uStr) ? (overridePin || state.tlsPin || "") : "";
+    var relayUrl = _toCfEdgeRelayUrl(uStr);
+    // If direct *.trycloudflare.com DNS recently failed on this ISP, route directly via Cloudflare Edge Relay for 10 min (zero delay!)
+    if (relayUrl && window.__mavroCfRelayStickyUntil && Date.now() < window.__mavroCfRelayStickyUntil) {
+      return await _secureFetchOnce(relayUrl, opts, ms, "");
+    }
+    try {
+      return await _secureFetchOnce(uStr, opts, ms, effectivePin);
+    } catch(directErr) {
+      if (relayUrl) {
+        window.__mavroCfRelayStickyUntil = Date.now() + 10 * 60 * 1000;
+        return await _secureFetchOnce(relayUrl, opts, ms, "");
+      }
+      throw directErr;
+    }
   }
   async function _otaNativeGet(url, timeoutMs) {
     var ms = timeoutMs || 9000;
