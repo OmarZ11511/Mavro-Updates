@@ -262,6 +262,10 @@ html.modal-open,body.modal-open{overflow:hidden !important;overscroll-behavior:n
   .kpi-grid{grid-template-columns:repeat(4,1fr)}
   .inv-hub{grid-template-columns:repeat(3,1fr)}
 }
+
+@keyframes mavroLivePulse{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(1.35);opacity:.45}}
+.live-dot{display:inline-block;width:8px;height:8px;border-radius:999px;background:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.22);animation:mavroLivePulse 1.8s ease-in-out infinite;vertical-align:middle;margin-left:5px}
+.off-dot{display:inline-block;width:8px;height:8px;border-radius:999px;background:#ef4444;vertical-align:middle;margin-left:5px}
 </style>
 </head>
 <body class="light">
@@ -365,7 +369,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.186";
+const MAVRO_APP_VERSION = "48.8.188";
   // Device pairToken, ownerSession, and tlsPin are NEVER stored in plaintext localStorage!
   var _mavroWebCryptoKey = null;
   function _openVaultIdb(){
@@ -533,7 +537,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     var sign = (neg && r2 > 0) ? "-" : "";
     return sign + ip.toLocaleString("en-US") + dec;
   }
-  function dt(d){ try{ return new Date(d).toLocaleString("ar-EG",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}); }catch(e){ return d||""; } }
+  function dt(d){ try{ return new Date(d).toLocaleString("ar-EG-u-nu-latn",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}); }catch(e){ return d||""; } }
   var EYE_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
   function auditIcon(act){
     var s = String(act || "");
@@ -1550,7 +1554,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           }
           state.lastAuditId = newestA.id;
         }
-        state.lastSync = String(res.data.serverTime || new Date().toLocaleTimeString("ar-EG",{hour:"2-digit",minute:"2-digit"})).replace(/([0-9\u0660-\u0669]{1,2}:[0-9\u0660-\u0669]{2}):[0-9\u0660-\u0669]{2}/, "$1");
+        state.lastSync = String(res.data.serverTime || new Date().toLocaleTimeString("ar-EG-u-nu-latn",{hour:"2-digit",minute:"2-digit"})).replace(/([0-9\u0660-\u0669]{1,2}:[0-9\u0660-\u0669]{2}):[0-9\u0660-\u0669]{2}/, "$1");
         saveCache();
       } else {
         window.__mavroOfflineStrikes = (window.__mavroOfflineStrikes || 0) + 1;
@@ -4801,7 +4805,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             '<img src="mavro-icon.png" alt="M" style="width:30px;height:30px;border-radius:9px;background:#fff;padding:2px;object-fit:contain;border:1px solid #cbd5e1;flex-shrink:0"/>' +
             '<div style="min-width:0;flex:1">' +
               '<div style="display:flex;align-items:center;gap:5px;min-width:0"><span style="font-weight:900;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0">'+esc(storeName)+'</span></div>' +
-              '<div class="muted" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(function(ts){ts=ts?String(ts).replace(/([0-9\u0660-\u0669]{1,2}:[0-9\u0660-\u0669]{2}):[0-9\u0660-\u0669]{2}/,'$1'):'';return state.offline?'🔴 غير متصل'+(ts?' • '+ts:''):'🟢 متصل'+(ts?' • '+ts:'');})(state.lastSync)+'</div>' +
+              '<div class="muted" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(function(ts){ts=ts?String(ts).replace(/([0-9\u0660-\u0669]{1,2}:[0-9\u0660-\u0669]{2}):[0-9\u0660-\u0669]{2}/,'$1'):'';return state.offline?'<span class="off-dot"></span>غير متصل'+(ts?' • '+ts:''):'<span class="live-dot"></span>متصل مباشر'+(ts?' • '+ts:'');})(state.lastSync)+'</div>' +
             '</div>' +
           '</div>' +
           '<div class="row" style="gap:4px;flex-shrink:0">' +
