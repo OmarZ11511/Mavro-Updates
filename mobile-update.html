@@ -380,7 +380,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.199";
+const MAVRO_APP_VERSION = "48.8.200";
   // Device pairToken, ownerSession, and tlsPin are NEVER stored in plaintext localStorage!
   var _mavroWebCryptoKey = null;
   function _openVaultIdb(){
@@ -1199,8 +1199,21 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         }
       }
       if (synced > 0) {
-        toast("✅ تمت مزامنة (" + synced + ") تعديل مع كمبيوتر المحل بنجاح");
-        try { await loadTab(state.tab || "home", true); } catch(e){}
+        toast("✅ تمت مزامنة (" + synced + ") عملية مع كمبيوتر المحل بنجاح");
+        try {
+          await loadTab(state.tab || "home", true);
+          if (state.tab !== "home") {
+            api("/api/mobile-sync?tab=home&period=" + encodeURIComponent(state.period || "all") + "&_t=" + Date.now()).then(function(hr){
+              if (hr && hr.ok && hr.data) {
+                if (hr.data.stats) state.stats = hr.data.stats;
+                if (hr.data.invoices) state.invoices = hr.data.invoices;
+                if (hr.data.audits) state.audits = hr.data.audits;
+                saveCache();
+                if (!isUserTyping()) render();
+              }
+            }).catch(function(){});
+          }
+        } catch(e){}
       } else if (manual) {
         toast("⏳ بانتظار المزامنة (" + q.length + ") — ستتم المزامنة تلقائياً فور الاتصال");
       }
@@ -1222,7 +1235,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     document.addEventListener("visibilitychange", function(){ if (!document.hidden) runInstantAutoSync(); });
     setInterval(function(){
       if (getOfflineQueue().length > 0) flushOfflineQueue(false);
-    }, 15000);
+    }, 5000);
 
   // Permanent Stay-Logged-In silent re-auth helper (48.8.185):
   // Never kicks the owner to the login screen on token expiry or PC restart — silently refreshes the session!
@@ -1523,6 +1536,9 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     var showSpinner = Boolean(force || !state.lastSync);
     if (showSpinner) { state.syncing = true; if (!state.advanceModal && !state.receiptModal && !state.empHistoryModal && !state.editModal && !state.relinkModal && !state.auditDetailModal && !state.partialReturnModal && !state.deliveryReceiptModal && !state.delPartialReturnModal && !state.posCheckoutModal && !state.posReceipt && !isUserTyping()) render(); }
     try {
+      if (getOfflineQueue().length > 0 && !__flushingQueue) {
+        try { await flushOfflineQueue(false); } catch(_fqErr){}
+      }
       var syncTab = (tabName === "pos") ? "inventory" : tabName;
       var path = "/api/mobile-sync?tab=" + encodeURIComponent(syncTab) +
         "&period=" + encodeURIComponent(state.period) +
@@ -1536,7 +1552,22 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         state.offline = false;
         if (res.data.settings) state.settings = res.data.settings;
         if (res.data.stats) state.stats = res.data.stats;
-        if (res.data.invoices) state.invoices = res.data.invoices;
+        if (res.data.invoices) {
+          var _pendQ = getOfflineQueue();
+          if (_pendQ.length > 0) {
+            var _pendMutIds = {};
+            for (var _qi = 0; _qi < _pendQ.length; _qi++) {
+              var _mid = _pendQ[_qi].mutationId || _pendQ[_qi].id;
+              if (_mid) _pendMutIds[String(_mid)] = true;
+            }
+            var _keepLocal = (state.invoices || []).filter(function(x){
+              return x && x._pendingSync && x._mutationId && _pendMutIds[String(x._mutationId)];
+            });
+            state.invoices = _keepLocal.concat(res.data.invoices);
+          } else {
+            state.invoices = res.data.invoices;
+          }
+        }
         if (res.data.deliveryOrders) state.deliveryOrders = res.data.deliveryOrders;
         if (Array.isArray(res.data.deliveryDrivers)) state.deliveryDrivers = res.data.deliveryDrivers;
         if (res.data.audits) state.audits = res.data.audits;
@@ -3698,7 +3729,6 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         });
       }
       state.posQtyModal = null;
-      toast("✅ تم اعتماد الكمية (" + cleanQty + ") من " + qm.name);
       render();
     },
     posCloseCheckout: function(){
@@ -3727,7 +3757,6 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           qty: 1
         });
       }
-      toast("✅ أُضيف: " + p.name);
       render();
     },
     posAddByBarcode: function(code){
@@ -3787,26 +3816,112 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       state.posPaid = String(v || "");
       render();
     },
+    _nextLocalMobInvNumber: function(){
+      var seq = 1001;
+      try {
+        var prev = Number(localStorage.getItem("mavro_apk_local_inv_seq") || "1000");
+        if (isFinite(prev) && prev >= 1000) seq = prev + 1;
+        localStorage.setItem("mavro_apk_local_inv_seq", String(seq));
+      } catch(e){}
+      return "MOB-" + seq;
+    },
+    _applyLocalPosSale: function(inv, cartItems, payMethod, customerId){
+      if (!inv) return;
+      // 1. Add invoice immediately to state.invoices (appears in Home & Invoices instantly)
+      if (!Array.isArray(state.invoices)) state.invoices = [];
+      state.invoices = [inv].concat(state.invoices.filter(function(x){ return x && String(x.id) !== String(inv.id); }));
+
+      // 2. Deduct inventory stock immediately & compute totalCost for profit KPI
+      var totalCost = 0;
+      if (Array.isArray(state.products) && Array.isArray(cartItems)) {
+        for (var i = 0; i < cartItems.length; i++) {
+          var ci = cartItems[i];
+          var soldQty = Number(ci.qty || 0);
+          var prod = state.products.find(function(p){ return String(p.id) === String(ci.productId); });
+          if (prod) {
+            totalCost += Number(prod.cost || 0) * soldQty;
+            prod.stock = Number((Number(prod.stock || 0) - soldQty).toFixed(3));
+          }
+        }
+        var lowC = 0, outC = 0, totUnits = 0, totCostV = 0, totRetV = 0;
+        for (var j = 0; j < state.products.length; j++) {
+          var pr = state.products[j];
+          var stVal = Number(pr.stock || 0);
+          var minVal = Number(pr.minStock != null ? pr.minStock : 5);
+          if (stVal <= minVal) lowC++;
+          if (stVal <= 0) outC++;
+          if (stVal > 0) {
+            totUnits += stVal;
+            totCostV += stVal * Number(pr.cost || 0);
+            totRetV += stVal * Number(pr.price || 0);
+          }
+        }
+        state.lowStockCount = lowC;
+        state.invSummary = Object.assign({}, state.invSummary || {}, {
+          totalProducts: state.products.length,
+          lowCount: lowC,
+          outCount: outC,
+          totalUnits: Number(totUnits.toFixed(2)),
+          totalCostValue: Number(totCostV.toFixed(2)),
+          totalRetailValue: Number(totRetV.toFixed(2)),
+          warehousesCount: Array.isArray(state.warehouses) ? state.warehouses.length : 0
+        });
+      }
+
+      // 3. Update Home KPIs (totalSales, invoiceCount, netProfit) immediately
+      if (!state.stats || typeof state.stats !== "object") {
+        state.stats = { totalSales: 0, netProfit: 0, invoiceCount: 0, totalExpenses: 0 };
+      }
+      var invTotal = Number(inv.total || 0);
+      var estProfit = Number((invTotal - totalCost).toFixed(2));
+      state.stats.totalSales = Number((Number(state.stats.totalSales || 0) + invTotal).toFixed(2));
+      state.stats.invoiceCount = Number(state.stats.invoiceCount || 0) + 1;
+      state.stats.netProfit = Number((Number(state.stats.netProfit || 0) + estProfit).toFixed(2));
+
+      // 4. Update Customer balance immediately if credit sale
+      if (payMethod === "credit" && customerId && Array.isArray(state.customers)) {
+        var cust = state.customers.find(function(c){ return String(c.id) === String(customerId); });
+        if (cust) cust.balance = Number((Number(cust.balance || 0) + invTotal).toFixed(2));
+      }
+
+      // 5. Persist immediately to localStorage cache so closing/reopening app keeps everything!
+      saveCache();
+    },
     posCheckout: async function(){
       if (state.posBusy) return;
       if (!state.posCart || !state.posCart.length) return toast("⚠️ السلة فارغة — أضف أصنافاً أولاً");
       if (state.posPayMethod === "credit" && !state.posCustomerId) {
         return toast("⚠️ اختر العميل أولاً لإتمام البيع الآجل");
       }
+      var cartCopy = state.posCart.map(function(c){
+        return {
+          productId: c.productId,
+          name: c.name,
+          barcode: c.barcode || "",
+          price: Number(c.price || 0),
+          qty: Number(c.qty || 1),
+          total: Number((Number(c.price || 0) * Number(c.qty || 1)).toFixed(2))
+        };
+      });
       var subtotal = 0;
-      for (var i = 0; i < state.posCart.length; i++) {
-        subtotal += Number(state.posCart[i].price || 0) * Number(state.posCart[i].qty || 0);
+      for (var i = 0; i < cartCopy.length; i++) {
+        subtotal += cartCopy[i].price * cartCopy[i].qty;
       }
+      subtotal = Number(subtotal.toFixed(2));
       var disc = Math.max(0, Number(state.posDiscount || 0));
       var totalEst = Math.max(0, Number((subtotal - disc).toFixed(2)));
+      var payMethod = state.posPayMethod || "cash";
+      var custId = state.posCustomerId || "";
+      var matchedCust = custId && Array.isArray(state.customers) ? state.customers.find(function(c){ return String(c.id) === String(custId); }) : null;
+      var cashierLabel = (state.user && (state.user.fullName || state.user.name || state.user.username)) || "كاشير الموبايل";
       var opId = "mpos_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
       var payload = {
-        items: state.posCart.map(function(c){ return { productId: c.productId, qty: Number(c.qty || 1) }; }),
-        paymentMethod: state.posPayMethod || "cash",
-        customerId: state.posCustomerId || undefined,
+        items: cartCopy.map(function(c){ return { productId: c.productId, qty: c.qty }; }),
+        paymentMethod: payMethod,
+        customerId: custId || undefined,
         discount: disc,
-        cashAmount: state.posPayMethod === "cash" ? (Number(state.posPaid || 0) > 0 ? Number(state.posPaid) : totalEst) : 0,
-        cardAmount: (state.posPayMethod === "card" || state.posPayMethod === "wallet") ? totalEst : 0
+        cashAmount: payMethod === "cash" ? (Number(state.posPaid || 0) > 0 ? Number(state.posPaid) : totalEst) : 0,
+        cardAmount: (payMethod === "card" || payMethod === "wallet") ? totalEst : 0
       };
       state.posBusy = true;
       render();
@@ -3814,22 +3929,54 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         var r = await api("/api/pos", {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-mavro-op-id": opId },
-          body: JSON.stringify(payload)
+          body: JSON.stringify(payload),
+          _mutationId: opId
         });
         if (!r.ok || (r.data && r.data.error)) {
-          toast((r.data && r.data.error) || "⛔ تعذر إتمام الفاتورة — تأكد من فتح الوردية والاتصال");
+          toast((r.data && r.data.error) || "⛔ تعذر إتمام الفاتورة — تأكد من البيانات والمحاولة مرة أخرى");
           return;
         }
-        var inv = (r.data && (r.data.invoice || r.data)) || {};
+        var isQueued = !!r.queued;
+        var inv = null;
+        if (isQueued) {
+          inv = {
+            id: "local_" + opId,
+            invoiceNumber: _mavro._nextLocalMobInvNumber(),
+            createdAt: new Date().toISOString(),
+            status: "completed",
+            paymentMethod: payMethod,
+            subtotal: subtotal,
+            discount: disc,
+            tax: 0,
+            total: totalEst,
+            cashierName: cashierLabel,
+            customerName: matchedCust ? matchedCust.name : "",
+            items: cartCopy,
+            _pendingSync: true,
+            _mutationId: opId
+          };
+        } else {
+          inv = (r.data && (r.data.invoice || r.data)) || {};
+          if (!inv.items || !inv.items.length) inv.items = cartCopy;
+          if (!inv.createdAt) inv.createdAt = new Date().toISOString();
+          if (!inv.status) inv.status = "completed";
+          if (!inv.cashierName) inv.cashierName = cashierLabel;
+          if (inv.total == null) inv.total = totalEst;
+        }
+        _mavro._applyLocalPosSale(inv, cartCopy, payMethod, custId);
         state.posCheckoutModal = false;
         state.posReceipt = inv;
         state.posCart = [];
         state.posDiscount = "";
         state.posPaid = "";
-        toast("✅ تم إصدار الفاتورة " + (inv.invoiceNumber || "") + " بنجاح!");
-        loadTab("pos", true);
+        if (isQueued) {
+          toast("✅ تم حفظ الفاتورة " + inv.invoiceNumber + " محلياً — ستتزامن تلقائياً فور فتح الكمبيوتر");
+        } else {
+          toast("✅ تم إصدار الفاتورة " + (inv.invoiceNumber || "") + " بنجاح!");
+          loadTab("pos", true);
+        }
       } catch(e) {
-        toast("⛔ تعذر الاتصال بالسيرفر لإتمام الفاتورة");
+        toast("⛔ تعذر إتمام الفاتورة");
       } finally {
         state.posBusy = false;
         render();
@@ -3838,6 +3985,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     posPrintOnStore: async function(){
       var inv = state.posReceipt;
       if (!inv || !inv.id) return toast("⚠️ بيانات الفاتورة غير مكتملة للطباعة");
+      if (inv._pendingSync) return toast("⏳ الفاتورة محفوظة محلياً — ستتمكن من طباعتها على طابعة المحل فور فتح الكمبيوتر");
       try {
         var r = await api("/api/print-queue", {
           method: "POST",
@@ -4201,7 +4349,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             return '<div class="subcard" onclick="_mavro.openReceipt(\''+escJs(inv.id)+'\')" style="padding:11px 12px;cursor:pointer;'+invBorder+'">' +
               '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">' +
                 '<div style="flex:1;min-width:0">' +
-                  '<div style="font-size:13px;font-weight:900;line-height:1.45">🧾 '+esc(inv.invoiceNumber)+' <span class="badge '+(isRet?'b-rose':'b-green')+'" style="margin-right:4px">'+stTxt+'</span>'+invLatestTag+'</div>' +
+                  '<div style="font-size:13px;font-weight:900;line-height:1.45">🧾 '+esc(inv.invoiceNumber)+' <span class="badge '+(isRet?'b-rose':'b-green')+'" style="margin-right:4px">'+stTxt+'</span>'+(inv._pendingSync?'<span class="badge b-amber" style="margin-right:4px">⏳ بانتظار المزامنة</span>':'')+invLatestTag+'</div>' +
                   '<div style="margin-top:6px"><span class="badge b-blue" style="font-size:12px;padding:2px 8px">👤 '+esc(cleanUser(inv.cashierName,'المسؤول'))+'</span></div>' +
                   '<div class="muted" style="margin-top:5px;font-size:12px">🕒 '+dt(inv.createdAt)+'</div>' +
                 '</div>' +
@@ -4411,7 +4559,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         bodyHtml += listI.map(function(inv){
           var isRet = inv.status === "returned";
           return '<div class="card row" onclick="_mavro.openReceipt(\''+escJs(inv.id)+'\')" style="cursor:pointer">' +
-            '<div><strong>'+esc(inv.invoiceNumber)+'</strong> <span class="badge '+(isRet?'b-rose':'b-green')+'">'+(isRet?'مرتجع':'مكتملة')+'</span>' +
+            '<div><strong>'+esc(inv.invoiceNumber)+'</strong> <span class="badge '+(isRet?'b-rose':'b-green')+'">'+(isRet?'مرتجع':'مكتملة')+'</span>'+(inv._pendingSync?' <span class="badge b-amber">⏳ بانتظار المزامنة</span>':'') +
             '<div class="muted">👤 '+esc(cleanUser(inv.cashierName,'كاشير'))+' • '+dt(inv.createdAt)+'</div></div>' +
             '<div style="font-weight:900;color:var(--accent);white-space:nowrap">'+num(inv.total)+' ج.م</div></div>';
         }).join("");
@@ -5477,6 +5625,9 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         var liveNowStr = new Date().toLocaleTimeString("ar-EG-u-nu-latn",{hour:"2-digit",minute:"2-digit"}).replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-0x0660);});
         var timeChanged = state.lastSync !== liveNowStr;
         state.lastSync = liveNowStr;
+        if (getOfflineQueue().length > 0 && !__flushingQueue) {
+          try { await flushOfflineQueue(false); } catch(_qErr){}
+        }
         if (wasOffline) {
           state.offline = false;
           saveCache();
@@ -5489,7 +5640,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         var firstL = __apkLiveRev < 0;
         var chgL = !firstL && lr.data.rev !== __apkLiveRev;
         __apkLiveRev = lr.data.rev;
-        var canRefreshNow = !isUserTyping() && !state.receiptModal && !state.advanceModal && !state.empHistoryModal && !state.editModal && !state.relinkModal && !state.auditDetailModal && !state.partialReturnModal && !state.deliveryReceiptModal && !state.delPartialReturnModal && !state.shiftModal && !state.logoutConfirmModal;
+        var canRefreshNow = !isUserTyping() && !state.receiptModal && !state.advanceModal && !state.empHistoryModal && !state.editModal && !state.relinkModal && !state.auditDetailModal && !state.partialReturnModal && !state.deliveryReceiptModal && !state.delPartialReturnModal && !state.shiftModal && !state.logoutConfirmModal && !state.posCheckoutModal && !state.posQtyModal && !state.posReceipt;
         if ((chgL || (firstL && !wasOffline)) && canRefreshNow) {
           if (inFlight) window.__mavroPendingLiveReload = true;
           else loadTab(state.tab, false);
