@@ -380,7 +380,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.200";
+const MAVRO_APP_VERSION = "48.8.201";
   // Device pairToken, ownerSession, and tlsPin are NEVER stored in plaintext localStorage!
   var _mavroWebCryptoKey = null;
   function _openVaultIdb(){
@@ -4344,19 +4344,24 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             var inv = it.inv;
             var isRet = inv.status === "returned" || inv.status === "cancelled";
             var stTxt = inv.status === "cancelled" ? "ملغاة" : (inv.status === "returned" ? "مرتجع" : "مكتملة");
-            var invLatestTag = isLatest ? '<span style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:8px;background:linear-gradient(135deg,#881337,#9f1239);color:#ffffff;font-size:12px;font-weight:900;margin-right:6px;box-shadow:0 2px 6px rgba(136,19,55,.32);vertical-align:middle">الأحدث</span>' : '';
+            var invLatestTag = isLatest ? '<span style="display:inline-flex;align-items:center;padding:2px 7px;border-radius:999px;background:linear-gradient(135deg,#881337,#9f1239);color:#ffffff;font-size:10.5px;font-weight:900;box-shadow:0 2px 6px rgba(136,19,55,.28);white-space:nowrap">الأحدث</span>' : '';
             var invBorder = isLatest ? 'border:1.5px solid rgba(159,18,57,.42);' : '';
             return '<div class="subcard" onclick="_mavro.openReceipt(\''+escJs(inv.id)+'\')" style="padding:11px 12px;cursor:pointer;'+invBorder+'">' +
-              '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">' +
-                '<div style="flex:1;min-width:0">' +
-                  '<div style="font-size:13px;font-weight:900;line-height:1.45">🧾 '+esc(inv.invoiceNumber)+' <span class="badge '+(isRet?'b-rose':'b-green')+'" style="margin-right:4px">'+stTxt+'</span>'+(inv._pendingSync?'<span class="badge b-amber" style="margin-right:4px">⏳ بانتظار المزامنة</span>':'')+invLatestTag+'</div>' +
-                  '<div style="margin-top:6px"><span class="badge b-blue" style="font-size:12px;padding:2px 8px">👤 '+esc(cleanUser(inv.cashierName,'المسؤول'))+'</span></div>' +
-                  '<div class="muted" style="margin-top:5px;font-size:12px">🕒 '+dt(inv.createdAt)+'</div>' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+                '<div style="display:flex;align-items:center;gap:6px;min-width:0">' +
+                  '<span style="font-size:13.5px;font-weight:900;white-space:nowrap">🧾 '+esc(inv.invoiceNumber)+'</span>' +
+                  invLatestTag +
                 '</div>' +
-                '<div style="flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:6px">' +
-                  '<div style="font-size:14px;font-weight:900;color:'+(isRet?'var(--red)':'var(--accent)')+';white-space:nowrap">'+num(inv.total)+' ج.م</div>' +
-                  '<button type="button" class="btn-detail" onclick="event.stopPropagation();_mavro.openReceipt(\''+escJs(inv.id)+'\')">'+EYE_SVG+'<span>عرض التفاصيل</span></button>' +
-                '</div>' +
+                '<div style="font-size:14.5px;font-weight:900;color:'+(isRet?'var(--red)':'var(--accent)')+';white-space:nowrap">'+num(inv.total)+' ج.م</div>' +
+              '</div>' +
+              '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:7px">' +
+                '<span class="badge '+(isRet?'b-rose':'b-green')+'" style="font-size:11px;padding:2px 8px;white-space:nowrap">'+stTxt+'</span>' +
+                (inv._pendingSync?'<span class="badge b-amber" style="font-size:11px;padding:2px 8px;white-space:nowrap">⏳ بانتظار المزامنة</span>':'') +
+                '<span class="badge b-blue" style="font-size:11px;padding:2px 8px;white-space:nowrap">👤 '+esc(cleanUser(inv.cashierName,'المسؤول'))+'</span>' +
+              '</div>' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding-top:7px;border-top:1px dashed var(--brd)">' +
+                '<div class="muted" style="font-size:11.5px;white-space:nowrap">🕒 '+dt(inv.createdAt)+'</div>' +
+                '<button type="button" class="btn-detail" style="padding:4px 10px;font-size:11.5px" onclick="event.stopPropagation();_mavro.openReceipt(\''+escJs(inv.id)+'\')">'+EYE_SVG+'<span>عرض التفاصيل</span></button>' +
               '</div>' +
             '</div>';
           }
@@ -4558,10 +4563,17 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         bodyHtml += '<input value="'+esc(state.invSearch)+'" oninput="_mavro.setInvSearch(this.value)" placeholder="🔍 بحث برقم الفاتورة أو اسم المسؤول..."/>';
         bodyHtml += listI.map(function(inv){
           var isRet = inv.status === "returned";
-          return '<div class="card row" onclick="_mavro.openReceipt(\''+escJs(inv.id)+'\')" style="cursor:pointer">' +
-            '<div><strong>'+esc(inv.invoiceNumber)+'</strong> <span class="badge '+(isRet?'b-rose':'b-green')+'">'+(isRet?'مرتجع':'مكتملة')+'</span>'+(inv._pendingSync?' <span class="badge b-amber">⏳ بانتظار المزامنة</span>':'') +
-            '<div class="muted">👤 '+esc(cleanUser(inv.cashierName,'كاشير'))+' • '+dt(inv.createdAt)+'</div></div>' +
-            '<div style="font-weight:900;color:var(--accent);white-space:nowrap">'+num(inv.total)+' ج.م</div></div>';
+          return '<div class="card" onclick="_mavro.openReceipt(\''+escJs(inv.id)+'\')" style="cursor:pointer;padding:11px 12px">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+              '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0">' +
+                '<strong style="font-size:13.5px;white-space:nowrap">🧾 '+esc(inv.invoiceNumber)+'</strong>' +
+                '<span class="badge '+(isRet?'b-rose':'b-green')+'" style="font-size:11px;padding:2px 8px;white-space:nowrap">'+(isRet?'مرتجع':'مكتملة')+'</span>' +
+                (inv._pendingSync?'<span class="badge b-amber" style="font-size:11px;padding:2px 8px;white-space:nowrap">⏳ بانتظار المزامنة</span>':'') +
+              '</div>' +
+              '<div style="font-size:14.5px;font-weight:900;color:'+(isRet?'var(--red)':'var(--accent)')+';white-space:nowrap">'+num(inv.total)+' ج.م</div>' +
+            '</div>' +
+            '<div class="muted" style="margin-top:6px;font-size:11.5px;display:flex;align-items:center;gap:6px;flex-wrap:wrap"><span>👤 '+esc(cleanUser(inv.cashierName,'كاشير'))+'</span><span>•</span><span>🕒 '+dt(inv.createdAt)+'</span></div>' +
+          '</div>';
         }).join("");
       }
     } else if (state.tab === "inventory"){
