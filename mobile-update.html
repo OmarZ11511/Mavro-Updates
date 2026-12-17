@@ -369,7 +369,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.190";
+const MAVRO_APP_VERSION = "48.8.192";
   // Device pairToken, ownerSession, and tlsPin are NEVER stored in plaintext localStorage!
   var _mavroWebCryptoKey = null;
   function _openVaultIdb(){
@@ -1291,7 +1291,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var u = candidates[i];
       if (!u) continue;
       try {
-        var reqTms = (opts && opts.timeoutMs) ? opts.timeoutMs : (isLan(u) ? 4000 : 10000);
+        var reqTms = (opts && opts.timeoutMs) ? opts.timeoutMs : (isLan(u) ? 4000 : 15000);
         var res = await fetchJsonTry(u, path, opts, reqTms);
         if ((res.data && res.data.error === "bad_json") || res.status === 530 || res.status === 502 || res.status === 503 || res.status === 504) {
           lastResp = { ok: false, status: res.status || 502, data: { error: "bad_json", badJson: true } };
@@ -1494,6 +1494,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var res = await api(path);
       if (res.ok && res.data && !res.data.error) {
         window.__mavroOfflineStrikes = 0;
+        window.__mavroLastContactAt = Date.now();
         state.offline = false;
         if (res.data.settings) state.settings = res.data.settings;
         if (res.data.stats) state.stats = res.data.stats;
@@ -1573,23 +1574,29 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         saveCache();
       } else {
         window.__mavroOfflineStrikes = (window.__mavroOfflineStrikes || 0) + 1;
-        if (window.__mavroOfflineStrikes >= 2 || !state.lastSync) {
+        var staleContact = (Date.now() - (window.__mavroLastContactAt || 0)) > 35000;
+        if ((window.__mavroOfflineStrikes >= 3 && staleContact) || !state.lastSync) {
           state.offline = true;
         } else {
-          setTimeout(function(){ if (!inFlight) loadTab(tabName, false); }, 1500);
+          setTimeout(function(){ if (!inFlight) loadTab(tabName, false); }, 2000);
         }
       }
     } catch(e) {
       window.__mavroOfflineStrikes = (window.__mavroOfflineStrikes || 0) + 1;
-      if (window.__mavroOfflineStrikes >= 2 || !state.lastSync) {
+      var staleContactE = (Date.now() - (window.__mavroLastContactAt || 0)) > 35000;
+      if ((window.__mavroOfflineStrikes >= 3 && staleContactE) || !state.lastSync) {
         state.offline = true;
       } else {
-        setTimeout(function(){ if (!inFlight) loadTab(tabName, false); }, 1500);
+        setTimeout(function(){ if (!inFlight) loadTab(tabName, false); }, 2000);
       }
     }
     inFlight = false;
     state.syncing = false;
     if (!state.advanceModal && !state.receiptModal && !state.empHistoryModal && !state.editModal && !state.relinkModal && !state.auditDetailModal && !state.partialReturnModal && !state.deliveryReceiptModal && !state.delPartialReturnModal && !isUserTyping()) render();
+    if (window.__mavroPendingLiveReload) {
+      window.__mavroPendingLiveReload = false;
+      setTimeout(function(){ if (!inFlight && state.user) loadTab(state.tab, false); }, 120);
+    }
   }
 
   async function openHdRearCamera(){
@@ -4969,6 +4976,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var lr = await api("/api/live?since=" + __apkLiveRev + "&wait=12000&_t=" + Date.now(), { timeoutMs: 18000 });
       if (lr && lr.ok && lr.data && typeof lr.data.rev === "number") {
         window.__mavroOfflineStrikes = 0;
+        window.__mavroLastContactAt = Date.now();
         var wasOffline = !!state.offline;
         var liveNowStr = new Date().toLocaleTimeString("ar-EG-u-nu-latn",{hour:"2-digit",minute:"2-digit"}).replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-0x0660);});
         var timeChanged = state.lastSync !== liveNowStr;
@@ -4985,8 +4993,10 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         var firstL = __apkLiveRev < 0;
         var chgL = !firstL && lr.data.rev !== __apkLiveRev;
         __apkLiveRev = lr.data.rev;
-        if (!firstL && chgL && !inFlight && !isUserTyping() && !state.receiptModal && !state.advanceModal && !state.empHistoryModal && !state.editModal && !state.relinkModal && !state.auditDetailModal && !state.partialReturnModal && !state.deliveryReceiptModal && !state.delPartialReturnModal && !state.shiftModal && !state.logoutConfirmModal) {
-          loadTab(state.tab, false);
+        var canRefreshNow = !isUserTyping() && !state.receiptModal && !state.advanceModal && !state.empHistoryModal && !state.editModal && !state.relinkModal && !state.auditDetailModal && !state.partialReturnModal && !state.deliveryReceiptModal && !state.delPartialReturnModal && !state.shiftModal && !state.logoutConfirmModal;
+        if ((chgL || (firstL && !wasOffline)) && canRefreshNow) {
+          if (inFlight) window.__mavroPendingLiveReload = true;
+          else loadTab(state.tab, false);
         }
       } else {
         await new Promise(function(res){ setTimeout(res, 3000); });
@@ -4998,12 +5008,20 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
   }
   apkLiveLoop();
   try {
+    document.addEventListener("visibilitychange", function(){
+      if (!document.hidden && state.baseUrl && state.pairToken && state.user && !isUserTyping()) {
+        if (inFlight) window.__mavroPendingLiveReload = true;
+        else loadTab(state.tab, false);
+      }
+    });
+  } catch(e){}
+  try {
     var _markScroll = function(){ window._mavroLastScrollTs = Date.now(); };
     window.addEventListener("scroll", _markScroll, { passive: true });
     window.addEventListener("touchmove", _markScroll, { passive: true });
   } catch(e){}
   function _isUserScrolling(){ return (Date.now() - (window._mavroLastScrollTs || 0)) < 3500; }
-  setInterval(function(){ if(state.baseUrl && state.pairToken && state.user && !isUserTyping() && !_isUserScrolling() && !state.receiptModal && !state.advanceModal && !state.empHistoryModal && !state.editModal && !state.relinkModal && !state.auditDetailModal && !state.partialReturnModal && !state.deliveryReceiptModal && !state.delPartialReturnModal && !state.shiftModal && !state.logoutConfirmModal) loadTab(state.tab, false); }, 15000);
+  setInterval(function(){ if(state.baseUrl && state.pairToken && state.user && !isUserTyping() && !_isUserScrolling() && !state.receiptModal && !state.advanceModal && !state.empHistoryModal && !state.editModal && !state.relinkModal && !state.auditDetailModal && !state.partialReturnModal && !state.deliveryReceiptModal && !state.delPartialReturnModal && !state.shiftModal && !state.logoutConfirmModal) loadTab(state.tab, false); }, 60000);
   setInterval(async function(){
     if (!state.baseUrl || !state.pairToken || !state.user || state.offline) return;
     try {
