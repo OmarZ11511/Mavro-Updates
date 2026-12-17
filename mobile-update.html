@@ -268,8 +268,9 @@ html.modal-open,body.modal-open{overflow:hidden !important;overscroll-behavior:n
 <div id="app"><div class="center-screen"><div class="auth-card"><div style="width:112px;height:112px;border-radius:26px;background:#ffffff;padding:8px;margin:0 auto 14px;box-shadow:0 12px 28px rgba(29,78,216,.25);border:2px solid #93c5fd;display:flex;align-items:center;justify-content:center"><img src="mavro-logo.png" alt="MAVRO SYSTEM" style="width:100%;height:100%;object-fit:contain;border-radius:18px"/></div><div class="brand">MAVRO <span>MANAGER</span></div><div class="sub">جاري تشغيل تطبيق المدير...</div></div></div></div>
 <script>
 window.onerror = function(msg, src, line) {
-  var el = document.getElementById("app");
-  if (el) el.innerHTML = '<div class="center-screen"><div class="auth-card"><div class="err">خطأ تشغيل: ' + String(msg) + ' (سطر ' + line + ')</div></div></div>';
+  try { console.warn("[MAVRO Mobile]", msg, src, line); } catch(e){}
+  // 48.8.185: Never wipe the live UI on benign Android WebView / ResizeObserver / transient script errors
+  return true;
 };
 (function(){
   if (window.__MAVRO_OTA_SWAPPING__) return;
@@ -364,7 +365,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.184";
+const MAVRO_APP_VERSION = "48.8.185";
   // Device pairToken, ownerSession, and tlsPin are NEVER stored in plaintext localStorage!
   var _mavroWebCryptoKey = null;
   function _openVaultIdb(){
@@ -1170,7 +1171,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       if (getOfflineQueue().length > 0) flushOfflineQueue(false);
     }, 15000);
 
-  // Permanent Stay-Logged-In silent re-auth helper (48.8.184):
+  // Permanent Stay-Logged-In silent re-auth helper (48.8.185):
   // Never kicks the owner to the login screen on token expiry or PC restart — silently refreshes the session!
   var _reauthInFlight = false;
   async function silentAutoReauth() {
@@ -1323,7 +1324,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           render();
           return res;
         }
-        // Permanent Stay-Logged-In (48.8.184): on 401 session expiry, silently refresh token instead of logging out!
+        // Permanent Stay-Logged-In (48.8.185): on 401 session expiry, silently refresh token instead of logging out!
         if (res.status === 401 && path.indexOf("/api/auth") === -1) {
           activeUrl = u;
           silentAutoReauth();
