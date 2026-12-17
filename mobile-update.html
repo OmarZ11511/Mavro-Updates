@@ -146,10 +146,10 @@
   .b-rose{background:rgba(244,63,94,.18);color:#fb7185} body.light .b-rose{background:rgba(225,29,72,.12);color:#be123c}
   .b-blue{background:rgba(37,99,235,.16);color:#60a5fa} body.light .b-blue{background:rgba(37,99,235,.14);color:#1d4ed8}
   .b-amber{background:rgba(245,158,11,.18);color:#fbbf24} body.light .b-amber{background:rgba(217,119,6,.14);color:#b45309}
-  .nav{position:fixed;bottom:0;left:0;right:0;z-index:40;background:var(--card);border-top:1px solid var(--brd);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 4px 12px}
-  .nav button{background:transparent;border:0;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:800;cursor:pointer;padding:4px}
+  .nav{position:fixed;bottom:0;left:0;right:0;z-index:40;background:var(--card);border-top:1px solid var(--brd);display:flex;align-items:stretch;justify-content:space-around;padding:5px 2px 11px}
+  .nav button{flex:1 1 0;min-width:0;background:transparent;border:0;color:var(--mut);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:10.5px;font-weight:800;cursor:pointer;padding:4px 2px}
   .nav button.active{color:var(--accent)}
-  .nav button .ic{font-size:18px}
+  .nav button .ic{font-size:17px;line-height:1.1}
   .toast{position:fixed;bottom:78px;left:50%;transform:translateX(-50%);z-index:99999;background:#0f172a;color:#ffffff;padding:10px 14px;border-radius:12px;font-weight:800;font-size:12.5px;max-width:92vw;width:max-content;display:none;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 12px 28px rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.15);line-height:1.45;text-align:right}
   .toast-x{background:rgba(255,255,255,.16);border:0;color:#fff;width:24px;height:24px;border-radius:8px;font-weight:900;font-size:14px;cursor:pointer;flex-shrink:0;display:inline-flex;align-items:center;justify-content:center}
   .modal-bg{position:fixed;inset:0;z-index:80;background:rgba(0,0,0,.78);display:flex;align-items:center;justify-content:center;padding:16px}
@@ -216,7 +216,7 @@ body{font-size:14.5px;font-weight:600;line-height:1.55}
 .btn-detail{font-size:12.5px !important;padding:6px 12px !important}
 input,select{font-size:15px !important}
 .err,.offline-bar,.toast{font-size:13.5px !important}
-.nav button{font-size:12.5px !important}
+.nav button{font-size:10.5px !important}
 .inv-tile-t{font-size:15px !important}
 .inv-tile-s{font-size:13px !important;color:var(--mut) !important}
 .audit-meta-lbl{font-size:12px !important}
@@ -250,8 +250,8 @@ html.modal-open,body.modal-open{overflow:hidden !important;overscroll-behavior:n
   .pill{font-size:12.5px !important;padding:5px 10px !important}
   .btn-sm{font-size:12.5px !important;padding:6px 9px !important}
   .btn-detail{font-size:12px !important;padding:5px 9px !important}
-  .nav button{font-size:12px !important}
-  .nav button .ic{font-size:16px}
+  .nav button{font-size:10px !important}
+  .nav button .ic{font-size:15px}
   .audit-meta-grid{gap:6px}
 }
 @media (max-width:340px){
@@ -303,6 +303,7 @@ window.onerror = function(msg, src, line) {
     pairToken: "",
     storeId: "",
     pairErr: "",
+    deviceLimitModal: null,
     licenseExpired: false,
     licenseMsg: "",
     scanning: false,
@@ -364,12 +365,22 @@ window.onerror = function(msg, src, line) {
     delPartialReturnModal: null,
     deliveryOrders: [],
     deliveryDrivers: [],
-    invSub: "pos"
+    invSub: "pos",
+    posCart: [],
+    posSearch: "",
+    posPayMethod: "cash",
+    posDiscount: "",
+    posCustomerId: "",
+    posPaid: "",
+    posBusy: false,
+    posReceipt: null,
+    posCat: "الكل",
+    posCheckoutModal: false
   };
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.194";
+const MAVRO_APP_VERSION = "48.8.197";
   // Device pairToken, ownerSession, and tlsPin are NEVER stored in plaintext localStorage!
   var _mavroWebCryptoKey = null;
   function _openVaultIdb(){
@@ -868,7 +879,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     return !Array.isArray(state.enabledModules) || state.enabledModules.indexOf(id) !== -1;
   }
   function isModNavVisible(tabName){
-    if (tabName === "home") return true;
+    if (tabName === "home" || tabName === "pos") return true;
     if (tabName === "audit") return isModEnabled("audit");
     if (tabName === "invoices") return isModEnabled("invoices");
     if (tabName === "inventory") return isModEnabled("inventory") || isModEnabled("warehouses") || isModEnabled("trash");
@@ -1444,23 +1455,47 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 
       // Security (48.8.51): Exchange 5-minute single-use QR pairing code for a unique permanent device token!
       // The QR code stays single-use & expiring; a photo of the QR never grants permanent store access.
+      var existingDevId = "";
+      try { existingDevId = String(localStorage.getItem("mavro_apk_device_id") || "").trim(); } catch(e){}
       r = await _secureFetch(origin + "/api/mobile-pair", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "exchangeCode", code: rawSecret, deviceName: devName }),
+        body: JSON.stringify({ action: "exchangeCode", code: rawSecret, deviceName: devName, currentDeviceId: existingDevId, currentToken: state.pairToken || "" }),
         cache: "no-store"
       }, 9000, qrTlsPin);
       d = await r.json().catch(function(){ return {}; });
+      if (d && d.limitReached) {
+        stopCamera();
+        state.pairErr = "";
+        state.deviceLimitModal = {
+          maxDevices: Number(d.maxDevices || 2),
+          activeCount: Number(d.activeCount || 2),
+          message: String(d.error || "وصل هذا النظام إلى الحد الأقصى المسموح به للأجهزة المرتبطة حالياً.")
+        };
+        render();
+        return;
+      }
       if (r.ok && d && d.ok && d.pairToken) {
         finalToken = String(d.pairToken).trim();
       } else if (tok) {
         r = await _secureFetch(origin + "/api/mobile-pair", {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-mavro-pair-token": tok },
-          body: JSON.stringify({ action: "verify", token: tok, deviceName: devName }),
+          body: JSON.stringify({ action: "verify", token: tok, deviceName: devName, currentDeviceId: existingDevId }),
           cache: "no-store"
         }, 9000, qrTlsPin);
         d = await r.json().catch(function(){ return {}; });
+        if (d && d.limitReached) {
+          stopCamera();
+          state.pairErr = "";
+          state.deviceLimitModal = {
+            maxDevices: Number(d.maxDevices || 2),
+            activeCount: Number(d.activeCount || 2),
+            message: String(d.error || "وصل هذا النظام إلى الحد الأقصى المسموح به للأجهزة المرتبطة حالياً.")
+          };
+          render();
+          return;
+        }
         if (!r.ok || !d.valid) {
           state.pairErr = d.error || ("تعذر الربط بالكمبيوتر (" + r.status + ") — امسح الباركود الحالي من شاشة الكمبيوتر");
           render();
@@ -1491,6 +1526,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         if (state.lanUrl) localStorage.setItem("mavro_apk_lan_url", state.lanUrl);
         vaultSet("mavro_apk_pair_token", state.pairToken);
         localStorage.setItem("mavro_apk_store_id", state.storeId);
+        if (d && d.deviceId) localStorage.setItem("mavro_apk_device_id", String(d.deviceId));
       } catch(e){}
       toast("✅ تم ربط التطبيق بمتجرك بنجاح!");
       render();
@@ -1507,9 +1543,10 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     if (inFlight && !force) return;
     inFlight = true;
     var showSpinner = Boolean(force || !state.lastSync);
-    if (showSpinner) { state.syncing = true; if (!state.advanceModal && !state.receiptModal && !state.empHistoryModal && !state.editModal && !state.relinkModal && !state.auditDetailModal && !state.partialReturnModal && !state.deliveryReceiptModal && !state.delPartialReturnModal && !isUserTyping()) render(); }
+    if (showSpinner) { state.syncing = true; if (!state.advanceModal && !state.receiptModal && !state.empHistoryModal && !state.editModal && !state.relinkModal && !state.auditDetailModal && !state.partialReturnModal && !state.deliveryReceiptModal && !state.delPartialReturnModal && !state.posCheckoutModal && !state.posReceipt && !isUserTyping()) render(); }
     try {
-      var path = "/api/mobile-sync?tab=" + encodeURIComponent(tabName) +
+      var syncTab = (tabName === "pos") ? "inventory" : tabName;
+      var path = "/api/mobile-sync?tab=" + encodeURIComponent(syncTab) +
         "&period=" + encodeURIComponent(state.period) +
         "&q=" + encodeURIComponent(state.prodSearch) +
         "&low=" + (state.lowOnly ? "1" : "0") +
@@ -1533,6 +1570,11 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         if (res.data.expenses) state.expenses = res.data.expenses;
         if (res.data.customers) state.customers = res.data.customers;
         if (res.data.warehouses) state.warehouses = res.data.warehouses;
+        if (tabName === "pos" && (!state.customers || !state.customers.length)) {
+          api("/api/customers?_t=" + Date.now()).then(function(cr){
+            if (cr && cr.ok && Array.isArray(cr.data)) { state.customers = cr.data; if (state.tab === "pos" && !isUserTyping()) render(); }
+          }).catch(function(){});
+        }
         if (res.data.invSummary) state.invSummary = res.data.invSummary;
         if (tabName === "home" && (!window.__mavroLastInvPrefetch || (Date.now() - window.__mavroLastInvPrefetch > 120000))) {
           window.__mavroLastInvPrefetch = Date.now();
@@ -2087,11 +2129,45 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       state.logoutConfirmModal = true;
       render();
     },
-    confirmLogout: function(){
-      state.logoutConfirmModal = false;
-      try { vaultRemove("mavro_apk_owner_session"); vaultRemove("mavro_apk_reauth_creds"); } catch(e){}
-      state.user = null;
+    closeDeviceLimitModal: function(){
+      state.deviceLimitModal = null;
       render();
+    },
+    confirmLogout: async function(){
+      state.logoutConfirmModal = false;
+      var oldTok = state.pairToken;
+      var targetOrigin = activeUrl || state.baseUrl || state.lanUrl || "";
+      if (oldTok && targetOrigin) {
+        try {
+          await _secureFetch(targetOrigin + "/api/mobile-pair", {
+            method: "POST",
+            headers: { "Content-Type": "application/json", "x-mavro-pair-token": oldTok },
+            body: JSON.stringify({ action: "selfUnpair", token: oldTok }),
+            cache: "no-store"
+          }, 2500, state.tlsPin || "");
+        } catch(e){}
+      }
+      activeUrl = "";
+      state.pairToken = "";
+      state.baseUrl = "";
+      state.lanUrl = "";
+      state.storeId = "";
+      state.user = null;
+      try {
+        vaultRemove("mavro_apk_owner_session");
+        vaultRemove("mavro_apk_reauth_creds");
+        vaultRemove("mavro_apk_pair_token");
+        vaultRemove("mavro_apk_tls_pin");
+        vaultRemove("mavro_apk_beacon_key");
+        localStorage.removeItem("mavro_apk_base_url");
+        localStorage.removeItem("mavro_apk_lan_url");
+        localStorage.removeItem("mavro_apk_store_id");
+        localStorage.removeItem("mavro_apk_device_id");
+        localStorage.removeItem("mavro_apk_beacon_topic");
+        localStorage.removeItem("mavro_apk_cache");
+      } catch(e){}
+      render();
+      toast("✅ تم تسجيل الخروج وفصل الهاتف بنجاح");
     },
     cancelLogout: function(){
       state.logoutConfirmModal = false;
@@ -3575,6 +3651,8 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
                 var inp = document.getElementById("emPBarcode");
                 if (inp) inp.value = code;
                 toast("📷 تم إدخال الباركود: " + code);
+              } else if (target === "pos") {
+                _mavro.posAddByBarcode(code);
               }
             }
           } catch(e){}
@@ -3588,6 +3666,187 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       if (window._mavroBcTimer) { clearInterval(window._mavroBcTimer); window._mavroBcTimer = null; }
       if (window._mavroBcStream) { try { window._mavroBcStream.getTracks().forEach(function(t){ t.stop(); }); } catch(e){} window._mavroBcStream = null; }
       state.barcodeScanTarget = null;
+      render();
+    },
+    posSetSearch: function(val){
+      state.posSearch = String(val || "");
+      render();
+    },
+    posSetCat: function(catName){
+      state.posCat = String(catName || "الكل");
+      render();
+    },
+    posOpenCheckout: function(){
+      if (!state.posCart || !state.posCart.length) return toast("⚠️ أضف أصنافاً للسلة أولاً");
+      state.posCheckoutModal = true;
+      render();
+    },
+    posCloseCheckout: function(){
+      state.posCheckoutModal = false;
+      render();
+    },
+    posAddProduct: function(prodId){
+      var p = (state.products || []).find(function(x){ return String(x.id) === String(prodId); });
+      if (!p) return toast("⚠️ الصنف غير موجود");
+      var stk = Number(p.stock || 0);
+      var allowNeg = Boolean(state.settings && state.settings.allowNegativeStock);
+      var existing = (state.posCart || []).find(function(c){ return String(c.productId) === String(p.id); });
+      var nextQty = existing ? (Number(existing.qty || 0) + 1) : 1;
+      if (!allowNeg && stk < nextQty) {
+        return toast("⛔ الرصيد المتاح من «" + p.name + "» هو " + stk + " فقط");
+      }
+      if (existing) {
+        existing.qty = Number(nextQty.toFixed(3));
+      } else {
+        state.posCart.push({
+          productId: p.id,
+          name: p.name,
+          barcode: p.barcode || "",
+          price: Number(p.price || 0),
+          stock: stk,
+          qty: 1
+        });
+      }
+      toast("✅ أُضيف: " + p.name);
+      render();
+    },
+    posAddByBarcode: function(code){
+      var clean = String(code || "").trim();
+      if (!clean) return;
+      var p = (state.products || []).find(function(x){
+        return String(x.barcode || "").trim() === clean;
+      });
+      if (p) {
+        _mavro.posAddProduct(p.id);
+      } else {
+        state.posSearch = clean;
+        render();
+        toast("⚠️ لم يُعثر على باركود: " + clean);
+      }
+    },
+    posChangeQty: function(prodId, delta){
+      var idx = (state.posCart || []).findIndex(function(c){ return String(c.productId) === String(prodId); });
+      if (idx === -1) return;
+      var item = state.posCart[idx];
+      var nextQty = Number((Number(item.qty || 0) + Number(delta || 0)).toFixed(3));
+      if (nextQty <= 0) {
+        state.posCart.splice(idx, 1);
+      } else {
+        var allowNeg = Boolean(state.settings && state.settings.allowNegativeStock);
+        if (!allowNeg && Number(item.stock || 0) < nextQty) {
+          return toast("⛔ الرصيد المتاح هو " + item.stock + " فقط");
+        }
+        item.qty = nextQty;
+      }
+      render();
+    },
+    posRemoveItem: function(prodId){
+      state.posCart = (state.posCart || []).filter(function(c){ return String(c.productId) !== String(prodId); });
+      render();
+    },
+    posClearCart: function(){
+      state.posCart = [];
+      state.posDiscount = "";
+      state.posPaid = "";
+      state.posCheckoutModal = false;
+      render();
+    },
+    posSetPayMethod: function(m){
+      state.posPayMethod = m || "cash";
+      render();
+    },
+    posSetDiscount: function(v){
+      state.posDiscount = String(v || "");
+      render();
+    },
+    posSetCustomer: function(v){
+      state.posCustomerId = String(v || "");
+      render();
+    },
+    posSetPaid: function(v){
+      state.posPaid = String(v || "");
+      render();
+    },
+    posCheckout: async function(){
+      if (state.posBusy) return;
+      if (!state.posCart || !state.posCart.length) return toast("⚠️ السلة فارغة — أضف أصنافاً أولاً");
+      if (state.posPayMethod === "credit" && !state.posCustomerId) {
+        return toast("⚠️ اختر العميل أولاً لإتمام البيع الآجل");
+      }
+      var subtotal = 0;
+      for (var i = 0; i < state.posCart.length; i++) {
+        subtotal += Number(state.posCart[i].price || 0) * Number(state.posCart[i].qty || 0);
+      }
+      var disc = Math.max(0, Number(state.posDiscount || 0));
+      var totalEst = Math.max(0, Number((subtotal - disc).toFixed(2)));
+      var opId = "mpos_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
+      var payload = {
+        items: state.posCart.map(function(c){ return { productId: c.productId, qty: Number(c.qty || 1) }; }),
+        paymentMethod: state.posPayMethod || "cash",
+        customerId: state.posCustomerId || undefined,
+        discount: disc,
+        cashAmount: state.posPayMethod === "cash" ? (Number(state.posPaid || 0) > 0 ? Number(state.posPaid) : totalEst) : 0,
+        cardAmount: (state.posPayMethod === "card" || state.posPayMethod === "wallet") ? totalEst : 0
+      };
+      state.posBusy = true;
+      render();
+      try {
+        var r = await api("/api/pos", {
+          method: "POST",
+          headers: { "Content-Type": "application/json", "x-mavro-op-id": opId },
+          body: JSON.stringify(payload)
+        });
+        if (!r.ok || (r.data && r.data.error)) {
+          toast((r.data && r.data.error) || "⛔ تعذر إتمام الفاتورة — تأكد من فتح الوردية والاتصال");
+          return;
+        }
+        var inv = (r.data && (r.data.invoice || r.data)) || {};
+        state.posCheckoutModal = false;
+        state.posReceipt = inv;
+        state.posCart = [];
+        state.posDiscount = "";
+        state.posPaid = "";
+        toast("✅ تم إصدار الفاتورة " + (inv.invoiceNumber || "") + " بنجاح!");
+        loadTab("pos", true);
+      } catch(e) {
+        toast("⛔ تعذر الاتصال بالسيرفر لإتمام الفاتورة");
+      } finally {
+        state.posBusy = false;
+        render();
+      }
+    },
+    posPrintOnStore: async function(){
+      var inv = state.posReceipt;
+      if (!inv || !inv.id) return toast("⚠️ بيانات الفاتورة غير مكتملة للطباعة");
+      try {
+        var r = await api("/api/print-queue", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ action: "enqueue", invoiceId: inv.id, invoiceNumber: inv.invoiceNumber || "" })
+        });
+        if (r.ok) toast("🖨️ تم إرسال الفاتورة " + (inv.invoiceNumber || "") + " لطابعة المحل");
+        else toast((r.data && r.data.error) || "⚠️ تعذر إرسالها لطابعة المحل");
+      } catch(e) {
+        toast("⚠️ تعذر إرسالها لطابعة المحل");
+      }
+    },
+    posShareWhatsapp: function(){
+      var inv = state.posReceipt;
+      if (!inv) return;
+      var cur = (state.settings && state.settings.currency) || "ج.م";
+      var stName = (state.settings && state.settings.storeName) || "MAVRO SYSTEM";
+      var lines = ["🧾 فاتورة مبيعات — " + stName, "رقم الفاتورة: " + (inv.invoiceNumber || ""), "-------------------"];
+      var its = Array.isArray(inv.items) ? inv.items : [];
+      for (var i = 0; i < its.length; i++) {
+        lines.push("• " + (its[i].name || "صنف") + " × " + its[i].qty + " = " + fmt(Number(its[i].price || 0) * Number(its[i].qty || 0)) + " " + cur);
+      }
+      lines.push("-------------------");
+      lines.push("الإجمالي: " + fmt(Number(inv.total || 0)) + " " + cur);
+      lines.push("شكراً لتسوقكم معنا ❤️");
+      window.open("https://wa.me/?text=" + encodeURIComponent(lines.join("\n")), "_blank");
+    },
+    posCloseReceipt: function(){
+      state.posReceipt = null;
       render();
     },
     startInlineBarcodeScan: async function(){
@@ -3641,6 +3900,25 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     }
   };
 
+  function renderDeviceLimitModal(){
+    if (!state.deviceLimitModal) return "";
+    var dm = state.deviceLimitModal;
+    var lim = Number(dm.maxDevices || 2);
+    var limWord = lim === 1 ? "جهاز واحد" : (lim === 2 ? "جهازان" : (lim + " أجهزة"));
+    var waText = encodeURIComponent("مرحباً مهندس عمر، أرغب في ترقية باقة MAVRO SYSTEM لإضافة جهاز موبايل إضافي (الحد الحالي: " + lim + ").");
+    var waUrl = "https://wa.me/201147201996?text=" + waText;
+    return '<div class="modal-bg" onclick="if(event.target===this)_mavro.closeDeviceLimitModal()"><div class="modal" style="max-width:360px;text-align:center;border:2px solid rgba(245,158,11,.55);padding:24px 20px">' +
+      '<div style="width:62px;height:62px;border-radius:20px;background:rgba(245,158,11,.16);color:#f59e0b;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:30px">📱</div>' +
+      '<div style="font-size:17px;font-weight:900;margin-bottom:8px;color:var(--txt)">تم الوصول للحد الأقصى للأجهزة</div>' +
+      '<div style="display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.4);color:#d97706;font-weight:900;font-size:12px;margin-bottom:12px" dir="ltr">' + Number(dm.activeCount || lim) + ' / ' + lim + '</div>' +
+      '<div class="muted" style="font-size:13px;line-height:1.75;margin-bottom:18px;color:var(--txt)">وصل هذا النظام إلى الحد الأقصى المسموح به للأجهزة المرتبطة حالياً (<strong>' + limWord + '</strong>).<br>لربط جهاز جديد، يُرجى تسجيل الخروج من أحد الأجهزة الحالية أو فصله من جهاز الكمبيوتر.<br><span style="color:var(--accent);font-weight:800">ولزيادة عدد الأجهزة المرتبطة بباقتك، يسعدنا تواصلك معنا للترقية.</span></div>' +
+      '<div style="display:flex;flex-direction:column;gap:8px">' +
+        '<a href="' + waUrl + '" target="_blank" rel="noopener noreferrer" class="btn" style="margin:0;text-decoration:none;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;gap:6px">💬 طلب إضافة جهاز (واتساب)</a>' +
+        '<button type="button" class="btn" style="margin:0;background:var(--sub);color:var(--txt);border:1px solid var(--brd)" onclick="_mavro.closeDeviceLimitModal()">فهمت</button>' +
+      '</div>' +
+    '</div></div>';
+  }
+
   function renderBindForm(titleText){
     return '<div style="width:88px;height:88px;border-radius:22px;background:#ffffff;padding:6px;margin:0 auto 10px;box-shadow:0 10px 24px rgba(29,78,216,.25);border:2px solid #93c5fd;display:flex;align-items:center;justify-content:center"><img src="mavro-logo.png" alt="MAVRO SYSTEM" style="width:100%;height:100%;object-fit:contain;border-radius:16px"/></div>' +
       '<div class="brand">MAVRO <span>MANAGER</span></div>' +
@@ -3656,7 +3934,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         '<button type="submit" class="btn">ربط التطبيق بمتجري الآن</button>' +
       '</form>' +
       '<button type="button" onclick="_mavro.checkApkUpdate()" style="margin-top:9px;width:100%;padding:10px;border-radius:14px;background:var(--sub);border:1px solid var(--brd);color:var(--txt);font-weight:800;font-size:12px;cursor:pointer">⚡ فحص وتحديث التطبيق الآن (v'+MAVRO_APP_VERSION+')</button>' +
-      '<div class="dev-sign"><div class="dev-sign-lbl">تم تطوير وتصميم البرنامج بواسطة</div><div class="dev-sign-name">المهندس عمر الخولي</div><div class="dev-sign-phone" dir="ltr">📞 01147201996</div></div>';
+      '<div class="dev-sign"><div class="dev-sign-lbl">تم تطوير وتصميم البرنامج بواسطة</div><div class="dev-sign-name">المهندس عمر الخولي</div><div class="dev-sign-phone" dir="ltr">📞 01147201996</div></div>' + renderDeviceLimitModal();
   }
 
 
@@ -3935,6 +4213,80 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           }
           return renderActionCard(it.a, isLatest);
         }).join("") : '<div class="muted" style="text-align:center;padding:12px">لا توجد إجراءات في هذا التصنيف حالياً</div>') + '</div>';
+    } else if (state.tab === "pos"){
+      var cur = (state.settings && state.settings.currency) || "ج.م";
+      var qPos = String(state.posSearch || "").trim().toLowerCase();
+      var allP = Array.isArray(state.products) ? state.products : [];
+      var catSet = { "الكل": true };
+      var catList = ["الكل"];
+      for (var k = 0; k < allP.length; k++) {
+        var cName = String(allP[k].category || "").trim();
+        if (cName && !catSet[cName]) { catSet[cName] = true; catList.push(cName); }
+      }
+      var curCat = state.posCat || "الكل";
+      var matchedP = allP.filter(function(p){
+        if (curCat !== "الكل" && String(p.category || "").trim() !== curCat) return false;
+        if (!qPos) return true;
+        return String(p.name || "").toLowerCase().indexOf(qPos) !== -1 || String(p.barcode || "").toLowerCase().indexOf(qPos) !== -1 || String(p.category || "").toLowerCase().indexOf(qPos) !== -1;
+      }).slice(0, 80);
+
+      var cartArr = Array.isArray(state.posCart) ? state.posCart : [];
+      var cartMap = {};
+      var cartSub = 0, cartCount = 0;
+      for (var ci = 0; ci < cartArr.length; ci++) {
+        var itemC = cartArr[ci];
+        cartMap[String(itemC.productId)] = Number(itemC.qty || 0);
+        cartSub += Number(itemC.price || 0) * Number(itemC.qty || 0);
+        cartCount += Number(itemC.qty || 0);
+      }
+      var discVal = Math.max(0, Number(state.posDiscount || 0));
+      var grandTotal = Math.max(0, Number((cartSub - discVal).toFixed(2)));
+
+      bodyHtml +=
+        '<div style="padding-bottom:'+(cartArr.length ? '84px' : '12px')+'">' +
+          '<div class="card" style="padding:11px;margin-bottom:10px">' +
+            '<div class="row" style="gap:7px">' +
+              '<input id="mPosSearchInp" class="inp" style="margin:0;flex:1;padding:10px 12px;border-radius:12px" placeholder="🔍 ابحث بالاسم أو الباركود..." value="'+esc(state.posSearch)+'" oninput="_mavro.posSetSearch(this.value)" onkeydown="if(event.key===\'Enter\'){event.preventDefault();_mavro.posAddByBarcode(this.value);}"/>' +
+              (state.posSearch ? '<button type="button" class="btn-sm btn-rose" style="padding:10px 11px;border-radius:12px" onclick="_mavro.posSetSearch(\'\')">✕</button>' : '') +
+              '<button type="button" class="btn-sm btn-blue" style="padding:10px 13px;border-radius:12px;font-weight:900;white-space:nowrap" onclick="_mavro.scanProductBarcode(\'pos\')">📷 باركود</button>' +
+            '</div>' +
+            (catList.length > 1
+              ? '<div class="pills" style="display:flex;gap:6px;overflow-x:auto;padding-top:9px;padding-bottom:2px">' +
+                  catList.map(function(cn){
+                    var act = curCat === cn;
+                    return '<button type="button" onclick="_mavro.posSetCat(\''+esc(cn)+'\')" style="flex-shrink:0;padding:6px 12px;border-radius:999px;font-size:11.5px;font-weight:800;cursor:pointer;border:1px solid '+(act?'#2563eb':'var(--brd)')+';background:'+(act?'#2563eb':'var(--sub)')+';color:'+(act?'#fff':'var(--txt)')+'">'+esc(cn)+'</button>';
+                  }).join('') +
+                '</div>'
+              : '') +
+          '</div>' +
+
+          '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:9px">' +
+            (matchedP.length ? matchedP.map(function(p){
+              var stk = Number(p.stock || 0);
+              var inCartQty = cartMap[String(p.id)] || 0;
+              return '<button type="button" onclick="_mavro.posAddProduct(\''+esc(p.id)+'\')" style="position:relative;text-align:right;padding:12px 11px;border-radius:15px;background:var(--card);border:'+(inCartQty>0?'2px solid #059669':'1px solid var(--brd)')+';color:var(--txt);cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;gap:8px;box-shadow:0 2px 8px rgba(0,0,0,.05)">' +
+                (inCartQty > 0 ? '<span style="position:absolute;top:7px;left:7px;padding:2px 8px;border-radius:999px;background:#059669;color:#fff;font-size:11px;font-weight:900;box-shadow:0 2px 6px rgba(5,150,105,.35)">×'+inCartQty+'</span>' : '') +
+                '<div style="font-weight:900;font-size:13px;line-height:1.35;padding-left:'+(inCartQty>0?'34px':'0')+';display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">'+esc(p.name)+'</div>' +
+                '<div class="row" style="align-items:center;padding-top:4px;border-top:1px dashed var(--brd)">' +
+                  '<strong style="color:#0284c7;font-size:13.5px;font-weight:900">'+fmt(Number(p.price||0))+' <span style="font-size:10.5px">'+esc(cur)+'</span></strong>' +
+                  '<span style="font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:8px;background:'+(stk<=0?'rgba(225,29,72,.12)':'rgba(5,150,105,.12)')+';color:'+(stk<=0?'#e11d48':'#059669')+'">'+stk+'</span>' +
+                '</div>' +
+              '</button>';
+            }).join('') : '<div class="card muted" style="grid-column:1/-1;text-align:center;padding:28px;font-weight:800">لا توجد أصناف مطابقة للبحث</div>') +
+          '</div>' +
+        '</div>' +
+        (cartArr.length
+          ? '<div style="position:fixed;bottom:calc(62px + env(safe-area-inset-bottom,0px));left:10px;right:10px;z-index:45;background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;border:1px solid rgba(255,255,255,.15);border-radius:18px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 10px 28px rgba(0,0,0,.35)">' +
+              '<div style="min-width:0">' +
+                '<div style="font-size:11px;color:#94a3b8;font-weight:800">🛒 السلة ('+cartCount+' قطعة)</div>' +
+                '<div style="font-size:16px;font-weight:900;color:#34d399">'+fmt(grandTotal)+' '+esc(cur)+'</div>' +
+              '</div>' +
+              '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0">' +
+                '<button type="button" onclick="_mavro.posClearCart()" style="padding:9px 10px;border-radius:12px;background:rgba(244,63,94,.2);border:1px solid rgba(244,63,94,.4);color:#fda4af;font-weight:900;font-size:12px;cursor:pointer" title="تفريغ السلة">🗑️</button>' +
+                '<button type="button" onclick="_mavro.posOpenCheckout()" style="padding:10px 16px;border-radius:13px;background:linear-gradient(135deg,#059669,#10b981);border:none;color:#fff;font-weight:900;font-size:13px;cursor:pointer;box-shadow:0 4px 12px rgba(16,185,129,.35)">متابعة الشراء ←</button>' +
+              '</div>' +
+            '</div>'
+          : '');
     } else if (state.tab === "audit"){
       if (state.openShift){
         var pcActive = state.openShift.activePcUser || state.openShift.cashierName || "غير محدد";
@@ -4404,11 +4756,13 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           var isSal = lg.category === "رواتب";
           return '<div class="subcard row" style="margin:0"><div><strong style="font-size:12px">'+(isSal?'✅':'💵')+' '+esc(lg.title)+'</strong><div class="muted" style="margin-top:2px">🕒 '+dt(lg.createdAt)+'</div></div><strong style="color:'+(isSal?'var(--accent)':'var(--red)')+';white-space:nowrap">'+num(lg.amount)+' ج.م</strong></div>';
         }).join("") + '</div></div></div>';
+    } else if (state.deviceLimitModal) {
+      modalHtml = renderDeviceLimitModal();
     } else if (state.logoutConfirmModal) {
       modalHtml = '<div class="modal-bg" onclick="if(event.target===this)_mavro.cancelLogout()"><div class="modal" style="max-width:340px;text-align:center;border:2px solid rgba(225,29,72,.45);padding:24px 20px">' +
         '<div style="width:58px;height:58px;border-radius:18px;background:rgba(225,29,72,.16);color:#fb7185;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:28px">🚪</div>' +
         '<div style="font-size:17px;font-weight:900;margin-bottom:6px">هل أنت متأكد من تسجيل الخروج؟</div>' +
-        '<div class="muted" style="font-size:12.5px;line-height:1.6;margin-bottom:18px">سيتم تسجيل خروجك من حساب المدير والعودة إلى شاشة الدخول</div>' +
+        '<div class="muted" style="font-size:12.5px;line-height:1.6;margin-bottom:18px">سيتم تسجيل خروجك وفصل هذا الهاتف من المتجر لإتاحة ربط جهاز آخر</div>' +
         '<div class="row" style="gap:8px">' +
           '<button class="btn btn-rose" style="flex:1;margin:0" onclick="_mavro.confirmLogout()">تأكيد الخروج</button>' +
           '<button class="btn" style="flex:1;margin:0;background:#334155;color:#fff" onclick="_mavro.cancelLogout()">إلغاء</button>' +
@@ -4871,11 +5225,86 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       '<div class="wrap">' + failedBannerHtml + (getOfflineQueue().length > 0 ? '<div onclick="_mavro.flushQueue()" style="cursor:pointer;background:rgba(217,119,6,.14);border:1.5px solid #d97706;color:#b45309;border-radius:12px;padding:7px 12px;margin-bottom:10px;display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:900"><span>⏳ بانتظار المزامنة ('+getOfflineQueue().length+')</span><span style="font-size:12px;opacity:.85">🔄</span></div>' : '') +'' + bodyHtml + '</div>' +
       '<div class="nav">' +
         '<button class="'+(state.tab==="home"?"active":"")+'" onclick="_mavro.setTab(\'home\')"><span class="ic">📊</span>الرئيسية</button>' +
+        '<button class="'+(state.tab==="pos"?"active":"")+'" onclick="_mavro.setTab(\'pos\')"><span class="ic">🛒</span>الكاشير</button>' +
         (isModEnabled("audit") ? '<button class="'+(state.tab==="audit"?"active":"")+'" onclick="_mavro.setTab(\'audit\')"><span class="ic">🛡️</span>الرقابة</button>' : '') +
         (isModEnabled("invoices") ? '<button class="'+(state.tab==="invoices"?"active":"")+'" onclick="_mavro.setTab(\'invoices\')"><span class="ic">🧾</span>الفواتير</button>' : '') +
-        ((isModEnabled("inventory") || isModEnabled("warehouses") || isModEnabled("trash")) ? '<button class="'+(state.tab==="inventory"?"active":"")+'" onclick="_mavro.setTab(\'inventory\')"><span class="ic">📦</span>المخازن والجرد</button>' : '') +
+        ((isModEnabled("inventory") || isModEnabled("warehouses") || isModEnabled("trash")) ? '<button class="'+(state.tab==="inventory"?"active":"")+'" onclick="_mavro.setTab(\'inventory\')"><span class="ic">📦</span>المخازن</button>' : '') +
         ((isModEnabled("staff") || isModEnabled("shifts")) ? '<button class="'+(state.tab==="manage"?"active":"")+'" onclick="_mavro.setTab(\'manage\')"><span class="ic">⚙️</span>الإدارة</button>' : '') +
-      '</div>' + modalHtml + (state.barcodeScanTarget ? '<div class="modal-bg" style="z-index:12000" onclick="_mavro.stopBarcodeScan()"><div class="modal" onclick="event.stopPropagation()"><div class="row" style="margin-bottom:10px"><strong>📷 وجّه الكاميرا نحو الباركود</strong><button type="button" class="btn-sm btn-rose" onclick="_mavro.stopBarcodeScan()">✕ إغلاق</button></div><video id="bcScanVideo" autoplay playsinline style="width:100%;border-radius:14px;background:#000;max-height:48vh"></video></div></div>' : '');
+      '</div>' + modalHtml + (state.posCheckoutModal ? (function(){
+      var cur = (state.settings && state.settings.currency) || "ج.م";
+      var cartArr = Array.isArray(state.posCart) ? state.posCart : [];
+      var cartSub = 0, cartCount = 0;
+      for (var ci = 0; ci < cartArr.length; ci++) {
+        cartSub += Number(cartArr[ci].price || 0) * Number(cartArr[ci].qty || 0);
+        cartCount += Number(cartArr[ci].qty || 0);
+      }
+      var discVal = Math.max(0, Number(state.posDiscount || 0));
+      var grandTotal = Math.max(0, Number((cartSub - discVal).toFixed(2)));
+      var paidVal = Number(state.posPaid || 0);
+      var changeVal = paidVal > grandTotal ? Number((paidVal - grandTotal).toFixed(2)) : 0;
+      return '<div class="modal-bg" style="z-index:11200" onclick="_mavro.posCloseCheckout()"><div class="modal" onclick="event.stopPropagation()" style="max-height:88vh;overflow-y:auto">' +
+        '<div class="row" style="margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--brd)">' +
+          '<div><strong style="font-size:15px">🧾 مراجعة وإتمام الفاتورة</strong><div class="muted" style="font-size:11.5px">'+cartCount+' قطعة في السلة</div></div>' +
+          '<button type="button" class="btn-sm btn-rose" onclick="_mavro.posCloseCheckout()">✕ رجوع</button>' +
+        '</div>' +
+        '<div style="max-height:30vh;overflow-y:auto;margin-bottom:10px">' +
+          cartArr.map(function(c){
+            return '<div class="row" style="padding:8px 0;border-bottom:1px solid var(--brd);gap:8px">' +
+              '<div style="flex:1;min-width:0">' +
+                '<div style="font-weight:900;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(c.name)+'</div>' +
+                '<div class="muted" style="font-size:11px">'+fmt(c.price)+' × '+c.qty+' = <strong style="color:#059669">'+fmt(c.price*c.qty)+' '+esc(cur)+'</strong></div>' +
+              '</div>' +
+              '<div class="row" style="gap:5px;flex-shrink:0">' +
+                '<button type="button" class="btn-sm" style="background:var(--sub);color:var(--txt);border:1px solid var(--brd);padding:5px 9px;font-weight:900" onclick="_mavro.posChangeQty(\''+esc(c.productId)+'\',-1)">−</button>' +
+                '<strong style="min-width:22px;text-align:center;font-size:13px">'+c.qty+'</strong>' +
+                '<button type="button" class="btn-sm btn-blue" style="padding:5px 9px;font-weight:900" onclick="_mavro.posChangeQty(\''+esc(c.productId)+'\',1)">+</button>' +
+                '<button type="button" class="btn-sm btn-rose" style="padding:5px 8px" onclick="_mavro.posRemoveItem(\''+esc(c.productId)+'\')">✕</button>' +
+              '</div>' +
+            '</div>';
+          }).join('') +
+        '</div>' +
+        '<div class="muted" style="font-size:11.5px;font-weight:800;margin-bottom:5px">طريقة الدفع:</div>' +
+        '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px">' +
+          [['cash','💵 كاش'],['card','💳 فيزا'],['wallet','📱 محفظة'],['credit','📝 آجل']].map(function(pm){
+            var active = (state.posPayMethod || 'cash') === pm[0];
+            return '<button type="button" onclick="_mavro.posSetPayMethod(\''+pm[0]+'\')" style="padding:9px 4px;border-radius:11px;font-size:11.5px;font-weight:900;cursor:pointer;border:1.5px solid '+(active?'#2563eb':'var(--brd)')+';background:'+(active?'#2563eb':'var(--sub)')+';color:'+(active?'#fff':'var(--txt)')+'">'+pm[1]+'</button>';
+          }).join('') +
+        '</div>' +
+        (state.posPayMethod === "credit"
+          ? '<div style="margin-top:9px"><select class="inp" style="margin:0" onchange="_mavro.posSetCustomer(this.value)"><option value="">— اختر العميل (مطلوب للآجل) —</option>' +
+            (state.customers || []).map(function(cu){
+              return '<option value="'+esc(cu.id)+'"'+(String(state.posCustomerId)===String(cu.id)?' selected':'')+'>'+esc(cu.name)+(cu.phone?' ('+esc(cu.phone)+')':'')+'</option>';
+            }).join('') + '</select></div>'
+          : '') +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px">' +
+          '<div><div class="muted" style="font-size:11px;font-weight:800;margin-bottom:3px">خصم (ج.م)</div><input id="mPosDiscInp" type="number" min="0" step="any" class="inp" style="margin:0;padding:9px" placeholder="0" value="'+esc(state.posDiscount)+'" oninput="_mavro.posSetDiscount(this.value)"/></div>' +
+          '<div><div class="muted" style="font-size:11px;font-weight:800;margin-bottom:3px">المدفوع (اختياري)</div><input id="mPosPaidInp" type="number" min="0" step="any" class="inp" style="margin:0;padding:9px" placeholder="'+grandTotal+'" value="'+esc(state.posPaid)+'" oninput="_mavro.posSetPaid(this.value)"/></div>' +
+        '</div>' +
+        '<div style="margin-top:10px;padding:11px 13px;border-radius:13px;background:rgba(5,150,105,.12);border:1.5px solid rgba(5,150,105,.35);display:flex;align-items:center;justify-content:space-between">' +
+          '<div><div style="font-size:11.5px;font-weight:800;color:#059669">الإجمالي النهائي</div>'+(changeVal>0?'<div style="font-size:11.5px;font-weight:900;color:#d97706">الباقي للعميل: '+fmt(changeVal)+' '+esc(cur)+'</div>':'')+'</div>' +
+          '<div style="font-size:19px;font-weight:900;color:#059669">'+fmt(grandTotal)+' '+esc(cur)+'</div>' +
+        '</div>' +
+        '<button type="button" '+(state.posBusy?'disabled ':'')+'onclick="_mavro.posCheckout()" style="margin-top:11px;width:100%;padding:13px;border-radius:14px;background:linear-gradient(135deg,#059669,#0d9488);border:none;color:#fff;font-weight:900;font-size:14.5px;cursor:pointer;box-shadow:0 5px 16px rgba(5,150,105,.35)">'+(state.posBusy?'⏳ جاري إصدار الفاتورة...':'✅ تأكيد وإصدار الفاتورة')+'</button>' +
+      '</div></div>';
+    })() : '') + (state.posReceipt ? (function(){
+      var inv = state.posReceipt;
+      var cur = (state.settings && state.settings.currency) || "ج.م";
+      var its = Array.isArray(inv.items) ? inv.items : [];
+      return '<div class="modal-bg" style="z-index:11500" onclick="_mavro.posCloseReceipt()"><div class="modal" onclick="event.stopPropagation()">' +
+        '<div class="row" style="margin-bottom:10px"><strong>✅ تم إصدار الفاتورة '+esc(inv.invoiceNumber||"")+'</strong><button type="button" class="btn-sm btn-rose" onclick="_mavro.posCloseReceipt()">✕</button></div>' +
+        '<div style="max-height:36vh;overflow-y:auto;border-top:1px solid var(--brd);border-bottom:1px solid var(--brd);padding:8px 0;margin-bottom:10px">' +
+          its.map(function(it){
+            return '<div class="row" style="padding:4px 0;font-size:12.5px"><span>'+esc(it.name||'صنف')+' × '+it.qty+'</span><strong>'+fmt(Number(it.price||0)*Number(it.qty||0))+' '+esc(cur)+'</strong></div>';
+          }).join('') +
+        '</div>' +
+        '<div class="row" style="font-size:16px;font-weight:900;color:#059669;margin-bottom:12px"><span>الإجمالي</span><span>'+fmt(Number(inv.total||0))+' '+esc(cur)+'</span></div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+          '<button type="button" class="btn-sm btn-blue" style="padding:10px;font-weight:900" onclick="_mavro.posPrintOnStore()">🖨️ طباعة في المحل</button>' +
+          '<button type="button" class="btn-sm" style="padding:10px;font-weight:900;background:#16a34a;color:#fff" onclick="_mavro.posShareWhatsapp()">📲 مشاركة واتساب</button>' +
+        '</div>' +
+        '<button type="button" class="btn-sm" style="margin-top:8px;width:100%;padding:10px;background:var(--sub);color:var(--txt);border:1px solid var(--brd);font-weight:900" onclick="_mavro.posCloseReceipt()">🛒 بيع جديد</button>' +
+      '</div></div>';
+    })() : '') + (state.barcodeScanTarget ? '<div class="modal-bg" style="z-index:12000" onclick="_mavro.stopBarcodeScan()"><div class="modal" onclick="event.stopPropagation()"><div class="row" style="margin-bottom:10px"><strong>📷 وجّه الكاميرا نحو الباركود</strong><button type="button" class="btn-sm btn-rose" onclick="_mavro.stopBarcodeScan()">✕ إغلاق</button></div><video id="bcScanVideo" autoplay playsinline style="width:100%;border-radius:14px;background:#000;max-height:48vh"></video></div></div>' : '');
     try {
       var _newPills = document.querySelectorAll(".pills");
       for (var _pj = 0; _pj < _newPills.length; _pj++) {
