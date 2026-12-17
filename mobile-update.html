@@ -369,7 +369,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.192";
+const MAVRO_APP_VERSION = "48.8.193";
   // Device pairToken, ownerSession, and tlsPin are NEVER stored in plaintext localStorage!
   var _mavroWebCryptoKey = null;
   function _openVaultIdb(){
@@ -1362,7 +1362,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     var freshUrl = await discoverFromCloudBeacon(true);
     if (freshUrl) {
       try {
-        var bRes = await fetchJsonTry(freshUrl, path, opts, 6500);
+        var bRes = await fetchJsonTry(freshUrl, path, opts, (opts && opts.timeoutMs) ? opts.timeoutMs : 15000);
         if ((bRes.data && bRes.data.error === "bad_json") || bRes.status === 530 || bRes.status === 502 || bRes.status === 503 || bRes.status === 504) {
           lastResp = { ok: false, status: bRes.status || 502, data: { error: "bad_json", badJson: true } };
         } else if (bRes.ok) {
