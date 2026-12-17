@@ -303,7 +303,6 @@ window.onerror = function(msg, src, line) {
     pairToken: "",
     storeId: "",
     pairErr: "",
-    deviceLimitModal: null,
     licenseExpired: false,
     licenseMsg: "",
     scanning: false,
@@ -380,7 +379,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.197";
+const MAVRO_APP_VERSION = "48.8.198";
   // Device pairToken, ownerSession, and tlsPin are NEVER stored in plaintext localStorage!
   var _mavroWebCryptoKey = null;
   function _openVaultIdb(){
@@ -1464,17 +1463,6 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         cache: "no-store"
       }, 9000, qrTlsPin);
       d = await r.json().catch(function(){ return {}; });
-      if (d && d.limitReached) {
-        stopCamera();
-        state.pairErr = "";
-        state.deviceLimitModal = {
-          maxDevices: Number(d.maxDevices || 2),
-          activeCount: Number(d.activeCount || 2),
-          message: String(d.error || "وصل هذا النظام إلى الحد الأقصى المسموح به للأجهزة المرتبطة حالياً.")
-        };
-        render();
-        return;
-      }
       if (r.ok && d && d.ok && d.pairToken) {
         finalToken = String(d.pairToken).trim();
       } else if (tok) {
@@ -1485,17 +1473,6 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           cache: "no-store"
         }, 9000, qrTlsPin);
         d = await r.json().catch(function(){ return {}; });
-        if (d && d.limitReached) {
-          stopCamera();
-          state.pairErr = "";
-          state.deviceLimitModal = {
-            maxDevices: Number(d.maxDevices || 2),
-            activeCount: Number(d.activeCount || 2),
-            message: String(d.error || "وصل هذا النظام إلى الحد الأقصى المسموح به للأجهزة المرتبطة حالياً.")
-          };
-          render();
-          return;
-        }
         if (!r.ok || !d.valid) {
           state.pairErr = d.error || ("تعذر الربط بالكمبيوتر (" + r.status + ") — امسح الباركود الحالي من شاشة الكمبيوتر");
           render();
@@ -2129,45 +2106,15 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       state.logoutConfirmModal = true;
       render();
     },
-    closeDeviceLimitModal: function(){
-      state.deviceLimitModal = null;
-      render();
-    },
-    confirmLogout: async function(){
+    confirmLogout: function(){
       state.logoutConfirmModal = false;
-      var oldTok = state.pairToken;
-      var targetOrigin = activeUrl || state.baseUrl || state.lanUrl || "";
-      if (oldTok && targetOrigin) {
-        try {
-          await _secureFetch(targetOrigin + "/api/mobile-pair", {
-            method: "POST",
-            headers: { "Content-Type": "application/json", "x-mavro-pair-token": oldTok },
-            body: JSON.stringify({ action: "selfUnpair", token: oldTok }),
-            cache: "no-store"
-          }, 2500, state.tlsPin || "");
-        } catch(e){}
-      }
-      activeUrl = "";
-      state.pairToken = "";
-      state.baseUrl = "";
-      state.lanUrl = "";
-      state.storeId = "";
       state.user = null;
       try {
         vaultRemove("mavro_apk_owner_session");
         vaultRemove("mavro_apk_reauth_creds");
-        vaultRemove("mavro_apk_pair_token");
-        vaultRemove("mavro_apk_tls_pin");
-        vaultRemove("mavro_apk_beacon_key");
-        localStorage.removeItem("mavro_apk_base_url");
-        localStorage.removeItem("mavro_apk_lan_url");
-        localStorage.removeItem("mavro_apk_store_id");
-        localStorage.removeItem("mavro_apk_device_id");
-        localStorage.removeItem("mavro_apk_beacon_topic");
-        localStorage.removeItem("mavro_apk_cache");
       } catch(e){}
       render();
-      toast("✅ تم تسجيل الخروج وفصل الهاتف بنجاح");
+      toast("✅ تم تسجيل الخروج بنجاح");
     },
     cancelLogout: function(){
       state.logoutConfirmModal = false;
@@ -3838,10 +3785,10 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var lines = ["🧾 فاتورة مبيعات — " + stName, "رقم الفاتورة: " + (inv.invoiceNumber || ""), "-------------------"];
       var its = Array.isArray(inv.items) ? inv.items : [];
       for (var i = 0; i < its.length; i++) {
-        lines.push("• " + (its[i].name || "صنف") + " × " + its[i].qty + " = " + fmt(Number(its[i].price || 0) * Number(its[i].qty || 0)) + " " + cur);
+        lines.push("• " + (its[i].name || "صنف") + " × " + its[i].qty + " = " + num(Number(its[i].price || 0) * Number(its[i].qty || 0)) + " " + cur);
       }
       lines.push("-------------------");
-      lines.push("الإجمالي: " + fmt(Number(inv.total || 0)) + " " + cur);
+      lines.push("الإجمالي: " + num(Number(inv.total || 0)) + " " + cur);
       lines.push("شكراً لتسوقكم معنا ❤️");
       window.open("https://wa.me/?text=" + encodeURIComponent(lines.join("\n")), "_blank");
     },
@@ -3900,25 +3847,6 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     }
   };
 
-  function renderDeviceLimitModal(){
-    if (!state.deviceLimitModal) return "";
-    var dm = state.deviceLimitModal;
-    var lim = Number(dm.maxDevices || 2);
-    var limWord = lim === 1 ? "جهاز واحد" : (lim === 2 ? "جهازان" : (lim + " أجهزة"));
-    var waText = encodeURIComponent("مرحباً مهندس عمر، أرغب في ترقية باقة MAVRO SYSTEM لإضافة جهاز موبايل إضافي (الحد الحالي: " + lim + ").");
-    var waUrl = "https://wa.me/201147201996?text=" + waText;
-    return '<div class="modal-bg" onclick="if(event.target===this)_mavro.closeDeviceLimitModal()"><div class="modal" style="max-width:360px;text-align:center;border:2px solid rgba(245,158,11,.55);padding:24px 20px">' +
-      '<div style="width:62px;height:62px;border-radius:20px;background:rgba(245,158,11,.16);color:#f59e0b;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:30px">📱</div>' +
-      '<div style="font-size:17px;font-weight:900;margin-bottom:8px;color:var(--txt)">تم الوصول للحد الأقصى للأجهزة</div>' +
-      '<div style="display:inline-block;padding:4px 12px;border-radius:999px;background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.4);color:#d97706;font-weight:900;font-size:12px;margin-bottom:12px" dir="ltr">' + Number(dm.activeCount || lim) + ' / ' + lim + '</div>' +
-      '<div class="muted" style="font-size:13px;line-height:1.75;margin-bottom:18px;color:var(--txt)">وصل هذا النظام إلى الحد الأقصى المسموح به للأجهزة المرتبطة حالياً (<strong>' + limWord + '</strong>).<br>لربط جهاز جديد، يُرجى تسجيل الخروج من أحد الأجهزة الحالية أو فصله من جهاز الكمبيوتر.<br><span style="color:var(--accent);font-weight:800">ولزيادة عدد الأجهزة المرتبطة بباقتك، يسعدنا تواصلك معنا للترقية.</span></div>' +
-      '<div style="display:flex;flex-direction:column;gap:8px">' +
-        '<a href="' + waUrl + '" target="_blank" rel="noopener noreferrer" class="btn" style="margin:0;text-decoration:none;background:linear-gradient(135deg,#10b981,#059669);color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;gap:6px">💬 طلب إضافة جهاز (واتساب)</a>' +
-        '<button type="button" class="btn" style="margin:0;background:var(--sub);color:var(--txt);border:1px solid var(--brd)" onclick="_mavro.closeDeviceLimitModal()">فهمت</button>' +
-      '</div>' +
-    '</div></div>';
-  }
-
   function renderBindForm(titleText){
     return '<div style="width:88px;height:88px;border-radius:22px;background:#ffffff;padding:6px;margin:0 auto 10px;box-shadow:0 10px 24px rgba(29,78,216,.25);border:2px solid #93c5fd;display:flex;align-items:center;justify-content:center"><img src="mavro-logo.png" alt="MAVRO SYSTEM" style="width:100%;height:100%;object-fit:contain;border-radius:16px"/></div>' +
       '<div class="brand">MAVRO <span>MANAGER</span></div>' +
@@ -3934,7 +3862,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         '<button type="submit" class="btn">ربط التطبيق بمتجري الآن</button>' +
       '</form>' +
       '<button type="button" onclick="_mavro.checkApkUpdate()" style="margin-top:9px;width:100%;padding:10px;border-radius:14px;background:var(--sub);border:1px solid var(--brd);color:var(--txt);font-weight:800;font-size:12px;cursor:pointer">⚡ فحص وتحديث التطبيق الآن (v'+MAVRO_APP_VERSION+')</button>' +
-      '<div class="dev-sign"><div class="dev-sign-lbl">تم تطوير وتصميم البرنامج بواسطة</div><div class="dev-sign-name">المهندس عمر الخولي</div><div class="dev-sign-phone" dir="ltr">📞 01147201996</div></div>' + renderDeviceLimitModal();
+      '<div class="dev-sign"><div class="dev-sign-lbl">تم تطوير وتصميم البرنامج بواسطة</div><div class="dev-sign-name">المهندس عمر الخولي</div><div class="dev-sign-phone" dir="ltr">📞 01147201996</div></div>';
   }
 
 
@@ -4268,7 +4196,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
                 (inCartQty > 0 ? '<span style="position:absolute;top:7px;left:7px;padding:2px 8px;border-radius:999px;background:#059669;color:#fff;font-size:11px;font-weight:900;box-shadow:0 2px 6px rgba(5,150,105,.35)">×'+inCartQty+'</span>' : '') +
                 '<div style="font-weight:900;font-size:13px;line-height:1.35;padding-left:'+(inCartQty>0?'34px':'0')+';display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">'+esc(p.name)+'</div>' +
                 '<div class="row" style="align-items:center;padding-top:4px;border-top:1px dashed var(--brd)">' +
-                  '<strong style="color:#0284c7;font-size:13.5px;font-weight:900">'+fmt(Number(p.price||0))+' <span style="font-size:10.5px">'+esc(cur)+'</span></strong>' +
+                  '<strong style="color:#0284c7;font-size:13.5px;font-weight:900">'+num(Number(p.price||0))+' <span style="font-size:10.5px">'+esc(cur)+'</span></strong>' +
                   '<span style="font-size:10.5px;font-weight:800;padding:2px 7px;border-radius:8px;background:'+(stk<=0?'rgba(225,29,72,.12)':'rgba(5,150,105,.12)')+';color:'+(stk<=0?'#e11d48':'#059669')+'">'+stk+'</span>' +
                 '</div>' +
               '</button>';
@@ -4279,7 +4207,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           ? '<div style="position:fixed;bottom:calc(62px + env(safe-area-inset-bottom,0px));left:10px;right:10px;z-index:45;background:linear-gradient(135deg,#0f172a,#1e293b);color:#fff;border:1px solid rgba(255,255,255,.15);border-radius:18px;padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 10px 28px rgba(0,0,0,.35)">' +
               '<div style="min-width:0">' +
                 '<div style="font-size:11px;color:#94a3b8;font-weight:800">🛒 السلة ('+cartCount+' قطعة)</div>' +
-                '<div style="font-size:16px;font-weight:900;color:#34d399">'+fmt(grandTotal)+' '+esc(cur)+'</div>' +
+                '<div style="font-size:16px;font-weight:900;color:#34d399">'+num(grandTotal)+' '+esc(cur)+'</div>' +
               '</div>' +
               '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0">' +
                 '<button type="button" onclick="_mavro.posClearCart()" style="padding:9px 10px;border-radius:12px;background:rgba(244,63,94,.2);border:1px solid rgba(244,63,94,.4);color:#fda4af;font-weight:900;font-size:12px;cursor:pointer" title="تفريغ السلة">🗑️</button>' +
@@ -4756,13 +4684,11 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           var isSal = lg.category === "رواتب";
           return '<div class="subcard row" style="margin:0"><div><strong style="font-size:12px">'+(isSal?'✅':'💵')+' '+esc(lg.title)+'</strong><div class="muted" style="margin-top:2px">🕒 '+dt(lg.createdAt)+'</div></div><strong style="color:'+(isSal?'var(--accent)':'var(--red)')+';white-space:nowrap">'+num(lg.amount)+' ج.م</strong></div>';
         }).join("") + '</div></div></div>';
-    } else if (state.deviceLimitModal) {
-      modalHtml = renderDeviceLimitModal();
     } else if (state.logoutConfirmModal) {
       modalHtml = '<div class="modal-bg" onclick="if(event.target===this)_mavro.cancelLogout()"><div class="modal" style="max-width:340px;text-align:center;border:2px solid rgba(225,29,72,.45);padding:24px 20px">' +
         '<div style="width:58px;height:58px;border-radius:18px;background:rgba(225,29,72,.16);color:#fb7185;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:28px">🚪</div>' +
         '<div style="font-size:17px;font-weight:900;margin-bottom:6px">هل أنت متأكد من تسجيل الخروج؟</div>' +
-        '<div class="muted" style="font-size:12.5px;line-height:1.6;margin-bottom:18px">سيتم تسجيل خروجك وفصل هذا الهاتف من المتجر لإتاحة ربط جهاز آخر</div>' +
+        '<div class="muted" style="font-size:12.5px;line-height:1.6;margin-bottom:18px">سيتم تسجيل خروجك والعودة لشاشة تسجيل الدخول</div>' +
         '<div class="row" style="gap:8px">' +
           '<button class="btn btn-rose" style="flex:1;margin:0" onclick="_mavro.confirmLogout()">تأكيد الخروج</button>' +
           '<button class="btn" style="flex:1;margin:0;background:#334155;color:#fff" onclick="_mavro.cancelLogout()">إلغاء</button>' +
@@ -5252,7 +5178,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             return '<div class="row" style="padding:8px 0;border-bottom:1px solid var(--brd);gap:8px">' +
               '<div style="flex:1;min-width:0">' +
                 '<div style="font-weight:900;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(c.name)+'</div>' +
-                '<div class="muted" style="font-size:11px">'+fmt(c.price)+' × '+c.qty+' = <strong style="color:#059669">'+fmt(c.price*c.qty)+' '+esc(cur)+'</strong></div>' +
+                '<div class="muted" style="font-size:11px">'+num(c.price)+' × '+c.qty+' = <strong style="color:#059669">'+num(c.price*c.qty)+' '+esc(cur)+'</strong></div>' +
               '</div>' +
               '<div class="row" style="gap:5px;flex-shrink:0">' +
                 '<button type="button" class="btn-sm" style="background:var(--sub);color:var(--txt);border:1px solid var(--brd);padding:5px 9px;font-weight:900" onclick="_mavro.posChangeQty(\''+esc(c.productId)+'\',-1)">−</button>' +
@@ -5281,8 +5207,8 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '<div><div class="muted" style="font-size:11px;font-weight:800;margin-bottom:3px">المدفوع (اختياري)</div><input id="mPosPaidInp" type="number" min="0" step="any" class="inp" style="margin:0;padding:9px" placeholder="'+grandTotal+'" value="'+esc(state.posPaid)+'" oninput="_mavro.posSetPaid(this.value)"/></div>' +
         '</div>' +
         '<div style="margin-top:10px;padding:11px 13px;border-radius:13px;background:rgba(5,150,105,.12);border:1.5px solid rgba(5,150,105,.35);display:flex;align-items:center;justify-content:space-between">' +
-          '<div><div style="font-size:11.5px;font-weight:800;color:#059669">الإجمالي النهائي</div>'+(changeVal>0?'<div style="font-size:11.5px;font-weight:900;color:#d97706">الباقي للعميل: '+fmt(changeVal)+' '+esc(cur)+'</div>':'')+'</div>' +
-          '<div style="font-size:19px;font-weight:900;color:#059669">'+fmt(grandTotal)+' '+esc(cur)+'</div>' +
+          '<div><div style="font-size:11.5px;font-weight:800;color:#059669">الإجمالي النهائي</div>'+(changeVal>0?'<div style="font-size:11.5px;font-weight:900;color:#d97706">الباقي للعميل: '+num(changeVal)+' '+esc(cur)+'</div>':'')+'</div>' +
+          '<div style="font-size:19px;font-weight:900;color:#059669">'+num(grandTotal)+' '+esc(cur)+'</div>' +
         '</div>' +
         '<button type="button" '+(state.posBusy?'disabled ':'')+'onclick="_mavro.posCheckout()" style="margin-top:11px;width:100%;padding:13px;border-radius:14px;background:linear-gradient(135deg,#059669,#0d9488);border:none;color:#fff;font-weight:900;font-size:14.5px;cursor:pointer;box-shadow:0 5px 16px rgba(5,150,105,.35)">'+(state.posBusy?'⏳ جاري إصدار الفاتورة...':'✅ تأكيد وإصدار الفاتورة')+'</button>' +
       '</div></div>';
@@ -5294,10 +5220,10 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         '<div class="row" style="margin-bottom:10px"><strong>✅ تم إصدار الفاتورة '+esc(inv.invoiceNumber||"")+'</strong><button type="button" class="btn-sm btn-rose" onclick="_mavro.posCloseReceipt()">✕</button></div>' +
         '<div style="max-height:36vh;overflow-y:auto;border-top:1px solid var(--brd);border-bottom:1px solid var(--brd);padding:8px 0;margin-bottom:10px">' +
           its.map(function(it){
-            return '<div class="row" style="padding:4px 0;font-size:12.5px"><span>'+esc(it.name||'صنف')+' × '+it.qty+'</span><strong>'+fmt(Number(it.price||0)*Number(it.qty||0))+' '+esc(cur)+'</strong></div>';
+            return '<div class="row" style="padding:4px 0;font-size:12.5px"><span>'+esc(it.name||'صنف')+' × '+it.qty+'</span><strong>'+num(Number(it.price||0)*Number(it.qty||0))+' '+esc(cur)+'</strong></div>';
           }).join('') +
         '</div>' +
-        '<div class="row" style="font-size:16px;font-weight:900;color:#059669;margin-bottom:12px"><span>الإجمالي</span><span>'+fmt(Number(inv.total||0))+' '+esc(cur)+'</span></div>' +
+        '<div class="row" style="font-size:16px;font-weight:900;color:#059669;margin-bottom:12px"><span>الإجمالي</span><span>'+num(Number(inv.total||0))+' '+esc(cur)+'</span></div>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
           '<button type="button" class="btn-sm btn-blue" style="padding:10px;font-weight:900" onclick="_mavro.posPrintOnStore()">🖨️ طباعة في المحل</button>' +
           '<button type="button" class="btn-sm" style="padding:10px;font-weight:900;background:#16a34a;color:#fff" onclick="_mavro.posShareWhatsapp()">📲 مشاركة واتساب</button>' +
@@ -5336,6 +5262,9 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     if (now - lastBackHandledAt < 180) return;
     lastBackHandledAt = now;
     if (state.scanning) { stopCamera(); render(); return; }
+    if (state.barcodeScanTarget) { _mavro.stopBarcodeScan(); return; }
+    if (state.posReceipt) { state.posReceipt = null; render(); return; }
+    if (state.posCheckoutModal) { state.posCheckoutModal = false; render(); return; }
     if (state.delPartialReturnModal) { state.delPartialReturnModal = null; render(); return; }
     if (state.partialReturnModal) { state.partialReturnModal = null; render(); return; }
     if (state.logoutConfirmModal) { state.logoutConfirmModal = false; render(); return; }
