@@ -380,7 +380,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.201";
+const MAVRO_APP_VERSION = "48.8.202";
   // Device pairToken, ownerSession, and tlsPin are NEVER stored in plaintext localStorage!
   var _mavroWebCryptoKey = null;
   function _openVaultIdb(){
@@ -4356,7 +4356,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               '</div>' +
               '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:7px">' +
                 '<span class="badge '+(isRet?'b-rose':'b-green')+'" style="font-size:11px;padding:2px 8px;white-space:nowrap">'+stTxt+'</span>' +
-                (inv._pendingSync?'<span class="badge b-amber" style="font-size:11px;padding:2px 8px;white-space:nowrap">⏳ بانتظار المزامنة</span>':'') +
+                (inv._pendingSync?'<span class="badge b-amber" onclick="event.stopPropagation();_mavro.flushQueue()" style="font-size:11px;padding:2px 8px;white-space:nowrap;cursor:pointer">⏳ بانتظار المزامنة</span>':'') +
                 '<span class="badge b-blue" style="font-size:11px;padding:2px 8px;white-space:nowrap">👤 '+esc(cleanUser(inv.cashierName,'المسؤول'))+'</span>' +
               '</div>' +
               '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:8px;padding-top:7px;border-top:1px dashed var(--brd)">' +
@@ -4568,7 +4568,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0">' +
                 '<strong style="font-size:13.5px;white-space:nowrap">🧾 '+esc(inv.invoiceNumber)+'</strong>' +
                 '<span class="badge '+(isRet?'b-rose':'b-green')+'" style="font-size:11px;padding:2px 8px;white-space:nowrap">'+(isRet?'مرتجع':'مكتملة')+'</span>' +
-                (inv._pendingSync?'<span class="badge b-amber" style="font-size:11px;padding:2px 8px;white-space:nowrap">⏳ بانتظار المزامنة</span>':'') +
+                (inv._pendingSync?'<span class="badge b-amber" onclick="event.stopPropagation();_mavro.flushQueue()" style="font-size:11px;padding:2px 8px;white-space:nowrap;cursor:pointer">⏳ بانتظار المزامنة</span>':'') +
               '</div>' +
               '<div style="font-size:14.5px;font-weight:900;color:'+(isRet?'var(--red)':'var(--accent)')+';white-space:nowrap">'+num(inv.total)+' ج.م</div>' +
             '</div>' +
@@ -5395,7 +5395,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       (state.apkUpdate ? '<div style="margin:10px 12px 0;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,#059669,#0d9488);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 4px 12px rgba(5,150,105,.25)"><div style="font-size:12px;font-weight:900;line-height:1.4">🚀 يتوفر تحديث فوري لتطبيق ماڤرو (v'+esc(state.apkUpdate.version)+')</div><div style="display:flex;align-items:center;gap:6px;flex-shrink:0"><button type="button" onclick="_mavro.applyOtaUpdate()" style="padding:7px 12px;border-radius:10px;background:#fff;border:none;color:#065f46;font-weight:900;font-size:12.5px;cursor:pointer;white-space:nowrap">'+(state.apkUpdate.applying ? '⏳ جاري التحديث...' : '⚡ تحديث الآن')+'</button><button type="button" onclick="_mavro.dismissApkUpdate()" style="padding:5px 8px;border-radius:9px;background:rgba(255,255,255,.2);border:none;color:#fff;font-weight:900;cursor:pointer">✕</button></div></div>' : '') +
       (state.liveAlert ? '<div class="card" style="background:linear-gradient(135deg,#be123c,#e11d48);color:#fff;border:none;margin:10px 12px 0;padding:12px 14px"><div class="row" style="gap:8px;align-items:flex-start"><div style="min-width:0;flex:1"><div style="font-weight:900;font-size:13.5px;line-height:1.45">🔔 تنبيه رقابة فوري: '+esc(state.liveAlert.action)+'</div><div style="font-size:12.5px;margin-top:5px;opacity:.95">👤 تم بواسطة: <strong>'+esc(state.liveAlert.user)+'</strong> • 🕒 '+esc(state.liveAlert.time)+'</div></div><button type="button" class="btn-sm" style="background:rgba(255,255,255,.2);color:#fff;flex-shrink:0" onclick="_mavro.dismissAlert()">✕</button></div><div class="row" style="margin-top:9px;gap:6px"><button type="button" onclick="_mavro.openLiveAlertDetail()" style="flex:1;padding:8px 10px;border-radius:11px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.38);color:#fff;font-weight:900;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">📋 التفاصيل الكاملة</button>' + (/نواقص/.test(String(state.liveAlert.action||"")) ? '<button type="button" onclick="_mavro.dismissAlert();_mavro.setInvView(\'low\')" style="flex:1;padding:8px 10px;border-radius:11px;background:#fff;border:none;color:#be123c;font-weight:900;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">📦 فتح النواقص</button>' : '') + '</div></div>' : '') +
 
-      '<div class="wrap">' + failedBannerHtml + (getOfflineQueue().length > 0 ? '<div onclick="_mavro.flushQueue()" style="cursor:pointer;background:rgba(217,119,6,.14);border:1.5px solid #d97706;color:#b45309;border-radius:12px;padding:7px 12px;margin-bottom:10px;display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:900"><span>⏳ بانتظار المزامنة ('+getOfflineQueue().length+')</span><span style="font-size:12px;opacity:.85">🔄</span></div>' : '') +'' + bodyHtml + '</div>' +
+      '<div class="wrap">' + failedBannerHtml + bodyHtml + '</div>' +
       '<div class="nav">' +
         '<button class="'+(state.tab==="home"?"active":"")+'" onclick="_mavro.setTab(\'home\')"><span class="ic">📊</span>الرئيسية</button>' +
         '<button class="'+(state.tab==="pos"?"active":"")+'" onclick="_mavro.setTab(\'pos\')"><span class="ic">🛒</span>الكاشير</button>' +
