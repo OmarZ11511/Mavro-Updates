@@ -79,7 +79,7 @@
 <style>
   :root{--bg:#16181D;--card:#1F2229;--sub:#252932;--txt:#ECEEF2;--mut:#A0A7B4;--brd:#2F3542;--inp:#282C35;--accent:#5B9BD5;--cyan:#5B9BD5;--red:#fb7185}
   body.light{--bg:#eef2f7;--card:#ffffff;--sub:#f8fafc;--txt:#0f172a;--mut:#475569;--brd:#cbd5e1;--inp:#ffffff;--accent:#1d4ed8;--cyan:#0369a1;--red:#dc2626}
-  *{box-sizing:border-box;font-family:"Cairo","Tajawal","Noto Sans Arabic","Segoe UI","Roboto",system-ui,-apple-system,sans-serif}
+  *{box-sizing:border-box;font-family:"Cairo","Tajawal","Noto Sans Arabic","Segoe UI","Roboto",system-ui,-apple-system,sans-serif;font-synthesis:none;font-variant-numeric:tabular-nums}
   html{margin:0;padding:0;background:#eef2f7;-webkit-text-size-adjust:100%}
   body{margin:0;background:var(--bg);color:var(--txt);min-height:100vh;padding-bottom:84px;overflow-y:auto;-webkit-overflow-scrolling:touch;-webkit-tap-highlight-color:transparent;-webkit-font-smoothing:antialiased;text-rendering:optimizeLegibility}
   .center-screen{position:fixed;inset:0;width:100%;height:100dvh;overflow:hidden;overscroll-behavior:none;z-index:50;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 18px max(16px,env(safe-area-inset-bottom));background:radial-gradient(circle at top,#252932 0%,#16181D 62%,#121418 100%)}
@@ -91,7 +91,7 @@
   .sub{font-size:13.5px;color:#A0A7B4;font-weight:800;margin-top:6px;line-height:1.5}
   .phone{display:inline-flex;align-items:center;justify-content:center;gap:6px;font-size:12.5px;font-weight:800;color:#fde68a;background:rgba(245,158,11,.12);border:1px solid rgba(251,191,36,.32);padding:5px 14px;border-radius:999px;margin-top:10px;letter-spacing:.2px}
   .dev-sign{margin-top:14px;padding:10px 14px;border-radius:16px;background:linear-gradient(135deg,rgba(245,158,11,.11),rgba(16,185,129,.08));border:1px solid rgba(251,191,36,.36);box-shadow:inset 0 1px 0 rgba(255,255,255,.06);text-align:center}
-  .dev-sign-lbl{font-size:11px;font-weight:700;color:#A0A7B4;line-height:1.4}
+  .dev-sign-lbl{font-size:12px;font-weight:700;color:#A0A7B4;line-height:1.4}
   .dev-sign-name{font-size:14.5px;font-weight:900;color:#fde68a;margin-top:2px;letter-spacing:.2px}
   .dev-sign-phone{display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-top:4px;padding:3px 12px;border-radius:999px;background:rgba(16,185,129,.14);border:1px solid rgba(52,211,153,.35);color:#6ee7b7;font-size:13px;font-weight:900;letter-spacing:.8px;direction:ltr}
   .seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#252932;padding:4px;border-radius:14px;border:1px solid #2F3542;margin:14px 0}
@@ -106,9 +106,9 @@
   .btn-blue{background-color:#2563eb;background-image:linear-gradient(135deg,#2563eb,#1d4ed8);color:#ffffff !important}
   .btn-rose{background-color:#e11d48;background-image:linear-gradient(135deg,#e11d48,#be123c);color:#ffffff !important}
   .btn-amber{background-color:#f59e0b;background-image:linear-gradient(135deg,#f59e0b,#d97706);color:#0f172a}
-  .btn-sm{width:auto;padding:7px 12px;border-radius:10px;font-size:11px;font-weight:800;border:0;cursor:pointer;color:#ffffff}
+  .btn-sm{width:auto;padding:7px 12px;border-radius:10px;font-size:12px;font-weight:800;border:0;cursor:pointer;color:#ffffff}
   .err{background:rgba(244,63,94,.16);border:1px solid rgba(244,63,94,.45);color:#fda4af;font-size:12px;font-weight:800;padding:10px;border-radius:12px;margin-bottom:12px}
-  .offline-bar{background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.45);color:#fbbf24;border-radius:14px;padding:10px 12px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11.5px;font-weight:800}
+  .offline-bar{background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.45);color:#fbbf24;border-radius:14px;padding:10px 12px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:800}
   body.light .center-screen{background:radial-gradient(circle at top,#dbeafe 0%,#eef2f7 65%,#e2e8f0 100%)}
   body.light .auth-card{background:#ffffff;border-color:#cbd5e1;color:#0f172a;box-shadow:0 20px 50px rgba(15,23,42,.12)}
   body.light .auth-card input{background:#f8fafc;border-color:#94a3b8;color:#0f172a}
@@ -128,26 +128,26 @@
   .topbar-r1{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-width:0}
   .topbar-r2{display:grid;grid-template-columns:1fr 1fr;gap:8px;width:100%}
   .topbar-r2 .bell-btn{width:100%;justify-content:center;height:36px}
-  .acc-lbl{display:block;font-size:11.5px;font-weight:800;color:var(--mut);margin-bottom:4px}
+  .acc-lbl{display:block;font-size:12.5px;font-weight:800;color:var(--mut);margin-bottom:4px}
   .wrap{max-width:680px;margin:0 auto;padding:12px}
   .card{background:var(--card);border:1px solid var(--brd);border-radius:18px;padding:14px;margin-bottom:12px}
   .subcard{background:var(--sub);border:1px solid var(--brd);border-radius:14px;padding:11px;margin-bottom:8px}
   .kpi-grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
   .kpi{background:var(--card);border:1px solid var(--brd);border-radius:16px;padding:12px}
-  .kpi .lbl{font-size:11px;color:var(--mut);font-weight:700}
-  .kpi .val{font-size:18px;font-weight:900;margin-top:4px}
+  .kpi .lbl{font-size:12px;color:var(--mut);font-weight:700}
+  .kpi .val{font-size:19px;font-weight:900;margin-top:4px;letter-spacing:.01em}
   .pills{display:flex;flex-wrap:wrap;gap:7px;margin-bottom:12px;overflow-x:visible}
-  .pill{border:1px solid var(--brd);background:var(--card);color:var(--txt);padding:6px 12px;border-radius:99px;font-size:11px;font-weight:800;white-space:nowrap;cursor:pointer}
+  .pill{border:1px solid var(--brd);background:var(--card);color:var(--txt);padding:6px 12px;border-radius:99px;font-size:12px;font-weight:800;white-space:nowrap;cursor:pointer}
   .pill.active{background:#2563eb;color:#ffffff;border-color:#2563eb}
   .row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-  .muted{color:var(--mut);font-size:11px}
-  .badge{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:inline-block;padding:2px 8px;border-radius:8px;font-size:10px;font-weight:800}
+  .muted{color:var(--mut);font-size:12px}
+  .badge{white-space:nowrap;max-width:100%;overflow:hidden;text-overflow:ellipsis;display:inline-block;padding:2px 8px;border-radius:8px;font-size:12px;font-weight:800}
   .b-green{background:rgba(37,99,235,.16);color:#60a5fa} body.light .b-green{background:rgba(37,99,235,.14);color:#1d4ed8}
   .b-rose{background:rgba(244,63,94,.18);color:#fb7185} body.light .b-rose{background:rgba(225,29,72,.12);color:#be123c}
   .b-blue{background:rgba(37,99,235,.16);color:#60a5fa} body.light .b-blue{background:rgba(37,99,235,.14);color:#1d4ed8}
   .b-amber{background:rgba(245,158,11,.18);color:#fbbf24} body.light .b-amber{background:rgba(217,119,6,.14);color:#b45309}
   .nav{position:fixed;bottom:0;left:0;right:0;z-index:40;background:var(--card);border-top:1px solid var(--brd);display:grid;grid-template-columns:repeat(5,1fr);padding:6px 4px 12px}
-  .nav button{background:transparent;border:0;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:10px;font-weight:800;cursor:pointer;padding:4px}
+  .nav button{background:transparent;border:0;color:var(--mut);display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;font-weight:800;cursor:pointer;padding:4px}
   .nav button.active{color:var(--accent)}
   .nav button .ic{font-size:18px}
   .toast{position:fixed;bottom:78px;left:50%;transform:translateX(-50%);z-index:99999;background:#0f172a;color:#ffffff;padding:10px 14px;border-radius:12px;font-weight:800;font-size:12.5px;max-width:92vw;width:max-content;display:none;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 12px 28px rgba(0,0,0,.38);border:1px solid rgba(255,255,255,.15);line-height:1.45;text-align:right}
@@ -168,28 +168,28 @@
 .inv-tile:active{transform:scale(.97)}
 .inv-tile-ic{width:42px;height:42px;border-radius:13px;display:flex;align-items:center;justify-content:center;font-size:21px}
 .inv-tile-t{font-size:14px;font-weight:900;color:var(--txt);line-height:1.35}
-.inv-tile-v{font-size:18px;font-weight:900;line-height:1.2}
-.inv-tile-s{font-size:11px;font-weight:700;color:var(--mut);line-height:1.45}
+.inv-tile-v{font-size:19px;font-weight:900;line-height:1.2;letter-spacing:.01em}
+.inv-tile-s{font-size:12px;font-weight:700;color:var(--mut);line-height:1.45}
 .inv-back{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 
-.btn-detail{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;background:rgba(37,99,235,.16);border:1px solid rgba(59,130,246,.42);color:#60a5fa;font-size:11px;font-weight:800;cursor:pointer;white-space:nowrap;transition:transform .12s ease}
+.btn-detail{display:inline-flex;align-items:center;gap:5px;padding:5px 11px;border-radius:999px;background:rgba(37,99,235,.16);border:1px solid rgba(59,130,246,.42);color:#60a5fa;font-size:12px;font-weight:800;cursor:pointer;white-space:nowrap;transition:transform .12s ease}
 .btn-detail:active{transform:scale(.96)}
 body.light .btn-detail{background:rgba(37,99,235,.10);border-color:rgba(37,99,235,.32);color:#1d4ed8}
 .audit-meta-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:12px}
 .audit-meta-box{background:var(--sub);border:1px solid var(--brd);border-radius:12px;padding:9px 10px}
-.audit-meta-lbl{font-size:10px;font-weight:800;color:var(--mut);margin-bottom:3px}
+.audit-meta-lbl{font-size:12px;font-weight:800;color:var(--mut);margin-bottom:3px}
 .audit-meta-val{font-size:12px;font-weight:900;color:var(--txt);line-height:1.4}
 .audit-kv{background:var(--sub);border:1px solid var(--brd);border-radius:12px;padding:10px 12px;margin-bottom:8px;text-align:right}
-.audit-kv-lbl{font-size:10.5px;font-weight:800;color:var(--accent);margin-bottom:4px;display:flex;align-items:center;gap:5px}
+.audit-kv-lbl{font-size:12px;font-weight:800;color:var(--accent);margin-bottom:4px;display:flex;align-items:center;gap:5px}
 .audit-kv-val{line-height:1.65;word-break:keep-all;overflow-wrap:break-word;font-size:12.5px;font-weight:700;color:var(--txt);line-height:1.65;word-break:break-word}
 .audit-item-li{padding:4px 8px;margin-top:4px;border-radius:8px;background:rgba(148,163,184,.08);border-right:3px solid var(--accent);font-size:12px;font-weight:700}
 .diff-wrap{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-top:4px}
-.diff-old{background:rgba(244,63,94,.14);color:#fb7185;border:1px solid rgba(244,63,94,.3);padding:3px 8px;border-radius:8px;font-size:11.5px;font-weight:800}
+.diff-old{background:rgba(244,63,94,.14);color:#fb7185;border:1px solid rgba(244,63,94,.3);padding:3px 8px;border-radius:8px;font-size:12.5px;font-weight:800}
 body.light .diff-old{background:rgba(225,29,72,.10);color:#be123c}
-.diff-new{background:rgba(16,185,129,.14);color:#34d399;border:1px solid rgba(16,185,129,.32);padding:3px 8px;border-radius:8px;font-size:11.5px;font-weight:800}
+.diff-new{background:rgba(16,185,129,.14);color:#34d399;border:1px solid rgba(16,185,129,.32);padding:3px 8px;border-radius:8px;font-size:12.5px;font-weight:800}
 body.light .diff-new{background:rgba(5,150,105,.10);color:#047857}
 @keyframes mavroBellPulse{0%,100%{transform:scale(1);box-shadow:0 0 0 0 rgba(225,29,72,.55)}50%{transform:scale(1.03);box-shadow:0 0 0 6px rgba(225,29,72,0)}}
-.bell-btn{display:inline-flex;align-items:center;gap:4px;padding:6px 9px;border-radius:10px;font-size:11px;font-weight:900;border:1px solid var(--brd);background:var(--sub);color:var(--txt);cursor:pointer;white-space:nowrap}
+.bell-btn{display:inline-flex;align-items:center;gap:4px;padding:6px 9px;border-radius:10px;font-size:12px;font-weight:900;border:1px solid var(--brd);background:var(--sub);color:var(--txt);cursor:pointer;white-space:nowrap}
 .bell-btn.hot{background:linear-gradient(135deg,#e11d48,#be123c);border-color:rgba(253,164,175,.5);color:#fff;animation:mavroBellPulse 1.6s infinite ease-in-out}
 .bell-btn.warn{background:linear-gradient(135deg,#d97706,#b45309);border-color:rgba(252,211,77,.55);color:#fff;animation:mavroBellPulse 1.8s infinite ease-in-out}
 
@@ -216,7 +216,7 @@ body{font-size:14.5px;font-weight:600;line-height:1.55}
 .btn-detail{font-size:12.5px !important;padding:6px 12px !important}
 input,select{font-size:15px !important}
 .err,.offline-bar,.toast{font-size:13.5px !important}
-.nav button{font-size:11.5px !important}
+.nav button{font-size:12.5px !important}
 .inv-tile-t{font-size:15px !important}
 .inv-tile-s{font-size:13px !important;color:var(--mut) !important}
 .audit-meta-lbl{font-size:12px !important}
@@ -247,10 +247,10 @@ html.modal-open,body.modal-open{overflow:hidden !important;overscroll-behavior:n
   .kpi-grid,.inv-hub{gap:8px}
   .kpi{padding:10px}
   .inv-tile{padding:12px 10px}
-  .pill{font-size:11.5px !important;padding:5px 10px !important}
-  .btn-sm{font-size:11.5px !important;padding:6px 9px !important}
-  .btn-detail{font-size:11px !important;padding:5px 9px !important}
-  .nav button{font-size:10px !important}
+  .pill{font-size:12.5px !important;padding:5px 10px !important}
+  .btn-sm{font-size:12.5px !important;padding:6px 9px !important}
+  .btn-detail{font-size:12px !important;padding:5px 9px !important}
+  .nav button{font-size:12px !important}
   .nav button .ic{font-size:16px}
   .audit-meta-grid{gap:6px}
 }
@@ -364,7 +364,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.183";
+const MAVRO_APP_VERSION = "48.8.184";
   // Device pairToken, ownerSession, and tlsPin are NEVER stored in plaintext localStorage!
   var _mavroWebCryptoKey = null;
   function _openVaultIdb(){
@@ -575,7 +575,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     var bCls = auditBadgeCls(act);
     var amt = extractAuditAmount(a);
     var amtColor = /مرتجع|حذف|إلغاء|مصروف|سلف|خصم/.test(act) ? "var(--red)" : "var(--accent)";
-    var latestTag = isLatest ? '<span style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:8px;background:linear-gradient(135deg,#881337,#9f1239);color:#ffffff;font-size:10px;font-weight:900;margin-right:6px;box-shadow:0 2px 6px rgba(136,19,55,.32);vertical-align:middle">الأحدث</span>' : '';
+    var latestTag = isLatest ? '<span style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:8px;background:linear-gradient(135deg,#881337,#9f1239);color:#ffffff;font-size:12px;font-weight:900;margin-right:6px;box-shadow:0 2px 6px rgba(136,19,55,.32);vertical-align:middle">الأحدث</span>' : '';
     var cardBorder = isLatest ? 'border:1.5px solid rgba(159,18,57,.42);' : '';
     var hasAppr = (/مرتجع جزئي/.test(act) && (!/مدير النظام|admin|مبرمج/i.test(String(a.username||'')) || /موافقة من مدير النظام/.test(String(a.details||''))));
     return '<div class="subcard" style="padding:10px 12px;cursor:pointer;'+cardBorder+'" onclick="_mavro.openAuditDetail(\''+escJs(a.id)+'\')">' +
@@ -584,11 +584,11 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         (amt ? '<div style="font-size:13.5px;font-weight:900;color:'+amtColor+';white-space:nowrap;flex-shrink:0">'+amt+'</div>' : '') +
       '</div>' +
       '<div style="margin-top:6px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">' +
-        '<span class="badge '+bCls+'" style="font-size:10px;padding:2px 8px;white-space:nowrap">👤 '+esc(cleanUser(a.username,'النظام'))+'</span>' +
-        (hasAppr ? '<span class="badge b-green" style="font-size:10px;padding:2px 8px;white-space:nowrap">✅ بموافقة مدير النظام</span>' : '') +
+        '<span class="badge '+bCls+'" style="font-size:12px;padding:2px 8px;white-space:nowrap">👤 '+esc(cleanUser(a.username,'النظام'))+'</span>' +
+        (hasAppr ? '<span class="badge b-green" style="font-size:12px;padding:2px 8px;white-space:nowrap">✅ بموافقة مدير النظام</span>' : '') +
       '</div>' +
       '<div style="margin-top:6px;display:flex;align-items:center;justify-content:space-between;gap:8px">' +
-        '<div class="muted" style="font-size:10.5px;white-space:nowrap">🕒 '+dt(a.createdAt)+'</div>' +
+        '<div class="muted" style="font-size:12px;white-space:nowrap">🕒 '+dt(a.createdAt)+'</div>' +
         '<button type="button" class="btn-detail" style="white-space:nowrap;padding:4px 10px" onclick="event.stopPropagation();_mavro.openAuditDetail(\''+escJs(a.id)+'\')">'+EYE_SVG+'<span>عرض التفاصيل</span></button>' +
       '</div>' +
     '</div>';
@@ -682,7 +682,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         changes.forEach(function(ch, i){
           editHtml += '<div class="audit-kv" style="padding:10px 12px">' +
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:8px">' +
-              '<span style="display:inline-flex;align-items:center;padding:2px 9px;border-radius:8px;background:linear-gradient(135deg,#1d4ed8,#2563eb);color:#fff;font-size:11px;font-weight:900">✏️ تعديل ' + (i + 1) + '</span>' +
+              '<span style="display:inline-flex;align-items:center;padding:2px 9px;border-radius:8px;background:linear-gradient(135deg,#1d4ed8,#2563eb);color:#fff;font-size:12px;font-weight:900">✏️ تعديل ' + (i + 1) + '</span>' +
               '<strong style="font-size:12.5px;color:var(--txt)">' + esc(ch.label) + '</strong>' +
             '</div>' +
             '<div class="diff-wrap">' +
@@ -1170,7 +1170,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       if (getOfflineQueue().length > 0) flushOfflineQueue(false);
     }, 15000);
 
-  // Permanent Stay-Logged-In silent re-auth helper (48.8.183):
+  // Permanent Stay-Logged-In silent re-auth helper (48.8.184):
   // Never kicks the owner to the login screen on token expiry or PC restart — silently refreshes the session!
   var _reauthInFlight = false;
   async function silentAutoReauth() {
@@ -1323,7 +1323,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           render();
           return res;
         }
-        // Permanent Stay-Logged-In (48.8.183): on 401 session expiry, silently refresh token instead of logging out!
+        // Permanent Stay-Logged-In (48.8.184): on 401 session expiry, silently refresh token instead of logging out!
         if (res.status === 401 && path.indexOf("/api/auth") === -1) {
           activeUrl = u;
           silentAutoReauth();
@@ -3702,7 +3702,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var who = cleanUser(r.a.username, "الموظف");
       var fallbackLbl = /جزئي/.test(r.act) ? "مرتجع جزئي للفاتورة" : ((curTot <= 0.01 || /كلي|كامل/.test(r.act)) ? "مرتجع كلي كامل للفاتورة" : (r.act || "مرتجع للفاتورة"));
       return '<div style="margin-bottom:8px">' +
-        '<div class="row" style="font-size:11.5px;padding:0 3px 5px 3px;align-items:center">' +
+        '<div class="row" style="font-size:12.5px;padding:0 3px 5px 3px;align-items:center">' +
           '<span style="color:#334155;font-weight:800">🕒 '+esc(dt(r.a.createdAt))+'</span>' +
           (r.amt > 0 ? '<strong style="color:#be123c;white-space:nowrap;background:#ffe4e6;padding:2px 7px;border-radius:7px">-'+num(r.amt)+' ج.م</strong>' : '') +
         '</div>' +
@@ -3711,17 +3711,17 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             ? '<div style="display:flex;flex-direction:column;gap:4px">' + r.itemsArr.map(function(itStr){
                 var qtyM = itStr.match(/^(.*?)[\s]+([×x]\s*[0-9.]+)\s*$/);
                 if (qtyM) {
-                  return '<div class="row" style="font-size:11.5px;color:#0f172a;gap:6px"><span style="font-weight:700;overflow-wrap:break-word;text-align:right">• <bdi>'+esc(qtyM[1].trim())+'</bdi></span><span style="background:#ffe4e6;color:#be123c;font-weight:900;padding:1px 7px;border-radius:6px;white-space:nowrap;font-size:11px;flex-shrink:0">'+esc(qtyM[2].trim())+'</span></div>';
+                  return '<div class="row" style="font-size:12.5px;color:#0f172a;gap:6px"><span style="font-weight:700;overflow-wrap:break-word;text-align:right">• <bdi>'+esc(qtyM[1].trim())+'</bdi></span><span style="background:#ffe4e6;color:#be123c;font-weight:900;padding:1px 7px;border-radius:6px;white-space:nowrap;font-size:12px;flex-shrink:0">'+esc(qtyM[2].trim())+'</span></div>';
                 }
-                return '<div style="font-size:11.5px;color:#0f172a;font-weight:700;text-align:right">• <bdi>'+esc(itStr)+'</bdi></div>';
+                return '<div style="font-size:12.5px;color:#0f172a;font-weight:700;text-align:right">• <bdi>'+esc(itStr)+'</bdi></div>';
               }).join("") + '</div>'
-            : '<div style="font-size:11.5px;color:#9f1239;font-weight:800">'+esc(fallbackLbl)+'</div>') +
-          (r.reasonStr ? '<div style="font-size:10.5px;color:#64748b;margin-top:4px">السبب: '+esc(r.reasonStr)+'</div>' : '') +
+            : '<div style="font-size:12.5px;color:#9f1239;font-weight:800">'+esc(fallbackLbl)+'</div>') +
+          (r.reasonStr ? '<div style="font-size:12px;color:#64748b;margin-top:4px">السبب: '+esc(r.reasonStr)+'</div>' : '') +
         '</div>' +
       '</div>';
     }).join("");
     var origTot = curTot + totalRefunded;
-    return '<div style="margin-top:9px;background:#fff1f2;border:1.5px solid #fda4af;border-radius:12px;padding:9px 10px;font-size:11.5px">' +
+    return '<div style="margin-top:9px;background:#fff1f2;border:1.5px solid #fda4af;border-radius:12px;padding:9px 10px;font-size:12.5px">' +
       '<div style="font-weight:900;color:#be123c;font-size:12px;margin-bottom:7px">↩️ تفاصيل المرتجعات والخصومات ('+parsed.length+')</div>' +
       rowsHtml +
       (totalRefunded > 0
@@ -3821,11 +3821,11 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var _avgInv = _ic > 0 ? (_ts / _ic).toFixed(0) : "0";
       var _netFinal = _np - _ex;
       bodyHtml += '<div style="margin:0 0 12px;padding:14px;border-radius:18px;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;box-shadow:0 8px 22px rgba(79,70,229,.28)">' +
-        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><span style="font-size:12px;font-weight:900">💎 ملخص الأداء الذكي</span><span style="background:rgba(255,255,255,.2);padding:2px 8px;border-radius:999px;font-size:10px;font-weight:800">v'+MAVRO_APP_VERSION+'</span></div>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><span style="font-size:12px;font-weight:900">💎 ملخص الأداء الذكي</span><span style="background:rgba(255,255,255,.2);padding:2px 8px;border-radius:999px;font-size:12px;font-weight:800">v'+MAVRO_APP_VERSION+'</span></div>' +
         '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center">' +
-          '<div style="background:rgba(255,255,255,.14);border-radius:12px;padding:8px 4px"><div style="font-size:10px;opacity:.9">📊 هامش الربح</div><div style="font-size:13.5px;font-weight:900;margin-top:2px">'+_margin+'%</div></div>' +
-          '<div style="background:rgba(255,255,255,.14);border-radius:12px;padding:8px 4px"><div style="font-size:10px;opacity:.9">🧾 متوسط الفاتورة</div><div style="font-size:13.5px;font-weight:900;margin-top:2px">'+num(_avgInv)+' ج.م</div></div>' +
-          '<div style="background:rgba(255,255,255,.14);border-radius:12px;padding:8px 4px"><div style="font-size:10px;opacity:.9">💵 صافي الخزينة</div><div style="font-size:13.5px;font-weight:900;margin-top:2px">'+num(_netFinal)+' ج.م</div></div>' +
+          '<div style="background:rgba(255,255,255,.14);border-radius:12px;padding:8px 4px"><div style="font-size:12px;opacity:.9">📊 هامش الربح</div><div style="font-size:13.5px;font-weight:900;margin-top:2px">'+_margin+'%</div></div>' +
+          '<div style="background:rgba(255,255,255,.14);border-radius:12px;padding:8px 4px"><div style="font-size:12px;opacity:.9">🧾 متوسط الفاتورة</div><div style="font-size:13.5px;font-weight:900;margin-top:2px">'+num(_avgInv)+' ج.م</div></div>' +
+          '<div style="background:rgba(255,255,255,.14);border-radius:12px;padding:8px 4px"><div style="font-size:12px;opacity:.9">💵 صافي الخزينة</div><div style="font-size:13.5px;font-weight:900;margin-top:2px">'+num(_netFinal)+' ج.م</div></div>' +
         '</div></div>';
       bodyHtml += '<div class="kpi-grid">' +
         '<div class="kpi"><div class="lbl">💰 إجمالي المبيعات</div><div class="val" style="color:var(--accent)">'+num(st.totalSales)+' ج.م</div></div>' +
@@ -3858,7 +3858,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         '<div class="row" style="margin-bottom:8px;gap:6px;flex-wrap:wrap">' +
           '<strong>⚡ أحدث الإجراءات ('+filteredFeed.length+')</strong>' +
           '<div class="pills" style="margin:0;padding:0;gap:4px">' + hfBtns.map(function(b){
-            return '<button type="button" class="pill '+(hf===b[0]?'active':'')+'" style="padding:4px 9px;font-size:10.5px" onclick="_mavro.setHomeFeedFilter(\''+b[0]+'\')">'+b[1]+'</button>';
+            return '<button type="button" class="pill '+(hf===b[0]?'active':'')+'" style="padding:4px 9px;font-size:12px" onclick="_mavro.setHomeFeedFilter(\''+b[0]+'\')">'+b[1]+'</button>';
           }).join("") + '</div>' +
         '</div>' +
         (filteredFeed.length ? filteredFeed.slice(0, 25).map(function(it, idx){
@@ -3867,14 +3867,14 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             var inv = it.inv;
             var isRet = inv.status === "returned" || inv.status === "cancelled";
             var stTxt = inv.status === "cancelled" ? "ملغاة" : (inv.status === "returned" ? "مرتجع" : "مكتملة");
-            var invLatestTag = isLatest ? '<span style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:8px;background:linear-gradient(135deg,#881337,#9f1239);color:#ffffff;font-size:10px;font-weight:900;margin-right:6px;box-shadow:0 2px 6px rgba(136,19,55,.32);vertical-align:middle">الأحدث</span>' : '';
+            var invLatestTag = isLatest ? '<span style="display:inline-flex;align-items:center;padding:2px 8px;border-radius:8px;background:linear-gradient(135deg,#881337,#9f1239);color:#ffffff;font-size:12px;font-weight:900;margin-right:6px;box-shadow:0 2px 6px rgba(136,19,55,.32);vertical-align:middle">الأحدث</span>' : '';
             var invBorder = isLatest ? 'border:1.5px solid rgba(159,18,57,.42);' : '';
             return '<div class="subcard" onclick="_mavro.openReceipt(\''+escJs(inv.id)+'\')" style="padding:11px 12px;cursor:pointer;'+invBorder+'">' +
               '<div style="display:flex;align-items:flex-start;justify-content:space-between;gap:10px">' +
                 '<div style="flex:1;min-width:0">' +
                   '<div style="font-size:13px;font-weight:900;line-height:1.45">🧾 '+esc(inv.invoiceNumber)+' <span class="badge '+(isRet?'b-rose':'b-green')+'" style="margin-right:4px">'+stTxt+'</span>'+invLatestTag+'</div>' +
-                  '<div style="margin-top:6px"><span class="badge b-blue" style="font-size:10.5px;padding:2px 8px">👤 '+esc(cleanUser(inv.cashierName,'المسؤول'))+'</span></div>' +
-                  '<div class="muted" style="margin-top:5px;font-size:10.5px">🕒 '+dt(inv.createdAt)+'</div>' +
+                  '<div style="margin-top:6px"><span class="badge b-blue" style="font-size:12px;padding:2px 8px">👤 '+esc(cleanUser(inv.cashierName,'المسؤول'))+'</span></div>' +
+                  '<div class="muted" style="margin-top:5px;font-size:12px">🕒 '+dt(inv.createdAt)+'</div>' +
                 '</div>' +
                 '<div style="flex-shrink:0;display:flex;flex-direction:column;align-items:flex-end;justify-content:center;gap:6px">' +
                   '<div style="font-size:14px;font-weight:900;color:'+(isRet?'var(--red)':'var(--accent)')+';white-space:nowrap">'+num(inv.total)+' ج.م</div>' +
@@ -3896,7 +3896,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '</div>' +
           '<div style="margin-top:8px;font-size:12.5px;font-weight:800;line-height:1.5">'+pcTag+': <span style="color:var(--accent)">'+esc(pcActive)+'</span></div>' +
           '<div class="row" style="margin-top:8px;align-items:center">' +
-            '<div class="muted" style="font-size:11.5px;white-space:nowrap">🕒 بداية: '+dt(state.openShift.openedAt)+'</div>' +
+            '<div class="muted" style="font-size:12.5px;white-space:nowrap">🕒 بداية: '+dt(state.openShift.openedAt)+'</div>' +
             '<button class="btn-sm btn-rose" onclick="_mavro.openShiftModal(\'close\')">🔒 إغلاق الوردية</button>' +
           '</div>' +
         '</div>';
@@ -4030,7 +4030,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '<button type="button" class="inv-tile" onclick="_mavro.setInvView(\'stocktake\')">' +
             '<div class="inv-tile-ic" style="background:rgba(16,185,129,.14);color:#059669">📋</div>' +
             '<div class="inv-tile-t">الجرد وتقييم المخزون</div>' +
-            '<div class="inv-tile-v" style="color:#059669">'+num(sum.totalRetailValue)+' <span style="font-size:11px">ج.م</span></div>' +
+            '<div class="inv-tile-v" style="color:#059669">'+num(sum.totalRetailValue)+' <span style="font-size:12px">ج.م</span></div>' +
             '<div class="inv-tile-s">تكلفة البضاعة: '+num(sum.totalCostValue)+' ج.م</div>' +
           '</button>' +
           '<button type="button" class="inv-tile" onclick="_mavro.setInvView(\'warehouses\')">' +
@@ -4086,10 +4086,10 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         var expectedProfit = Math.max(0, Number(sum.totalRetailValue||0) - Number(sum.totalCostValue||0));
         bodyHtml += '<div class="inv-back"><button type="button" class="btn-sm btn-blue" onclick="_mavro.setInvView(\'hub\')">→ رجوع للمخازن والجرد</button><strong style="font-size:14px">📋 الجرد وتقييم المخزون</strong></div>';
         bodyHtml += '<div class="grid2">' +
-          '<div class="kpi"><div class="kpi-l">إجمالي قيمة البيع</div><div class="kpi-v" style="color:var(--accent)">'+num(sum.totalRetailValue)+' <span style="font-size:11px">ج.م</span></div></div>' +
-          '<div class="kpi"><div class="kpi-l">إجمالي تكلفة المخزون</div><div class="kpi-v" style="color:var(--cyan)">'+num(sum.totalCostValue)+' <span style="font-size:11px">ج.م</span></div></div>' +
-          '<div class="kpi"><div class="kpi-l">الربح المتوقع من الجرد</div><div class="kpi-v" style="color:#059669">'+num(expectedProfit)+' <span style="font-size:11px">ج.م</span></div></div>' +
-          '<div class="kpi"><div class="kpi-l">إجمالي القطع بالمخزن</div><div class="kpi-v">'+sum.totalUnits+' <span style="font-size:11px">قطعة</span></div></div>' +
+          '<div class="kpi"><div class="kpi-l">إجمالي قيمة البيع</div><div class="kpi-v" style="color:var(--accent)">'+num(sum.totalRetailValue)+' <span style="font-size:12px">ج.م</span></div></div>' +
+          '<div class="kpi"><div class="kpi-l">إجمالي تكلفة المخزون</div><div class="kpi-v" style="color:var(--cyan)">'+num(sum.totalCostValue)+' <span style="font-size:12px">ج.م</span></div></div>' +
+          '<div class="kpi"><div class="kpi-l">الربح المتوقع من الجرد</div><div class="kpi-v" style="color:#059669">'+num(expectedProfit)+' <span style="font-size:12px">ج.م</span></div></div>' +
+          '<div class="kpi"><div class="kpi-l">إجمالي القطع بالمخزن</div><div class="kpi-v">'+sum.totalUnits+' <span style="font-size:12px">قطعة</span></div></div>' +
         '</div>';
         bodyHtml += '<div class="row" style="margin:8px 0"><input style="margin:0;flex:1" value="'+esc(state.prodSearch)+'" oninput="_mavro.setProdSearch(this.value)" placeholder="🔍 جرد سريع — ابحث باسم الصنف أو الباركود..."/></div>';
         bodyHtml += (state.products.length ? state.products.map(function(p){
@@ -4097,7 +4097,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           var valSell = st * Number(p.price||0);
           var valCost = st * Number(p.cost||0);
           return '<div class="card"><div class="row"><strong style="flex:1;min-width:0">'+esc(p.name)+'</strong><span class="badge '+(st<=Number(p.minStock||5)?'b-rose':'b-green')+'">الرصيد: '+p.stock+'</span></div>' +
-            '<div class="row muted" style="margin-top:6px;font-size:11.5px"><span>تكلفة: '+num(valCost)+' ج.م • بيع: <strong style="color:var(--accent)">'+num(valSell)+' ج.م</strong></span><button type="button" class="btn-sm btn-blue" onclick="_mavro.openEditModal(\'stocktake\',\''+escJs(p.id)+'\')">📋 جرد</button></div></div>';
+            '<div class="row muted" style="margin-top:6px;font-size:12.5px"><span>تكلفة: '+num(valCost)+' ج.م • بيع: <strong style="color:var(--accent)">'+num(valSell)+' ج.م</strong></span><button type="button" class="btn-sm btn-blue" onclick="_mavro.openEditModal(\'stocktake\',\''+escJs(p.id)+'\')">📋 جرد</button></div></div>';
         }).join("") : '<div class="card muted" style="text-align:center;padding:24px">لا توجد أصناف للجرد</div>');
       } else if (view === "expiry") {
         bodyHtml += '<div class="inv-back"><button type="button" class="btn-sm btn-blue" onclick="_mavro.setInvView(\'hub\')">→ رجوع للمخازن والجرد</button><strong style="font-size:14px">⏰ تنبيهات الصلاحية ('+state.expiringProducts.length+')</strong></div>';
@@ -4113,7 +4113,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           var badgeTxt = isExp ? ('منتهي منذ ' + Math.abs(dl) + ' يوم') : (dl <= 14 ? ('⚠️ حرج • باقي ' + dl + ' يوم') : ('باقي ' + dl + ' يوم'));
           return '<div class="card">' +
             '<div class="row" style="align-items:flex-start;margin-bottom:6px"><strong style="font-size:14px;flex:1;min-width:0">'+esc(p.name)+'</strong><span class="badge '+(isExp?'b-rose':'b-amber')+'" style="flex-shrink:0">'+badgeTxt+'</span></div>' +
-            '<div class="muted" style="font-size:11.5px;line-height:1.65">' +
+            '<div class="muted" style="font-size:12.5px;line-height:1.65">' +
               'القسم: <strong>'+esc(p.category || "عام")+'</strong>' +
               (p.barcode ? (' • باركود: <strong dir="ltr">'+esc(p.barcode)+'</strong>') : '') +
               (p.batchCode ? (' • تشغيلة: <strong dir="ltr">'+esc(p.batchCode)+'</strong>') : '') +
@@ -4138,7 +4138,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         '</div>';
         bodyHtml += (tList.length ? tList.map(function(it){
           return '<div class="card">' +
-            '<div class="row" style="margin-bottom:4px"><span class="badge b-rose">'+esc(it.typeLabel||"محذوف")+'</span><span class="muted" style="font-size:11px">'+esc(it.deletedBy||"")+'</span></div>' +
+            '<div class="row" style="margin-bottom:4px"><span class="badge b-rose">'+esc(it.typeLabel||"محذوف")+'</span><span class="muted" style="font-size:12px">'+esc(it.deletedBy||"")+'</span></div>' +
             '<div style="font-weight:900;font-size:14px;margin-bottom:4px">'+esc(it.title||"")+'</div>' +
             '<div class="muted" style="font-size:12px;margin-bottom:8px">'+esc(it.details||"")+'</div>' +
             '<div class="row" style="justify-content:flex-start;gap:8px">' +
@@ -4162,11 +4162,11 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         '</div>';
       }
     } else if (state.tab === "manage"){
-      bodyHtml += '<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px"><div><div style="font-weight:900;font-size:13px">🚀 تحديثات تطبيق المدير</div><div class="muted" style="font-size:11px">الإصدار الحالي: v'+MAVRO_APP_VERSION+'</div></div><button type="button" class="btn-sm btn-blue" style="padding:8px 13px;font-weight:900" onclick="_mavro.checkApkUpdate()">⚡ فحص التحديث</button></div>';
+      bodyHtml += '<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px"><div><div style="font-weight:900;font-size:13px">🚀 تحديثات تطبيق المدير</div><div class="muted" style="font-size:12px">الإصدار الحالي: v'+MAVRO_APP_VERSION+'</div></div><button type="button" class="btn-sm btn-blue" style="padding:8px 13px;font-weight:900" onclick="_mavro.checkApkUpdate()">⚡ فحص التحديث</button></div>';
       bodyHtml +=
         '<div class="card" style="border-color:rgba(217,119,6,.45);background:rgba(217,119,6,.10);margin-bottom:12px">' +
           '<div class="row" style="gap:8px;align-items:center">' +
-            '<div style="min-width:0"><strong style="font-size:13.5px;color:var(--amber)">🔑 استخراج كود تصريح مؤقت (OTP)</strong><div class="muted" style="font-size:11px;margin-top:2px">لأي إجراء حساس للمسؤول • استخدام واحد فقط • 15 دقيقة</div></div>' +
+            '<div style="min-width:0"><strong style="font-size:13.5px;color:var(--amber)">🔑 استخراج كود تصريح مؤقت (OTP)</strong><div class="muted" style="font-size:12px;margin-top:2px">لأي إجراء حساس للمسؤول • استخدام واحد فقط • 15 دقيقة</div></div>' +
             '<button type="button" class="btn-sm" style="background:linear-gradient(135deg,#d97706,#b45309);color:#fff;white-space:nowrap;padding:9px 12px;font-size:12px" onclick="_mavro.openReturnOtp(false)">🔑 استخراج OTP</button>' +
           '</div>' +
         '</div>';
@@ -4200,15 +4200,15 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
                 if (!allLogs.length) return '';
                 var logs = allLogs.slice(0, 3);
                 return '<div style="margin-top:8px;padding-top:8px;border-top:1px dashed var(--brd);display:flex;flex-direction:column;gap:4px">' +
-                  '<div class="muted" style="font-weight:800;font-size:10.5px">📅 آخر المعاملات الموثّقة ('+allLogs.length+'):</div>' +
+                  '<div class="muted" style="font-weight:800;font-size:12px">📅 آخر المعاملات الموثّقة ('+allLogs.length+'):</div>' +
                   logs.map(function(lg){
                     var isSal = lg.category === "رواتب";
-                    return '<div class="row" style="font-size:11px;padding:4px 6px;border-radius:8px;background:rgba(148,163,184,.08)">' +
+                    return '<div class="row" style="font-size:12px;padding:4px 6px;border-radius:8px;background:rgba(148,163,184,.08)">' +
                       '<span>'+(isSal?'✅':'💵')+' '+esc(lg.title)+' <strong style="color:'+(isSal?'var(--accent)':'var(--red)')+'">('+num(lg.amount)+' ج.م)</strong></span>' +
-                      '<span class="muted" style="font-size:10px;white-space:nowrap">🕒 '+dt(lg.createdAt)+'</span>' +
+                      '<span class="muted" style="font-size:12px;white-space:nowrap">🕒 '+dt(lg.createdAt)+'</span>' +
                     '</div>';
                   }).join("") +
-                  (allLogs.length > 3 ? '<button type="button" onclick="_mavro.openEmpHistory(\''+escJs(emp.name)+'\')" style="margin-top:4px;width:100%;padding:6px;border-radius:9px;border:1px solid var(--brd);background:transparent;color:var(--accent);font-weight:800;font-size:11px;cursor:pointer">📋 رؤية السجل بالكامل ('+allLogs.length+' معاملة)</button>' : '') +
+                  (allLogs.length > 3 ? '<button type="button" onclick="_mavro.openEmpHistory(\''+escJs(emp.name)+'\')" style="margin-top:4px;width:100%;padding:6px;border-radius:9px;border:1px solid var(--brd);background:transparent;color:var(--accent);font-weight:800;font-size:12px;cursor:pointer">📋 رؤية السجل بالكامل ('+allLogs.length+' معاملة)</button>' : '') +
                   '</div>';
               })() + '</div>';
           }).join("") : '<div class="muted" style="text-align:center;padding:12px">لا يوجد موظفون مسجلون بعد</div>') + '</div></div>';
@@ -4259,7 +4259,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         bodyHtml +=
           '<div class="card">' +
             '<strong style="display:block;margin-bottom:6px;font-size:13.5px">🏍️ إدارة مناديب التوصيل (متزامنة مع شاشة الكاشير)</strong>' +
-            '<div class="muted" style="font-size:11.5px;margin-bottom:10px">الأسماء المسجلة هنا تظهر فوراً في قائمة اختيار المندوب بشاشة الدليفري على الكمبيوتر</div>' +
+            '<div class="muted" style="font-size:12.5px;margin-bottom:10px">الأسماء المسجلة هنا تظهر فوراً في قائمة اختيار المندوب بشاشة الدليفري على الكمبيوتر</div>' +
             '<div class="row" style="gap:8px">' +
               '<input id="newDrvMobInp" placeholder="اكتب اسم المندوب الجديد..." style="margin:0;flex:1"/>' +
               '<button type="button" class="btn-sm btn-blue" style="white-space:nowrap;padding:10px 14px" onclick="_mavro.addDeliveryDriver()">+ إضافة</button>' +
@@ -4332,7 +4332,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     var failedBannerHtml = failedQ.length ? ('<div class="card" style="border:2px solid #e11d48;background:rgba(225,29,72,.13);margin-bottom:10px">' +
       '<div class="row" style="margin-bottom:8px;gap:6px"><strong style="color:var(--red);font-size:13px">⛔ إجراءات مرفوضة من الخادم ('+failedQ.length+')</strong><button type="button" class="btn-sm" style="background:#334155;color:#fff" onclick="_mavro.dismissFailedSync()">تجاهل الكل</button></div>' +
       failedQ.slice(0, 8).map(function(fi){
-        return '<div class="subcard" style="margin-bottom:6px;border-color:rgba(225,29,72,.45)"><div style="font-size:12px;font-weight:900;color:var(--red);margin-bottom:4px">'+esc(fi.reason)+'</div><div class="row" style="gap:6px"><span class="muted" style="font-size:11px">'+friendlySyncLabel(fi.path)+' • '+dt(fi.at)+'</span><div style="display:flex;gap:5px;flex-shrink:0"><button type="button" class="btn-sm btn-blue" onclick="_mavro.retryFailedSync(\''+escJs(fi.id)+'\')">🔄 إعادة</button><button type="button" class="btn-sm btn-rose" onclick="_mavro.dismissFailedSync(\''+escJs(fi.id)+'\')">✕</button></div></div></div>';
+        return '<div class="subcard" style="margin-bottom:6px;border-color:rgba(225,29,72,.45)"><div style="font-size:12px;font-weight:900;color:var(--red);margin-bottom:4px">'+esc(fi.reason)+'</div><div class="row" style="gap:6px"><span class="muted" style="font-size:12px">'+friendlySyncLabel(fi.path)+' • '+dt(fi.at)+'</span><div style="display:flex;gap:5px;flex-shrink:0"><button type="button" class="btn-sm btn-blue" onclick="_mavro.retryFailedSync(\''+escJs(fi.id)+'\')">🔄 إعادة</button><button type="button" class="btn-sm btn-rose" onclick="_mavro.dismissFailedSync(\''+escJs(fi.id)+'\')">✕</button></div></div></div>';
       }).join("") +
     '</div>') : '';
 
@@ -4431,7 +4431,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             '<option value="__NEW__">➕ إضافة قسم جديد...</option>' +
           '</select>' +
           '<input id="emPCatNew" style="display:none;margin-bottom:10px" placeholder="اكتب اسم القسم الجديد..."/>' +
-          '<div id="inlineBcBox" style="display:none;margin-bottom:10px;position:relative;border-radius:12px;overflow:hidden;border:2px solid #2563eb;background:#000"><video id="inlineBcVideo" autoplay playsinline muted style="width:100%;height:110px;object-fit:cover;display:block"></video><div style="position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:11px;font-weight:800;color:#fff;text-shadow:0 1px 4px #000">📷 وجّه الكاميرا نحو باركود المنتج للالتقاط التلقائي</div></div>' +
+          '<div id="inlineBcBox" style="display:none;margin-bottom:10px;position:relative;border-radius:12px;overflow:hidden;border:2px solid #2563eb;background:#000"><video id="inlineBcVideo" autoplay playsinline muted style="width:100%;height:110px;object-fit:cover;display:block"></video><div style="position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:12px;font-weight:800;color:#fff;text-shadow:0 1px 4px #000">📷 وجّه الكاميرا نحو باركود المنتج للالتقاط التلقائي</div></div>' +
           '<div class="row" style="gap:6px;margin-bottom:10px">' +
             '<input id="emPBarcode" dir="ltr" style="margin:0;flex:1" value="'+esc(ei.barcode||'')+'" placeholder="الباركود (اكتب يدوياً أو امسح بالكاميرا)"/>' +
             '<button type="button" class="btn-sm btn-blue" style="white-space:nowrap;padding:10px 12px" onclick="_mavro.startInlineBarcodeScan()">📷 مسح</button>' +
@@ -4445,8 +4445,8 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
                 batchesList.map(function(b, bi){
                   return '<div style="display:grid;grid-template-columns:2fr 3fr 2fr auto;gap:5px;align-items:center;margin-bottom:6px">' +
                     '<input id="emBQty_'+bi+'" type="text" inputmode="decimal" oninput="_mavro.onEditBatchQtyInput()" value="'+esc(b.qty!=null?b.qty:0)+'" placeholder="كمية" style="margin:0;min-height:38px;padding:6px 8px;font-size:12px"/>' +
-                    '<input id="emBExp_'+bi+'" type="date" value="'+esc(String(b.expiry||'').slice(0,10))+'" style="margin:0;min-height:38px;padding:6px 6px;font-size:11.5px"/>' +
-                    '<input id="emBCode_'+bi+'" type="text" value="'+esc(b.batchCode||'')+'" placeholder="تشغيلة" style="margin:0;min-height:38px;padding:6px 8px;font-size:11px"/>' +
+                    '<input id="emBExp_'+bi+'" type="date" value="'+esc(String(b.expiry||'').slice(0,10))+'" style="margin:0;min-height:38px;padding:6px 6px;font-size:12.5px"/>' +
+                    '<input id="emBCode_'+bi+'" type="text" value="'+esc(b.batchCode||'')+'" placeholder="تشغيلة" style="margin:0;min-height:38px;padding:6px 8px;font-size:12px"/>' +
                     '<button type="button" class="btn-sm btn-rose" style="padding:8px 9px" onclick="_mavro.removeEditBatch('+bi+')">✕</button>' +
                   '</div>';
                 }).join("")
@@ -4487,7 +4487,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               '<div dir="ltr" style="font-family:Arial;font-size:34px;font-weight:900;letter-spacing:8px;color:var(--accent)">'+esc(om.code)+'</div>' +
             '</div>' +
             '<div id="otpCountdown" style="font-size:12.5px;font-weight:800;color:var(--amber);margin-bottom:8px">⏱️ صالح لمدة 15 دقيقة</div>' +
-            '<div class="subcard" style="font-size:11.5px;line-height:1.6;margin-bottom:12px;text-align:right">🔒 <strong>حماية فورية:</strong> يصلح لغرض واحد ولمرة واحدة فقط ويُلغى فوراً بمجرد إدخاله، ويُسجَّل في الرقابة سبب استخدامه بالتفصيل (أو ينتهي بعد 15 دقيقة).</div>' +
+            '<div class="subcard" style="font-size:12.5px;line-height:1.6;margin-bottom:12px;text-align:right">🔒 <strong>حماية فورية:</strong> يصلح لغرض واحد ولمرة واحدة فقط ويُلغى فوراً بمجرد إدخاله، ويُسجَّل في الرقابة سبب استخدامه بالتفصيل (أو ينتهي بعد 15 دقيقة).</div>' +
             '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
               '<button type="button" class="btn btn-blue" style="padding:11px 8px;font-size:12.5px" onclick="_mavro.copyReturnOtp()">📋 نسخ الكود</button>' +
               '<button type="button" class="btn" style="padding:11px 8px;font-size:12.5px;background:linear-gradient(135deg,#d97706,#b45309)" onclick="_mavro.openReturnOtp(true)">🔄 كود جديد</button>' +
@@ -4506,7 +4506,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       });
       modalHtml = '<div class="modal-bg" onclick="_mavro.closeDelPartialReturn()"><div class="modal" style="border:2px solid rgba(217,119,6,.55);max-height:90vh;display:flex;flex-direction:column;overflow:hidden;padding:14px" onclick="event.stopPropagation()">' +
         '<div class="row" style="margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--brd);flex-shrink:0">' +
-          '<div><strong style="font-size:14px;color:#d97706">📦 مرتجع جزئي — ' + esc(dpOrd.customerName || "أوردر دليفري") + '</strong><div class="muted" style="font-size:10.5px;margin-top:2px">حدد الكمية المطلوب إرجاعها لكل صنف فقط</div></div>' +
+          '<div><strong style="font-size:14px;color:#d97706">📦 مرتجع جزئي — ' + esc(dpOrd.customerName || "أوردر دليفري") + '</strong><div class="muted" style="font-size:12px;margin-top:2px">حدد الكمية المطلوب إرجاعها لكل صنف فقط</div></div>' +
           '<button type="button" class="btn-sm btn-rose" onclick="_mavro.closeDelPartialReturn()">✕ رجوع</button>' +
         '</div>' +
         '<div style="flex:1 1 auto;min-height:0;overflow-y:auto;padding-left:2px;margin-bottom:10px">' +
@@ -4515,7 +4515,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             var maxQ = Number(it.qty || 0);
             return '<div class="subcard row" style="margin-bottom:6px;padding:8px 10px">' +
               '<div style="min-width:0;flex:1"><strong style="font-size:12.5px">' + esc(it.name) + '</strong>' +
-              '<div class="muted" style="font-size:11px;margin-top:2px">الكمية: ' + esc(maxQ) + ' × ' + num(it.price) + ' ج.م</div></div>' +
+              '<div class="muted" style="font-size:12px;margin-top:2px">الكمية: ' + esc(maxQ) + ' × ' + num(it.price) + ' ج.م</div></div>' +
               '<div class="row" style="gap:6px;flex-shrink:0">' +
                 '<button type="button" class="btn-sm btn-rose" style="width:30px;height:30px;padding:0;font-size:15px" onclick="_mavro.adjDelRetQty(' + idx + ',-1)">-</button>' +
                 '<strong style="min-width:24px;text-align:center;font-size:13px">' + q + '</strong>' +
@@ -4551,30 +4551,30 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       modalHtml = '<div class="modal-bg" onclick="_mavro.closeModals()"><div class="modal" style="background:#ffffff;color:#0f172a;border:2px solid #2563eb;max-height:92vh;display:flex;flex-direction:column;overflow:hidden;padding:14px" onclick="event.stopPropagation()">' +
         '<div class="row" style="margin-bottom:8px;flex-shrink:0;background:#0f172a;color:#ffffff;padding:9px 12px;border-radius:12px">' +
           '<strong style="font-size:13.5px;color:#ffffff">🛵 فاتورة طلبات وتوصيل</strong>' +
-          '<button type="button" class="btn-sm btn-rose" style="padding:5px 10px;font-size:11px" onclick="_mavro.closeModals()">✕ إغلاق</button>' +
+          '<button type="button" class="btn-sm btn-rose" style="padding:5px 10px;font-size:12px" onclick="_mavro.closeModals()">✕ إغلاق</button>' +
         '</div>' +
         (dm.loading
           ? '<div style="padding:28px 10px;text-align:center;font-weight:800;color:#475569">⏳ جاري تحميل الفاتورة الكاملة...</div>'
           : '<div style="flex:1 1 auto;min-height:0;overflow-y:auto;padding-left:2px">' +
               '<div style="text-align:center;padding-bottom:6px;margin-bottom:6px;border-bottom:1px dashed #cbd5e1">' +
                 (sLogoDel ? '<img src="' + sLogoDel + '" alt="Logo" style="height:36px;max-width:100%;object-fit:contain;margin:0 auto 4px;display:block"/>' : '') +
-                '<div style="font-weight:900;font-size:15.5px;color:#0f172a">' + esc(sNameDel) + (isDelRet ? ' <span class="badge b-rose" style="font-size:10px;margin-right:4px">مرتجع</span>' : '') + '</div>' +
-                (sAddrDel ? '<div style="font-size:11px;color:#475569;font-weight:700;margin-top:2px">' + esc(sAddrDel) + '</div>' : '') +
-                (sTaxDel ? '<div style="font-size:10.5px;color:#64748b;font-weight:700;margin-top:1px">الرقم الضريبي: ' + esc(sTaxDel) + '</div>' : '') +
+                '<div style="font-weight:900;font-size:15.5px;color:#0f172a">' + esc(sNameDel) + (isDelRet ? ' <span class="badge b-rose" style="font-size:12px;margin-right:4px">مرتجع</span>' : '') + '</div>' +
+                (sAddrDel ? '<div style="font-size:12px;color:#475569;font-weight:700;margin-top:2px">' + esc(sAddrDel) + '</div>' : '') +
+                (sTaxDel ? '<div style="font-size:12px;color:#64748b;font-weight:700;margin-top:1px">الرقم الضريبي: ' + esc(sTaxDel) + '</div>' : '') +
               '</div>' +
-              '<div class="row" style="flex-wrap:wrap;gap:6px;padding-bottom:7px;margin-bottom:9px;border-bottom:1.5px dashed #cbd5e1;font-size:11px;color:#475569;font-weight:700">' +
+              '<div class="row" style="flex-wrap:wrap;gap:6px;padding-bottom:7px;margin-bottom:9px;border-bottom:1.5px dashed #cbd5e1;font-size:12px;color:#475569;font-weight:700">' +
                 '<span>🕒 ' + dt(dm.createdAt) + '</span>' +
                 '<span style="background:#eff6ff;border:1px solid #2563eb;color:#1d4ed8;padding:2px 9px;border-radius:999px;font-weight:900">🏍️ ' + esc(dm.driverName || "-") + '</span>' +
               '</div>' +
               '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:9px 11px;margin-bottom:9px;font-size:12px;line-height:1.75">' +
-                '<div style="font-weight:900;color:#1d4ed8;font-size:11px;border-bottom:1px solid #e2e8f0;padding-bottom:4px;margin-bottom:5px">📦 بيانات العميل</div>' +
+                '<div style="font-weight:900;color:#1d4ed8;font-size:12px;border-bottom:1px solid #e2e8f0;padding-bottom:4px;margin-bottom:5px">📦 بيانات العميل</div>' +
                 '<div class="row"><span style="color:#475569;font-weight:700">العميل:</span><strong style="color:#000000">' + esc(dm.customerName || "-") + '</strong></div>' +
                 '<div class="row"><span style="color:#475569;font-weight:700">الهاتف:</span><strong dir="ltr" style="font-family:Arial;color:#1d4ed8">' + esc(dm.phone || "-") + '</strong></div>' +
                 '<div class="row"><span style="color:#475569;font-weight:700">العنوان:</span><strong style="color:#000000;text-align:left">' + esc(dm.address || "-") + '</strong></div>' +
               '</div>' +
               (dmItems.length
                 ? '<div style="border:1px solid #cbd5e1;border-radius:12px;overflow:hidden;margin-bottom:9px">' +
-                    '<table style="width:100%;border-collapse:collapse;font-size:11.5px">' +
+                    '<table style="width:100%;border-collapse:collapse;font-size:12.5px">' +
                       '<thead><tr style="background:#0f172a;color:#fbbf24">' +
                         '<th style="padding:7px 8px;text-align:right;font-weight:900;border-left:1.5px solid #475569">الصنف</th>' +
                         '<th style="padding:7px 5px;text-align:center;font-weight:900;white-space:nowrap">الكمية</th>' +
@@ -4591,24 +4591,24 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
                         '</tr>';
                       }).join("") + '</tbody></table></div>'
                 : '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:10px;text-align:center;font-size:12px;color:#64748b;margin-bottom:9px">طلب مسجّل بإجمالي مباشر</div>') +
-              (dmNote ? '<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:7px 10px;font-size:11.5px;color:#1e3a8a;font-weight:700;margin-bottom:9px">📝 ملاحظة: ' + esc(dmNote) + '</div>' : '') +
+              (dmNote ? '<div style="background:#eff6ff;border:1px solid #bfdbfe;border-radius:10px;padding:7px 10px;font-size:12.5px;color:#1e3a8a;font-weight:700;margin-bottom:9px">📝 ملاحظة: ' + esc(dmNote) + '</div>' : '') +
               '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:9px 11px;font-size:12px">' +
                 '<div class="row" style="margin-bottom:4px"><span style="color:#334155;font-weight:700">إجمالي الأصناف (قبل التوصيل):</span><strong style="color:#000000;white-space:nowrap">' + num(dmItemsSub) + ' ج.م</strong></div>' +
                 '<div class="row" style="margin-bottom:6px"><span style="color:#334155;font-weight:700">رسوم التوصيل:</span><strong style="color:#000000;white-space:nowrap">' + num(dmFee) + ' ج.م</strong></div>' +
                 '<div class="row" style="padding-top:7px;border-top:2px solid #0f172a;font-size:13px"><strong style="color:#000000;white-space:nowrap">المطلوب الإجمالي بعد الخصم:</strong><strong style="color:#000000;white-space:nowrap;font-size:14px">' + num(dmTot) + ' ج.م</strong></div>' +
               '</div>' +
               buildReturnSummaryHtml("delivery", dm.id, dmTot) +
-              '<div style="text-align:center;font-size:10px;color:#64748b;font-weight:800;margin-top:8px">MAVRO SYSTEM • 01147201996</div>' +
+              '<div style="text-align:center;font-size:12px;color:#64748b;font-weight:800;margin-top:8px">MAVRO SYSTEM • 01147201996</div>' +
             '</div>' +
             '<div style="flex-shrink:0;margin-top:8px;padding-top:8px;border-top:1px solid #e2e8f0">' +
               '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' +
-                '<button type="button" class="btn btn-blue" style="padding:9px 6px;font-size:11.5px;border-radius:11px" onclick="_mavro.shareDeliveryReceipt()">📤 مشاركة كصورة</button>' +
-                '<button type="button" class="btn" style="padding:9px 6px;font-size:11.5px;border-radius:11px;background:linear-gradient(135deg,#334155,#1e293b)" onclick="_mavro.downloadDeliveryReceipt()">💾 حفظ كصورة</button>' +
+                '<button type="button" class="btn btn-blue" style="padding:9px 6px;font-size:12.5px;border-radius:11px" onclick="_mavro.shareDeliveryReceipt()">📤 مشاركة كصورة</button>' +
+                '<button type="button" class="btn" style="padding:9px 6px;font-size:12.5px;border-radius:11px;background:linear-gradient(135deg,#334155,#1e293b)" onclick="_mavro.downloadDeliveryReceipt()">💾 حفظ كصورة</button>' +
               '</div>' +
               (!isDelRet && dm.id
                 ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">' +
-                    (dmItems.length ? '<button type="button" class="btn" style="padding:9px 6px;font-size:11.5px;border-radius:11px;background:linear-gradient(135deg,#d97706,#b45309)" onclick="_mavro.openDelPartialReturn()">📦 مرتجع جزئي</button>' : '<div></div>') +
-                    '<button type="button" class="btn btn-rose" style="padding:9px 6px;font-size:11.5px;border-radius:11px" onclick="_mavro.confirmDelFullReturn()">↩️ مرتجع كلي</button>' +
+                    (dmItems.length ? '<button type="button" class="btn" style="padding:9px 6px;font-size:12.5px;border-radius:11px;background:linear-gradient(135deg,#d97706,#b45309)" onclick="_mavro.openDelPartialReturn()">📦 مرتجع جزئي</button>' : '<div></div>') +
+                    '<button type="button" class="btn btn-rose" style="padding:9px 6px;font-size:12.5px;border-radius:11px" onclick="_mavro.confirmDelFullReturn()">↩️ مرتجع كلي</button>' +
                   '</div>'
                 : '') +
             '</div>') +
@@ -4662,10 +4662,10 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '<button type="button" class="btn-sm btn-rose" style="flex-shrink:0" onclick="_mavro.closeModals()">✕ إغلاق</button>' +
         '</div>' +
         '<div class="audit-meta-grid">' +
-          '<div class="audit-meta-box"><div class="audit-meta-lbl">👤 تم بواسطة</div><div class="audit-meta-val"><span class="badge ' + amBadge + '" style="font-size:11px;padding:3px 9px">' + esc(cleanUser(am.username, "النظام")) + '</span></div></div>' +
+          '<div class="audit-meta-box"><div class="audit-meta-lbl">👤 تم بواسطة</div><div class="audit-meta-val"><span class="badge ' + amBadge + '" style="font-size:12px;padding:3px 9px">' + esc(cleanUser(am.username, "النظام")) + '</span></div></div>' +
           '<div class="audit-meta-box"><div class="audit-meta-lbl">🕒 التاريخ والوقت</div><div class="audit-meta-val">' + dt(am.createdAt) + '</div></div>' +
         '</div>' +
-        '<div style="font-size:11.5px;font-weight:900;color:var(--mut);margin-bottom:6px">' + (isDelAudit ? '📌 ملخص الأوردر:' : (invNumFound ? '📌 ملخص الفاتورة:' : '📄 التفاصيل الكاملة والأصل:')) + '</div>' +
+        '<div style="font-size:12.5px;font-weight:900;color:var(--mut);margin-bottom:6px">' + (isDelAudit ? '📌 ملخص الأوردر:' : (invNumFound ? '📌 ملخص الفاتورة:' : '📄 التفاصيل الكاملة والأصل:')) + '</div>' +
         compactBodyHtml +
         (invNumFound ? '<button type="button" class="btn btn-blue" style="margin-top:10px;padding:11px;font-size:13px" onclick="' + (linkedInv ? ('_mavro.openReceipt(\'' + escJs(linkedInv.id) + '\')') : ('_mavro.openReceiptByNumber(\'' + escJs(invNumFound) + '\')')) + '">🧾 عرض تفاصيل الفاتورة (' + esc(invNumFound) + ')</button>' : '') +
         (isDelAudit ? '<button type="button" class="btn btn-blue" style="margin-top:10px;padding:11px;font-size:13px" onclick="_mavro.openDeliveryReceiptFromAudit(\'' + escJs(delIdVal) + '\',\'' + escJs(delCustVal).replace(/\x27/g, "") + '\',' + delTotVal + ')">🛵 عرض تفاصيل الفاتورة كاملة</button>' : '') +
@@ -4686,7 +4686,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var estRefund = Math.max(0, Number((rawSub - Number(pinv.discount || 0) * pRatio + Number(pinv.tax || 0) * pRatio).toFixed(2)));
       modalHtml = '<div class="modal-bg" onclick="_mavro.closePartialReturn()"><div class="modal" style="border:2px solid rgba(217,119,6,.55);max-height:90vh;display:flex;flex-direction:column;overflow:hidden;padding:14px" onclick="event.stopPropagation()">' +
         '<div class="row" style="margin-bottom:8px;padding-bottom:8px;border-bottom:1px solid var(--brd);flex-shrink:0">' +
-          '<div><strong style="font-size:14px;color:#f59e0b">📦 مرتجع جزئي — #' + esc(pinv.invoiceNumber) + '</strong><div class="muted" style="font-size:10.5px;margin-top:2px">حدد الكمية المطلوب إرجاعها لكل صنف فقط</div></div>' +
+          '<div><strong style="font-size:14px;color:#f59e0b">📦 مرتجع جزئي — #' + esc(pinv.invoiceNumber) + '</strong><div class="muted" style="font-size:12px;margin-top:2px">حدد الكمية المطلوب إرجاعها لكل صنف فقط</div></div>' +
           '<button type="button" class="btn-sm btn-rose" onclick="_mavro.closePartialReturn()">✕ رجوع</button>' +
         '</div>' +
         '<div style="flex:1 1 auto;min-height:0;overflow-y:auto;padding-left:2px;margin-bottom:10px">' +
@@ -4698,7 +4698,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               '<div class="row" style="gap:8px;align-items:center">' +
                 '<div style="flex:1;min-width:0">' +
                   '<div style="font-size:12.5px;font-weight:800;line-height:1.4">' + esc(it.name) + '</div>' +
-                  '<div class="muted" style="font-size:10.5px;margin-top:2px">بالفاتورة: ' + maxQ + ' • السعر: ' + num(it.price) + ' ج.م</div>' +
+                  '<div class="muted" style="font-size:12px;margin-top:2px">بالفاتورة: ' + maxQ + ' • السعر: ' + num(it.price) + ' ج.م</div>' +
                 '</div>' +
                 '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0">' +
                   '<button type="button" class="btn-sm" style="width:32px;height:32px;padding:0;background:rgba(148,163,184,.2);color:var(--txt);font-size:16px;font-weight:900" onclick="_mavro.stepPartialQty(\'' + escJs(it.id) + '\',-1,' + maxQ + ')">−</button>' +
@@ -4712,7 +4712,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         '<div style="flex-shrink:0">' +
           '<input value="' + esc(pm.reason || "") + '" oninput="_mavro.setPartialReason(this.value)" placeholder="سبب المرتجع (اختياري: تالف، تبديل...)" style="min-height:40px;padding:8px 12px;font-size:12px;margin-bottom:8px"/>' +
           '<div class="subcard row" style="padding:8px 11px;margin-bottom:8px;border-color:rgba(16,185,129,.45);background:rgba(16,185,129,.10)">' +
-            '<span style="font-size:11.5px;font-weight:800">الأصناف المختارة: ' + selCount + '</span>' +
+            '<span style="font-size:12.5px;font-weight:800">الأصناف المختارة: ' + selCount + '</span>' +
             '<strong style="font-size:13px;color:#10b981">المردود: ' + num(estRefund) + ' ج.م</strong>' +
           '</div>' +
           '<button type="button" class="btn" ' + (pm.busy || selCount === 0 ? 'disabled ' : '') + 'style="padding:11px;font-size:13px;background:linear-gradient(135deg,#d97706,#b45309);opacity:' + (pm.busy || selCount === 0 ? '.55' : '1') + '" onclick="_mavro.submitPartialReturn()">' + (pm.busy ? '⏳ جاري التنفيذ...' : '✅ تنفيذ المرتجع الجزئي') + '</button>' +
@@ -4727,15 +4727,15 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         '<div style="flex-shrink:0">' +
           '<div class="row" style="margin-bottom:7px;background:#0f172a;color:#ffffff;padding:8px 11px;border-radius:11px;align-items:center">' +
             '<strong style="font-size:13px;color:#ffffff">' + (rm.status==="returned" ? "↩️ إيصال مرتجع" : "🧾 فاتورة مبيعات") + ' #' + esc(rm.invoiceNumber) + '</strong>' +
-            '<button class="btn-sm btn-rose" style="padding:4px 10px;font-size:10.5px" onclick="_mavro.closeModals()">✕ إغلاق</button>' +
+            '<button class="btn-sm btn-rose" style="padding:4px 10px;font-size:12px" onclick="_mavro.closeModals()">✕ إغلاق</button>' +
           '</div>' +
           '<div style="text-align:center;border-bottom:1.5px dashed #94a3b8;padding-bottom:6px;margin-bottom:6px">' +
             (state.settings && state.settings.logoData ? '<img src="' + state.settings.logoData + '" alt="Logo" style="height:36px;max-width:100%;object-fit:contain;margin:0 auto 4px;display:block"/>' : '') +
             '<div style="font-size:15.5px;font-weight:900;color:#0f172a">'+esc(storeName)+'</div>' +
-            (state.settings && state.settings.address ? '<div style="font-size:11px;color:#475569;font-weight:700;margin-top:2px">'+esc(state.settings.address)+'</div>' : '') +
-            (state.settings && state.settings.taxId ? '<div style="font-size:10.5px;color:#64748b;font-weight:700;margin-top:1px">الرقم الضريبي: '+esc(state.settings.taxId)+'</div>' : '') +
+            (state.settings && state.settings.address ? '<div style="font-size:12px;color:#475569;font-weight:700;margin-top:2px">'+esc(state.settings.address)+'</div>' : '') +
+            (state.settings && state.settings.taxId ? '<div style="font-size:12px;color:#64748b;font-weight:700;margin-top:1px">الرقم الضريبي: '+esc(state.settings.taxId)+'</div>' : '') +
           '</div>' +
-          '<div style="font-size:10.5px;color:#334155;border-bottom:1px dashed #94a3b8;padding-bottom:5px;margin-bottom:5px;line-height:1.5">' +
+          '<div style="font-size:12px;color:#334155;border-bottom:1px dashed #94a3b8;padding-bottom:5px;margin-bottom:5px;line-height:1.5">' +
             '<div class="row"><span>🕒 '+dt(rm.createdAt)+'</span><span>💳 <strong style="color:#0f172a">'+payLabel+'</strong></span></div>' +
             '<div class="row"><span>'+(function(){ var rp = getReturnPerformer("invoice", rm.invoiceNumber); return rp ? ('المسؤول: <strong style="color:#0f172a">'+esc(rp)+'</strong>') : (roleLbl(cleanUser(rm.cashierName,'مدير النظام'))+': <strong style="color:#0f172a">'+esc(cleanUser(rm.cashierName,'مدير النظام'))+'</strong>'); })()+'</span><span style="color:#64748b;font-weight:800">الأصناف: '+itemsList.length+'</span></div>' +
           '</div>' +
@@ -4744,7 +4744,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '<div id="rcptScrollBox" class="rcpt-scroll" onscroll="_mavro.syncRcptScroll()">' +
           (rm.loadingItems ? '<div style="text-align:center;padding:18px;font-size:12px;color:#475569;font-weight:700">⏳ جاري تحميل الأصناف...</div>' :
             '<table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:12px">' +
-              '<thead><tr style="position:sticky;top:0;background:#ffffff;z-index:2;box-shadow:0 1.5px 0 #0f172a;color:#0f172a;font-size:11px">' +
+              '<thead><tr style="position:sticky;top:0;background:#ffffff;z-index:2;box-shadow:0 1.5px 0 #0f172a;color:#0f172a;font-size:12px">' +
                 '<th style="width:50%;text-align:right;padding:5px 3px 5px 6px;border-left:1px solid #e2e8f0;font-weight:900">الصنف</th>' +
                 '<th style="width:12%;text-align:center;padding:5px 2px;font-weight:900;white-space:nowrap">الكمية</th>' +
                 '<th style="width:18%;text-align:center;padding:5px 2px;font-weight:900;white-space:nowrap">السعر</th>' +
@@ -4764,19 +4764,19 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '<div id="rcptRail" class="rcpt-rail"><div id="rcptThumb" class="rcpt-thumb"></div></div>' +
         '</div>' +
         '<div style="flex-shrink:0">' +
-          '<div style="border-top:1px dashed #94a3b8;padding-top:5px;margin-top:2px;font-size:10.5px;color:#0f172a;line-height:1.5">' +
+          '<div style="border-top:1px dashed #94a3b8;padding-top:5px;margin-top:2px;font-size:12px;color:#0f172a;line-height:1.5">' +
             '<div class="row" style="color:#334155"><span>الفرعي: <strong style="color:#0f172a">'+num((rm.subtotal!=null && Number(rm.subtotal)>0) ? rm.subtotal : (Number(rm.total||0) + Number(rm.discount||0) - Number(rm.tax||0)))+'</strong></span><span>الخصم: <strong style="color:'+(Number(rm.discount||0)>0?'#dc2626':'#475569')+'">'+(Number(rm.discount||0)>0?'-':'')+num(rm.discount||0)+'</strong></span><span>الضريبة: <strong style="color:#475569">'+num(rm.tax||0)+'</strong></span></div>' +
             '<div class="row" style="font-size:13px;font-weight:900;margin-top:4px;padding:6px 9px;background:#f1f5f9;border-radius:9px;border:1px solid #cbd5e1">' +
               '<span>الإجمالي المطلوب</span><span style="color:#1d4ed8;white-space:nowrap">'+num(rm.total)+' ج.م</span>' +
             '</div>' +
           '</div>' +
           '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px">' +
-            '<button type="button" class="btn btn-blue" style="padding:8px 6px;font-size:11.5px;border-radius:11px" onclick="_mavro.shareReceipt()">📤 مشاركة كصورة</button>' +
-            '<button type="button" class="btn" style="padding:8px 6px;font-size:11.5px;border-radius:11px;background:linear-gradient(135deg,#334155,#1e293b)" onclick="_mavro.downloadReceipt()">💾 حفظ كصورة</button>' +
+            '<button type="button" class="btn btn-blue" style="padding:8px 6px;font-size:12.5px;border-radius:11px" onclick="_mavro.shareReceipt()">📤 مشاركة كصورة</button>' +
+            '<button type="button" class="btn" style="padding:8px 6px;font-size:12.5px;border-radius:11px;background:linear-gradient(135deg,#334155,#1e293b)" onclick="_mavro.downloadReceipt()">💾 حفظ كصورة</button>' +
           '</div>' +
           (canReturn ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">' +
-            '<button type="button" class="btn" style="padding:8px 6px;font-size:11.5px;border-radius:11px;background:linear-gradient(135deg,#d97706,#b45309)" onclick="_mavro.openPartialReturn()">📦 مرتجع جزئي</button>' +
-            '<button type="button" class="btn btn-rose" style="padding:8px 6px;font-size:11.5px;border-radius:11px" onclick="_mavro.returnInv(\''+escJs(rm.id)+'\')">↩️ مرتجع كامل</button>' +
+            '<button type="button" class="btn" style="padding:8px 6px;font-size:12.5px;border-radius:11px;background:linear-gradient(135deg,#d97706,#b45309)" onclick="_mavro.openPartialReturn()">📦 مرتجع جزئي</button>' +
+            '<button type="button" class="btn btn-rose" style="padding:8px 6px;font-size:12.5px;border-radius:11px" onclick="_mavro.returnInv(\''+escJs(rm.id)+'\')">↩️ مرتجع كامل</button>' +
           '</div>' : '') +
         '</div></div></div>';
     }
@@ -4799,8 +4799,8 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '<div class="row" style="gap:8px;justify-content:flex-start;flex:1;min-width:0">' +
             '<img src="mavro-icon.png" alt="M" style="width:30px;height:30px;border-radius:9px;background:#fff;padding:2px;object-fit:contain;border:1px solid #cbd5e1;flex-shrink:0"/>' +
             '<div style="min-width:0;flex:1">' +
-              '<div style="display:flex;align-items:center;gap:5px;min-width:0"><span style="font-weight:900;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(storeName)+'</span><span style="display:inline-block;padding:1px 6px;border-radius:999px;background:#d97706;color:#fff;font-weight:900;font-size:9.5px;flex-shrink:0">✨ v'+MAVRO_APP_VERSION+'</span></div>' +
-              '<div class="muted" style="font-size:10.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(function(ts){ts=ts?String(ts).replace(/([0-9\u0660-\u0669]{1,2}:[0-9\u0660-\u0669]{2}):[0-9\u0660-\u0669]{2}/,'$1'):'';return state.offline?'🔴 غير متصل'+(ts?' • '+ts:''):'🟢 متصل'+(ts?' • '+ts:'');})(state.lastSync)+'</div>' +
+              '<div style="display:flex;align-items:center;gap:5px;min-width:0"><span style="font-weight:900;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+esc(storeName)+'</span><span style="display:inline-block;padding:1px 6px;border-radius:999px;background:#d97706;color:#fff;font-weight:900;font-size:12px;flex-shrink:0">✨ v'+MAVRO_APP_VERSION+'</span></div>' +
+              '<div class="muted" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(function(ts){ts=ts?String(ts).replace(/([0-9\u0660-\u0669]{1,2}:[0-9\u0660-\u0669]{2}):[0-9\u0660-\u0669]{2}/,'$1'):'';return state.offline?'🔴 غير متصل'+(ts?' • '+ts:''):'🟢 متصل'+(ts?' • '+ts:'');})(state.lastSync)+'</div>' +
             '</div>' +
           '</div>' +
           '<div class="row" style="gap:4px;flex-shrink:0">' +
@@ -4815,10 +4815,10 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '<button class="bell-btn'+(Number(state.nearExpiryCount||0)>0?' warn':'')+'" title="قرب انتهاء الصلاحية" onclick="_mavro.openNearExpiry()">⏰ <span>صلاحية ('+Number(state.nearExpiryCount||0)+')</span></button>' +
         '</div>' +
       '</div>' +
-      (state.apkUpdate ? '<div style="margin:10px 12px 0;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,#059669,#0d9488);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 4px 12px rgba(5,150,105,.25)"><div style="font-size:12px;font-weight:900;line-height:1.4">🚀 يتوفر تحديث فوري لتطبيق ماڤرو (v'+esc(state.apkUpdate.version)+')</div><div style="display:flex;align-items:center;gap:6px;flex-shrink:0"><button type="button" onclick="_mavro.applyOtaUpdate()" style="padding:7px 12px;border-radius:10px;background:#fff;border:none;color:#065f46;font-weight:900;font-size:11.5px;cursor:pointer;white-space:nowrap">'+(state.apkUpdate.applying ? '⏳ جاري التحديث...' : '⚡ تحديث الآن')+'</button><button type="button" onclick="_mavro.dismissApkUpdate()" style="padding:5px 8px;border-radius:9px;background:rgba(255,255,255,.2);border:none;color:#fff;font-weight:900;cursor:pointer">✕</button></div></div>' : '') +
-      (state.liveAlert ? '<div class="card" style="background:linear-gradient(135deg,#be123c,#e11d48);color:#fff;border:none;margin:10px 12px 0;padding:12px 14px"><div class="row" style="gap:8px;align-items:flex-start"><div style="min-width:0;flex:1"><div style="font-weight:900;font-size:13.5px;line-height:1.45">🔔 تنبيه رقابة فوري: '+esc(state.liveAlert.action)+'</div><div style="font-size:11.5px;margin-top:5px;opacity:.95">👤 تم بواسطة: <strong>'+esc(state.liveAlert.user)+'</strong> • 🕒 '+esc(state.liveAlert.time)+'</div></div><button type="button" class="btn-sm" style="background:rgba(255,255,255,.2);color:#fff;flex-shrink:0" onclick="_mavro.dismissAlert()">✕</button></div><div class="row" style="margin-top:9px;gap:6px"><button type="button" onclick="_mavro.openLiveAlertDetail()" style="flex:1;padding:8px 10px;border-radius:11px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.38);color:#fff;font-weight:900;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">📋 التفاصيل الكاملة</button>' + (/نواقص/.test(String(state.liveAlert.action||"")) ? '<button type="button" onclick="_mavro.dismissAlert();_mavro.setInvView(\'low\')" style="flex:1;padding:8px 10px;border-radius:11px;background:#fff;border:none;color:#be123c;font-weight:900;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">📦 فتح النواقص</button>' : '') + '</div></div>' : '') +
+      (state.apkUpdate ? '<div style="margin:10px 12px 0;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,#059669,#0d9488);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 4px 12px rgba(5,150,105,.25)"><div style="font-size:12px;font-weight:900;line-height:1.4">🚀 يتوفر تحديث فوري لتطبيق ماڤرو (v'+esc(state.apkUpdate.version)+')</div><div style="display:flex;align-items:center;gap:6px;flex-shrink:0"><button type="button" onclick="_mavro.applyOtaUpdate()" style="padding:7px 12px;border-radius:10px;background:#fff;border:none;color:#065f46;font-weight:900;font-size:12.5px;cursor:pointer;white-space:nowrap">'+(state.apkUpdate.applying ? '⏳ جاري التحديث...' : '⚡ تحديث الآن')+'</button><button type="button" onclick="_mavro.dismissApkUpdate()" style="padding:5px 8px;border-radius:9px;background:rgba(255,255,255,.2);border:none;color:#fff;font-weight:900;cursor:pointer">✕</button></div></div>' : '') +
+      (state.liveAlert ? '<div class="card" style="background:linear-gradient(135deg,#be123c,#e11d48);color:#fff;border:none;margin:10px 12px 0;padding:12px 14px"><div class="row" style="gap:8px;align-items:flex-start"><div style="min-width:0;flex:1"><div style="font-weight:900;font-size:13.5px;line-height:1.45">🔔 تنبيه رقابة فوري: '+esc(state.liveAlert.action)+'</div><div style="font-size:12.5px;margin-top:5px;opacity:.95">👤 تم بواسطة: <strong>'+esc(state.liveAlert.user)+'</strong> • 🕒 '+esc(state.liveAlert.time)+'</div></div><button type="button" class="btn-sm" style="background:rgba(255,255,255,.2);color:#fff;flex-shrink:0" onclick="_mavro.dismissAlert()">✕</button></div><div class="row" style="margin-top:9px;gap:6px"><button type="button" onclick="_mavro.openLiveAlertDetail()" style="flex:1;padding:8px 10px;border-radius:11px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.38);color:#fff;font-weight:900;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">📋 التفاصيل الكاملة</button>' + (/نواقص/.test(String(state.liveAlert.action||"")) ? '<button type="button" onclick="_mavro.dismissAlert();_mavro.setInvView(\'low\')" style="flex:1;padding:8px 10px;border-radius:11px;background:#fff;border:none;color:#be123c;font-weight:900;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">📦 فتح النواقص</button>' : '') + '</div></div>' : '') +
 
-      '<div class="wrap">' + failedBannerHtml + (getOfflineQueue().length > 0 ? '<div onclick="_mavro.flushQueue()" style="cursor:pointer;background:rgba(217,119,6,.14);border:1.5px solid #d97706;color:#b45309;border-radius:12px;padding:7px 12px;margin-bottom:10px;display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:900"><span>⏳ بانتظار المزامنة ('+getOfflineQueue().length+')</span><span style="font-size:11px;opacity:.85">🔄</span></div>' : '') +'' + bodyHtml + '</div>' +
+      '<div class="wrap">' + failedBannerHtml + (getOfflineQueue().length > 0 ? '<div onclick="_mavro.flushQueue()" style="cursor:pointer;background:rgba(217,119,6,.14);border:1.5px solid #d97706;color:#b45309;border-radius:12px;padding:7px 12px;margin-bottom:10px;display:inline-flex;align-items:center;gap:8px;font-size:12px;font-weight:900"><span>⏳ بانتظار المزامنة ('+getOfflineQueue().length+')</span><span style="font-size:12px;opacity:.85">🔄</span></div>' : '') +'' + bodyHtml + '</div>' +
       '<div class="nav">' +
         '<button class="'+(state.tab==="home"?"active":"")+'" onclick="_mavro.setTab(\'home\')"><span class="ic">📊</span>الرئيسية</button>' +
         (isModEnabled("audit") ? '<button class="'+(state.tab==="audit"?"active":"")+'" onclick="_mavro.setTab(\'audit\')"><span class="ic">🛡️</span>الرقابة</button>' : '') +
