@@ -575,7 +575,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.238";
+const MAVRO_APP_VERSION = "48.8.239";
 const MAVRO_REQUIRED_NATIVE_CODE = 4808209;
 const MAVRO_NATIVE_APK_URL = "https://github.com/OmarZ11511/Mavro-Updates/raw/main/MAVRO-Manager-RELEASE.apk";
 
@@ -2011,7 +2011,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var qrLanOrigin = String(u.searchParams.get("lan") || "").trim().replace(/\/+$/, "");
       var pairBases = [origin];
       try {
-        var relayOrigin = (typeof _toCfEdgeRelayUrl === "function") ? _toCfEdgeRelayUrl(origin) : "";
+        var relayOrigin = (typeof _toCfEdgeRelayUrl === "function") ? _toCfEdgeRelayUrl(origin).replace(/\/+$/, "") : "";
         if (relayOrigin && relayOrigin !== origin && pairBases.indexOf(relayOrigin) === -1) pairBases.push(relayOrigin);
       } catch(e){}
       if (qrLanOrigin && /^https?:\/\//i.test(qrLanOrigin) && pairBases.indexOf(qrLanOrigin) === -1) pairBases.push(qrLanOrigin);
@@ -2062,7 +2062,10 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var prevStoreId = String(state.storeId || "").trim();
       var lanParam = String(d.lanUrl || u.searchParams.get("lan") || "").trim();
       state.baseUrl = origin;
-      activeUrl = workingOrigin || origin;
+      activeUrl = (workingOrigin && workingOrigin.indexOf("/relay/") === -1) ? workingOrigin.replace(/\/+$/, "") : origin;
+      if (workingOrigin && workingOrigin.indexOf("/relay/") !== -1) window.__mavroCfRelayStickyUntil = Date.now() + 10 * 60 * 1000;
+      window.__mavroOfflineStrikes = 0;
+      window.__mavroLastContactAt = Date.now();
       lastBeaconCheck = 0;
       if (lanParam) state.lanUrl = lanParam;
       else if (/^https?:\/\/(?:192\.168\.|10\.|172\.(?:1[6-9]|2\d|3[01])\.|100\.)/.test(origin)) state.lanUrl = origin;
