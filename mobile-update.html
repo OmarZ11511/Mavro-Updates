@@ -529,7 +529,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.231";
+const MAVRO_APP_VERSION = "48.8.232";
 const MAVRO_REQUIRED_NATIVE_CODE = 4808209;
 const MAVRO_NATIVE_APK_URL = "https://github.com/OmarZ11511/Mavro-Updates/raw/main/MAVRO-Manager-RELEASE.apk";
 
@@ -2025,7 +2025,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     if (inFlight && !force) return;
     inFlight = true;
     var showSpinner = Boolean(force || !state.lastSync);
-    if (showSpinner) { state.syncing = true; if (!state.advanceModal && !state.receiptModal && !state.empHistoryModal && !state.editModal && !state.relinkModal && !state.auditDetailModal && !state.partialReturnModal && !state.deliveryReceiptModal && !state.delPartialReturnModal && !state.posCheckoutModal && !state.posReceipt && !state.suppliersModal && !state.excelImportModal && !isUserTyping()) render(); }
+    if (showSpinner) { state.syncing = true; if (!state.advanceModal && !state.receiptModal && !state.empHistoryModal && !state.editModal && !state.relinkModal && !state.auditDetailModal && !state.partialReturnModal && !state.deliveryReceiptModal && !state.delPartialReturnModal && !state.posCheckoutModal && !state.posReceipt && !state.suppliersModal && !isUserTyping()) render(); }
     try {
       if (getOfflineQueue().length > 0 && !__flushingQueue) {
         try { await flushOfflineQueue(false); } catch(_fqErr){}
@@ -3184,105 +3184,47 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         }).catch(function(){});
       }
     },
-    openExcelImportModal: function(){
-      state.excelImportModal = {
-        fileName: "",
-        formatLabel: "",
-        rows: [],
-        error: "",
-        busy: false,
-        progress: ""
-      };
-      render();
-    },
-    closeExcelImportModal: function(){
-      if (state.excelImportModal && state.excelImportModal.busy) return;
-      state.excelImportModal = null;
-      render();
-    },
-    downloadExcelTemplate: function(){
-      try {
-        var bom = "\uFEFF";
-        var csv = bom + "اسم الصنف,القسم,الباركود,التكلفة,السعر,الرصيد\r\n" +
-          "صنف تجريبي 1,عام,6220001,100,150,20\r\n" +
-          "Sample Item 2,General,6220002,50,80,15\r\n";
-        var blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
-        var url = URL.createObjectURL(blob);
-        var a = document.createElement("a");
-        a.href = url;
-        a.download = "MAVRO_Products_Template_UTF8.csv";
-        document.body.appendChild(a);
-        a.click();
-        setTimeout(function(){ try { document.body.removeChild(a); URL.revokeObjectURL(url); } catch(e){} }, 500);
-        toast("📄 تم تحميل نموذج CSV بترميز UTF-8 (عربي وإنجليزي)");
-      } catch(e) {
-        toast("⚠️ تعذر تحميل النموذج");
-      }
-    },
     handleExcelFileSelect: async function(inputEl){
       var file = inputEl && inputEl.files && inputEl.files[0];
       if (!file) return;
-      var em = state.excelImportModal || { fileName: "", formatLabel: "", rows: [], error: "", busy: false, progress: "" };
-      state.excelImportModal = em;
-      em.fileName = file.name || "sheet";
-      em.error = "";
-      em.rows = [];
-      em.formatLabel = "جاري قراءة الملف...";
-      em.busy = true;
+      try { inputEl.value = ""; } catch(e){}
+      if (state._excelBusy) return;
+      state._excelBusy = true;
+      toast("⏳ جاري قراءة واستيراد شيت الإكسيل...");
       render();
       try {
         var res = await _mavroParseSheetFile(file);
-        em.busy = false;
-        em.formatLabel = res.formatLabel || "";
-        if (!res.rows || !res.rows.length) {
-          em.error = "لم يتم العثور على أصناف صالحة في الملف — تأكد من وجود عمود لاسم الصنف";
-        } else {
-          em.rows = res.rows;
+        var rows = (res && Array.isArray(res.rows)) ? res.rows : [];
+        if (!rows.length) {
+          state._excelBusy = false;
+          render();
+          toast("⚠️ لم يتم العثور على أصناف داخل الملف");
+          return;
         }
-      } catch(err) {
-        em.busy = false;
-        em.error = (err && err.message) ? err.message : "تعذر قراءة الملف — تأكد أنه بصيغة .xlsx أو .csv سليمة";
-      }
-      render();
-    },
-    confirmExcelImport: async function(){
-      var em = state.excelImportModal;
-      if (!em || em.busy || !em.rows || !em.rows.length) return;
-      em.busy = true;
-      em.error = "";
-      em.progress = "جاري استيراد " + em.rows.length + " صنف...";
-      render();
-      try {
-        var totalAdded = 0, totalUpdated = 0, totalSkipped = 0;
+        var totalAdded = 0, totalUpdated = 0;
         var CHUNK = 300;
         var uname = (state.user && (state.user.fullName || state.user.username)) || "المدير";
-        for (var i = 0; i < em.rows.length; i += CHUNK) {
-          var slice = em.rows.slice(i, i + CHUNK);
-          em.progress = "جاري الاستيراد (" + Math.min(i + slice.length, em.rows.length) + " / " + em.rows.length + ")...";
-          render();
+        for (var i = 0; i < rows.length; i += CHUNK) {
+          var slice = rows.slice(i, i + CHUNK);
           var r = await api("/api/products/bulk", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({ action: "importCsv", rows: slice, openingStock: 0, username: uname })
           });
           if (!r || !r.ok) {
-            throw new Error((r && r.data && r.data.error) || "فشل استيراد الدفعة — تأكد من الاتصال");
+            throw new Error((r && r.data && r.data.error) || "تعذر استيراد الملف");
           }
           totalAdded += Number((r.data && r.data.added) || 0);
           totalUpdated += Number((r.data && r.data.updated) || 0);
-          totalSkipped += Number((r.data && r.data.skipped) || 0);
         }
-        state.excelImportModal = null;
-        toast("✅ تم الاستيراد بنجاح: " + totalAdded + " جديد • " + totalUpdated + " محدّث");
+        state._excelBusy = false;
+        toast("✅ تم الاستيراد بنجاح: " + totalAdded + " صنف جديد" + (totalUpdated > 0 ? (" • " + totalUpdated + " محدّث") : ""));
         try { await loadTab(state.tab || "inventory", true); } catch(e){}
         render();
       } catch(err) {
-        if (state.excelImportModal) {
-          state.excelImportModal.busy = false;
-          state.excelImportModal.progress = "";
-          state.excelImportModal.error = (err && err.message) ? err.message : "تعذر استيراد الملف";
-        }
+        state._excelBusy = false;
         render();
+        toast("⚠️ " + ((err && err.message) ? err.message : "تعذر قراءة الملف"));
       }
     },
     closeSuppliersModal: function(){
@@ -6353,10 +6295,11 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '<div class="row" style="gap:12px"><div class="inv-tile-ic" style="background:rgba(5,150,105,.16);color:#059669">🛒</div><div><div class="inv-tile-t">المشتريات والتوريد للمخزن</div><div class="inv-tile-s">تسجيل فواتير الشراء ومرتجع الموردين وتحديث الرصيد فوراً</div></div></div>' +
           '<span class="badge b-green">'+(Array.isArray(state.purchases)?state.purchases.length:0)+' عملية</span>' +
         '</button>' +
-        '<button type="button" class="inv-tile" style="width:100%;margin-top:10px;flex-direction:row;align-items:center;justify-content:space-between;border:1.5px solid rgba(37,99,235,.35)" onclick="_mavro.openExcelImportModal()">' +
-          '<div class="row" style="gap:12px"><div class="inv-tile-ic" style="background:rgba(37,99,235,.15);color:#2563eb">📥</div><div><div class="inv-tile-t">استيراد شيت إكسيل / CSV للمخزن</div><div class="inv-tile-s">رفع ملف .xlsx أو .csv (عربي وإنجليزي بدون رموز غريبة)</div></div></div>' +
-          '<span class="badge b-blue">Excel / CSV</span>' +
-        '</button>' +
+        '<label class="inv-tile" style="width:100%;margin-top:10px;flex-direction:row;align-items:center;justify-content:space-between;border:1.5px solid rgba(37,99,235,.35);cursor:pointer">' +
+          '<div class="row" style="gap:12px"><div class="inv-tile-ic" style="background:rgba(37,99,235,.15);color:#2563eb">📥</div><div><div class="inv-tile-t">استيراد شيت إكسيل للمخزن</div><div class="inv-tile-s">اختر ملف المنتجات من هاتفك وتُضاف الأصناف تلقائياً</div></div></div>' +
+          '<span class="badge b-blue">' + (state._excelBusy ? 'جاري الاستيراد...' : 'استيراد') + '</span>' +
+          '<input type="file" accept=".xlsx,.xlsm,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" style="display:none" onchange="_mavro.handleExcelFileSelect(this)" />' +
+        '</label>' +
         '<button type="button" class="inv-tile" style="width:100%;margin-top:10px;flex-direction:row;align-items:center;justify-content:space-between" onclick="_mavro.setInvView(\'expiry\')">' +
           '<div class="row" style="gap:12px"><div class="inv-tile-ic" style="background:rgba(225,29,72,.14);color:#e11d48">⏳</div><div><div class="inv-tile-t">تنبيهات انتهاء الصلاحية (60 يوم)</div><div class="inv-tile-s">متابعة الأصناف القريبة من الانتهاء والمنتهية</div></div></div>' +
           '<span class="badge '+(Number(sum.expiringCount||state.expiringProducts.length)>0?'b-rose':'b-green')+'">'+(sum.expiringCount||state.expiringProducts.length)+' صنف</span>' +
@@ -7418,41 +7361,6 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         '</div>' +
         '<button type="button" '+(state.posBusy?'disabled ':'')+'onclick="_mavro.posCheckout()" style="margin-top:11px;width:100%;padding:13px;border-radius:14px;background:linear-gradient(135deg,#059669,#0d9488);border:none;color:#fff;font-weight:900;font-size:14.5px;cursor:pointer;box-shadow:0 5px 16px rgba(5,150,105,.35)">'+(state.posBusy?'⏳ جاري إصدار الفاتورة...':'✅ تأكيد وإصدار الفاتورة')+'</button>' +
       '</div></div>';
-    })() : '') + (state.excelImportModal ? (function(){
-      var em = state.excelImportModal;
-      var cur = (state.settings && state.settings.currency) || "ج.م";
-      var previewHtml = "";
-      if (em.rows && em.rows.length) {
-        previewHtml = '<div style="margin-top:10px;padding:10px;border-radius:12px;background:rgba(16,185,129,.1);border:1px solid rgba(16,185,129,.3)">' +
-          '<div style="font-size:13px;font-weight:900;color:#059669;margin-bottom:6px">✅ تم قراءة ' + em.rows.length + ' صنف بنجاح (' + esc(em.formatLabel) + ')</div>' +
-          '<div style="font-size:11px;color:var(--muted);margin-bottom:6px">معاينة أول ' + Math.min(5, em.rows.length) + ' أصناف للتأكد من سلامة الحروف العربية والإنجليزية:</div>' +
-          em.rows.slice(0, 5).map(function(r){
-            return '<div style="display:flex;justify-content:space-between;gap:8px;padding:5px 0;border-top:1px solid var(--border);font-size:12px">' +
-              '<span style="font-weight:800;color:var(--ink)">' + esc(r.name) + ' <span style="font-weight:600;color:var(--muted)">(' + esc(r.category || "عام") + ')</span></span>' +
-              '<span style="font-weight:800;color:var(--accent);white-space:nowrap">' + num(r.price || 0) + ' ' + esc(cur) + (r.stock !== undefined ? (' • ' + r.stock) : '') + '</span>' +
-            '</div>';
-          }).join('') +
-        '</div>';
-      }
-      return '<div class="modal-bg" onclick="if(event.target===this)_mavro.closeExcelImportModal()">' +
-        '<div class="modal" style="max-height:88vh;overflow-y:auto">' +
-          '<div class="row" style="margin-bottom:10px">' +
-            '<h3 style="margin:0;font-size:16px">📥 استيراد شيت إكسيل / CSV للمخزن</h3>' +
-            '<button type="button" class="btn btn-rose btn-sm" onclick="_mavro.closeExcelImportModal()">✕</button>' +
-          '</div>' +
-          '<div class="muted" style="font-size:12px;margin-bottom:10px;line-height:1.6">يدعم ملفات <strong>Excel (.xlsx)</strong> و<strong>CSV</strong> باللغة العربية والإنجليزية (UTF-8 / Windows-1256) تلقائياً بدون أي رموز غريبة.</div>' +
-          '<label class="btn btn-primary" style="width:100%;display:flex;align-items:center;justify-content:center;gap:8px;cursor:pointer;margin-bottom:8px">' +
-            '<span>📂 اختر ملف Excel (.xlsx) أو CSV من الهاتف</span>' +
-            '<input type="file" accept=".xlsx,.xlsm,.csv,.tsv,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,text/csv" style="display:none" onchange="_mavro.handleExcelFileSelect(this)" />' +
-          '</label>' +
-          '<button type="button" class="btn btn-outline" style="width:100%;margin-bottom:8px;font-size:12px" onclick="_mavro.downloadExcelTemplate()">📄 تحميل نموذج شيت جاهز (UTF-8 عربي وإنجليزي)</button>' +
-          (em.fileName ? '<div class="muted" style="font-size:12px;margin-top:4px">الملف: <strong>' + esc(em.fileName) + '</strong></div>' : '') +
-          (em.progress ? '<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(37,99,235,.12);color:#2563eb;font-size:12px;font-weight:800">⏳ ' + esc(em.progress) + '</div>' : '') +
-          (em.error ? '<div style="margin-top:8px;padding:8px 10px;border-radius:10px;background:rgba(225,29,72,.12);color:#e11d48;font-size:12px;font-weight:800">⚠️ ' + esc(em.error) + '</div>' : '') +
-          previewHtml +
-          (em.rows && em.rows.length ? '<button type="button" class="btn btn-green" style="width:100%;margin-top:12px;padding:12px;font-size:14px" ' + (em.busy ? 'disabled' : '') + ' onclick="_mavro.confirmExcelImport()">' + (em.busy ? '⏳ جاري الاستيراد...' : ('✅ استيراد ' + em.rows.length + ' صنف للمخزن الآن')) + '</button>' : '') +
-        '</div>' +
-      '</div>';
     })() : '') + (state.suppliersModal ? (function(){
       var sm = state.suppliersModal;
       var cur = (state.settings && state.settings.currency) || "ج.م";
@@ -7699,7 +7607,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         var firstL = __apkLiveRev < 0;
         var chgL = !firstL && lr.data.rev !== __apkLiveRev;
         __apkLiveRev = lr.data.rev;
-        var canRefreshNow = !isUserTyping() && !state.receiptModal && !state.advanceModal && !state.empHistoryModal && !state.editModal && !state.relinkModal && !state.auditDetailModal && !state.partialReturnModal && !state.deliveryReceiptModal && !state.delPartialReturnModal && !state.shiftModal && !state.logoutConfirmModal && !state.posCheckoutModal && !state.posQtyModal && !state.posReceipt && !state.suppliersModal && !state.excelImportModal;
+        var canRefreshNow = !isUserTyping() && !state.receiptModal && !state.advanceModal && !state.empHistoryModal && !state.editModal && !state.relinkModal && !state.auditDetailModal && !state.partialReturnModal && !state.deliveryReceiptModal && !state.delPartialReturnModal && !state.shiftModal && !state.logoutConfirmModal && !state.posCheckoutModal && !state.posQtyModal && !state.posReceipt && !state.suppliersModal;
         if ((chgL || (firstL && !wasOffline) || window.__mavroPendingLiveReload) && canRefreshNow) {
           window.__mavroPendingLiveReload = false;
           if (inFlight) window.__mavroPendingLiveReload = true;
@@ -7718,7 +7626,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
   apkLiveLoop();
   setInterval(function(){
     if (!window.__mavroPendingLiveReload || inFlight || !state.baseUrl || !state.pairToken || !state.user) return;
-    var canNow = !isUserTyping() && !state.receiptModal && !state.advanceModal && !state.empHistoryModal && !state.editModal && !state.relinkModal && !state.auditDetailModal && !state.partialReturnModal && !state.deliveryReceiptModal && !state.delPartialReturnModal && !state.shiftModal && !state.logoutConfirmModal && !state.posCheckoutModal && !state.posQtyModal && !state.posReceipt && !state.suppliersModal && !state.excelImportModal;
+    var canNow = !isUserTyping() && !state.receiptModal && !state.advanceModal && !state.empHistoryModal && !state.editModal && !state.relinkModal && !state.auditDetailModal && !state.partialReturnModal && !state.deliveryReceiptModal && !state.delPartialReturnModal && !state.shiftModal && !state.logoutConfirmModal && !state.posCheckoutModal && !state.posQtyModal && !state.posReceipt && !state.suppliersModal;
     if (canNow) { window.__mavroPendingLiveReload = false; loadTab(state.tab, false); }
   }, 2500);
   try {
@@ -7878,7 +7786,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           _pendingOtaHtml = html;
           state.apkUpdate = { version: latestVer, applying: false };
           var isOutsideScreen = (!state.baseUrl || !state.pairToken || !state.user);
-          if (manual || isOutsideScreen || (!isUserTyping() && !state.posCheckoutModal && !state.posReceipt && !state.suppliersModal && !state.excelImportModal)) {
+          if (manual || isOutsideScreen || (!isUserTyping() && !state.posCheckoutModal && !state.posReceipt && !state.suppliersModal)) {
             try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch(_b){}
             toast("🚀 تم العثور على تحديث جديد (v" + latestVer + ") — جاري التثبيت فوراً...");
             setTimeout(function(){ applyOtaUpdate(); }, 600);
