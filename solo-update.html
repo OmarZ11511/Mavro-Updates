@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '2.0.16';
+  var BUNDLED_VER = '2.0.17';
   window.__MAVRO_SOLO_OTA_MARKER__ = 'MAVRO_SOLO_STANDALONE_ONLY';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
@@ -288,7 +288,7 @@ body.light .card,body.light .subcard,body.light .modal,body.light .modal-box{col
 body.light .solo-dev-name{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 55%,#047857 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;color:#0f172a}
 
 
-/* === MAVRO SOLO v2.0.16 LUXURY ACTIVATION & SIGNATURE UI === */
+/* === MAVRO SOLO v2.0.17 LUXURY ACTIVATION & SIGNATURE UI === */
 .solo-brand-title{font-family:'Roboto','Segoe UI',system-ui,Arial,sans-serif;font-size:27px;font-weight:900;letter-spacing:1.1px;direction:ltr;line-height:1.15;display:inline-flex;align-items:center;justify-content:center;gap:7px}
 .solo-brand-title .b-mavro{font-weight:900;-webkit-text-stroke:.55px currentColor;color:#f8fafc}
 body.light .solo-brand-title .b-mavro{color:#0b132b}
@@ -330,7 +330,7 @@ body.light .solo-dev-phone{background:linear-gradient(135deg,#ecfdf5,#d1fae5);co
   "use strict";
 
   try { localStorage.removeItem("mavro_ota_html"); localStorage.removeItem("mavro_ota_prev_html"); } catch (e) {}
-  var SOLO_VERSION = "2.0.16";
+  var SOLO_VERSION = "2.0.17";
   var BEACON_BASE = "https://mavro-beacon.dh85023.workers.dev";
   var PUBLIC_KEY_SPKI_B64 = "MCowBQYDK2VwAyEAaGfjzqREZBpNLnIGiq4ipjbLYdW/tr6je3gGBDkYwRA=";
   var TRIAL_DAYS = 0;
@@ -1238,9 +1238,18 @@ body.light .solo-dev-phone{background:linear-gradient(135deg,#ecfdf5,#d1fae5);co
         return okRes({ ok: true });
       }
       if (method === "POST") {
+        if (body && body.action === "addSupplier") {
+          var newSupName = String(body.name || "").trim();
+          if (!newSupName) return errRes("أدخل اسم المورد", 400);
+          var createdSup = { id: uid("sup"), name: newSupName, phone: String(body.phone || "").trim(), company: String(body.company || "").trim(), balance: 0 };
+          DB.suppliers.unshift(createdSup);
+          addAudit("إضافة مورد", createdSup.name);
+          persist();
+          return okRes(createdSup, 201);
+        }
         var prodP = DB.products.find(function (x) { return x.id === body.productId; });
         var supP = DB.suppliers.find(function (x) { return x.id === body.supplierId; });
-        var qtyP = Math.max(1, num(body.qty || 1));
+        var qtyP = Math.max(0.001, num(body.qty || 0));
         var costP = money(body.cost);
         var totP = money(qtyP * costP);
         var paidP = body.paidAmount != null ? money(body.paidAmount) : totP;
@@ -5010,6 +5019,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         }
       }
       else if (kind === "warehouse") item = (state.warehouses || []).find(function(x){ return x.id === id; });
+      else if (kind === "addSupplier") item = { id: "new", name: "", phone: "", company: "" };
       else if (kind === "settleCustomer") item = (state.customers || []).find(function(x){ return x.id === id; });
       else if (kind === "addProduct") item = { barcode: /^\d{4,20}$/.test(String(state.prodSearch||"").trim()) ? String(state.prodSearch).trim() : "" };
       if (!item) return;
@@ -5251,6 +5261,25 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         if (isNaN(actQty) || actQty < 0) { if (btn) { btn.disabled = false; btn.textContent = "اعتماد الجرد"; } return toast("أدخل كمية جرد صحيحة"); }
         r = await api("/api/warehouses", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "stocktake", productId: it.id, barcode: it.barcode, actualQty: actQty }) });
         if (r && r.ok) { state.editModal = null; render(); if (r.queued) { toast("⏳ تم حفظ الجرد محلياً — سيتزامن فور الاتصال"); } else { toast("📋 تم اعتماد الجرد وتحديث الرصيد إلى " + actQty); loadTab("inventory", true); } return; }
+      } else if (k === "addSupplier") {
+        var sName = (document.getElementById("emSupName") && document.getElementById("emSupName").value || "").trim();
+        var sPhone = (document.getElementById("emSupPhone") && document.getElementById("emSupPhone").value || "").trim();
+        var sComp = (document.getElementById("emSupComp") && document.getElementById("emSupComp").value || "").trim();
+        if (!sName) { if (btn) { btn.disabled = false; btn.textContent = "حفظ وإضافة المورد"; } return toast("أدخل اسم المورد"); }
+        r = await api("/api/purchases", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "addSupplier", name: sName, phone: sPhone, company: sComp }) });
+        if (r && r.ok) {
+          var newSup = (r.data && r.data.id) ? r.data : { id: "sup-" + Date.now(), name: sName, phone: sPhone, company: sComp, balance: 0 };
+          if (!Array.isArray(state.suppliers)) state.suppliers = [];
+          if (!state.suppliers.some(function(x){ return String(x.id) === String(newSup.id); })) state.suppliers.unshift(newSup);
+          if (state.purForm) state.purForm.supplierId = String(newSup.id);
+          state.editModal = null;
+          render();
+          toast(r.queued ? "⏳ تم حفظ المورد محلياً — سيتزامن مع الكمبيوتر فور الاتصال" : "🚚 تم إضافة المورد بنجاح");
+          if (!r.queued && window._mavro && window._mavro.loadPurchasesData) window._mavro.loadPurchasesData();
+          return;
+        }
+        if (btn) { btn.disabled = false; btn.textContent = "حفظ وإضافة المورد"; }
+        return toast((r && r.data && r.data.error) || "تعذر إضافة المورد");
       } else if (k === "warehouse") {
         var wName = (document.getElementById("emWName").value || "").trim();
         var wLoc = (document.getElementById("emWLoc").value || "").trim();
@@ -7484,6 +7513,12 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         emBody = '<div class="muted" style="margin-bottom:10px">الصنف: <strong style="color:var(--txt)">'+esc(ei.name)+'</strong> • الرصيد بالسيستم: <strong style="color:var(--accent)">'+esc(ei.stock)+'</strong></div>' +
           '<input id="emActQty" type="text" inputmode="decimal" value="'+esc(ei.stock)+'" placeholder="الكمية الفعلية بعد الجرد"/>' +
           '<button type="submit" class="btn">اعتماد الجرد</button>';
+      } else if (ek === "addSupplier") {
+        emTitle = "🚚 إضافة مورد جديد";
+        emBody = '<input id="emSupName" value="" placeholder="اسم المورد" style="margin-bottom:10px"/>' +
+          '<input id="emSupPhone" type="tel" dir="ltr" value="" placeholder="رقم الهاتف (اختياري)" style="margin-bottom:10px"/>' +
+          '<input id="emSupComp" value="" placeholder="اسم الشركة / المصنع (اختياري)" style="margin-bottom:10px"/>' +
+          '<button type="submit" class="btn">حفظ وإضافة المورد</button>';
       } else if (ek === "warehouse") {
         emTitle = "✏️ تعديل بيانات المخزن";
         emBody = '<input id="emWName" value="'+esc(ei.name||'')+'" placeholder="اسم المخزن"/>' +
@@ -8209,7 +8244,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     }
     return 0;
   }
-  var MAVRO_SOLO_OTA_VERSION = "2.0.16";
+  var MAVRO_SOLO_OTA_VERSION = "2.0.17";
   async function checkApkUpdate(manual) {
     if (_otaBusy) {
       if (manual) toast("🔍 جاري التحقق من تحديثات MAVRO SOLO...");
@@ -8282,9 +8317,11 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         } else {
           _pendingOtaHtml = html;
           state.apkUpdate = { version: latestVer, applying: false };
-          if (!isUserTyping() && !state.posCheckoutModal && !state.posReceipt) {
-            toast("🚀 تم العثور على تحديث جديد لـ MAVRO SOLO (v" + latestVer + ") — جاري التثبيت تلقائياً...");
-            setTimeout(function(){ applyOtaUpdate(); }, 900);
+          var isSoloOutside = Boolean(window.__MAVRO_SOLO_ENGINE__ && ((window.__MAVRO_SOLO_ENGINE__.isLocked && window.__MAVRO_SOLO_ENGINE__.isLocked()) || (window.__MAVRO_SOLO_ENGINE__.isOnboarded && !window.__MAVRO_SOLO_ENGINE__.isOnboarded())));
+          if (manual || isSoloOutside || (!isUserTyping() && !state.posCheckoutModal && !state.posReceipt)) {
+            try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch(_b){}
+            toast("🚀 تم العثور على تحديث جديد لـ MAVRO SOLO (v" + latestVer + ") — جاري التثبيت فوراً...");
+            setTimeout(function(){ applyOtaUpdate(); }, 600);
           } else {
             render();
             if (manual) toast("🚀 يتوفر إصدار جديد لـ MAVRO SOLO جاهز للتثبيت (v" + latestVer + ")");
@@ -8313,7 +8350,12 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           localStorage.setItem("mavro_solo_ota_prev_ver", curVer);
         }
       } catch(bkErr){}
-      localStorage.setItem("mavro_solo_ota_html", _pendingOtaHtml);
+      try {
+        localStorage.setItem("mavro_solo_ota_html", _pendingOtaHtml);
+      } catch(_qErr) {
+        try { localStorage.removeItem("mavro_solo_ota_prev_html"); localStorage.removeItem("mavro_solo_ota_prev_ver"); } catch(_c){}
+        localStorage.setItem("mavro_solo_ota_html", _pendingOtaHtml);
+      }
       localStorage.setItem("mavro_solo_ota_ver", state.apkUpdate.version);
       localStorage.removeItem("mavro_solo_ota_bad_ver");
       sessionStorage.removeItem("mavro_solo_ota_booting");
