@@ -575,7 +575,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.239";
+const MAVRO_APP_VERSION = "48.8.240";
 const MAVRO_REQUIRED_NATIVE_CODE = 4808209;
 const MAVRO_NATIVE_APK_URL = "https://github.com/OmarZ11511/Mavro-Updates/raw/main/MAVRO-Manager-RELEASE.apk";
 
@@ -1781,7 +1781,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         if (r.data.sessionToken) state.sessionToken = r.data.sessionToken;
         try {
         vaultSet("mavro_apk_owner_session", JSON.stringify(state.user));
-        vaultSet("mavro_apk_reauth_creds", JSON.stringify({ u: u, p: p }));
+        vaultSet("mavro_apk_reauth_creds", JSON.stringify({ u: creds.u, p: creds.p }));
       } catch(e){}
         return true;
       }
@@ -1918,11 +1918,18 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           render();
           return res;
         }
-        // Permanent Stay-Logged-In (48.8.185): on 401 session expiry, silently refresh token instead of logging out!
-        if (res.status === 401 && path.indexOf("/api/auth") === -1) {
+        // Permanent Stay-Logged-In (48.8.240): on 401 session expiry, await silent re-auth & retry request once!
+        if (res.status === 401 && path.indexOf("/api/auth") === -1 && !(opts && opts._retriedAuth)) {
           activeUrl = u;
-          silentAutoReauth();
-          return res;
+          var reOk = await silentAutoReauth();
+          if (reOk) {
+            var retryOpts = Object.assign({}, opts || {}, { _retriedAuth: true });
+            var retryRes = await fetchJsonTry(u, path, retryOpts, reqTms);
+            if (retryRes && retryRes.ok) return retryRes;
+          }
+          // Server IS online! Never falsely show "غير متصل" for an expired session token.
+          state.offline = false;
+          return { ok: false, status: 401, data: { error: "auth_expired", authExpired: true } };
         }
         // If server responded with ANY real JSON HTTP error (4xx or 5xx), do NOT enqueue or lie as offline!
         if (res.status && res.status >= 400) {
@@ -2238,6 +2245,15 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         }
         state.lastSync = String(res.data.serverTime || new Date().toLocaleTimeString("ar-EG-u-nu-latn",{hour:"2-digit",minute:"2-digit"})).replace(/[\u0660-\u0669]/g,function(d){return String(d.charCodeAt(0)-0x0660);}).replace(/([0-9]{1,2}:[0-9]{2}):[0-9]{2}/, "$1");
         saveCache();
+      } else if (res && (res.status === 401 || (res.data && res.data.authExpired))) {
+        window.__mavroOfflineStrikes = 0;
+        window.__mavroLastContactAt = Date.now();
+        state.offline = false;
+        // Session expired after PC restart/update: keep QR pairing intact, return smoothly to login screen
+        state.user = null;
+        try { vaultRemove("mavro_apk_owner_session"); localStorage.removeItem("mavro_manager_mobile_user"); } catch(e){}
+        toast("🔐 انتهت الجلسة القديمة — سجّل الدخول من جديد لتحديث البيانات");
+        render();
       } else {
         window.__mavroOfflineStrikes = (window.__mavroOfflineStrikes || 0) + 1;
         var staleContact = (Date.now() - (window.__mavroLastContactAt || 0)) > 35000;
