@@ -380,7 +380,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.204";
+const MAVRO_APP_VERSION = "48.8.205";
   // Device pairToken, ownerSession, and tlsPin are NEVER stored in plaintext localStorage!
   var _mavroWebCryptoKey = null;
   function _openVaultIdb(){
@@ -803,6 +803,37 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       okBtn.onclick = function(){ fin(true); };
       noBtn.onclick = function(){ fin(false); };
     });
+  }
+
+  var __centerAlertOpen = false;
+  function showCenterAlert(title, msg){
+    try {
+      if (document.activeElement && document.activeElement.blur) document.activeElement.blur();
+      var wrap = document.getElementById("mavroCenterAlert");
+      if (!wrap) {
+        wrap = document.createElement("div");
+        wrap.id = "mavroCenterAlert";
+        wrap.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(15,23,42,.58);backdrop-filter:blur(4px);-webkit-backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:20px;-webkit-tap-highlight-color:transparent";
+        wrap.onclick = function(){ closeCenterAlert(); };
+        document.body.appendChild(wrap);
+      }
+      wrap.innerHTML =
+        '<div onclick="event.stopPropagation()" style="width:100%;max-width:305px;border-radius:22px;padding:22px 18px 18px;text-align:center;background:var(--card,#ffffff);color:var(--txt,#0f172a);border:1.5px solid rgba(225,29,72,.32);box-shadow:0 24px 64px rgba(0,0,0,.44)">' +
+          '<div style="width:52px;height:52px;margin:0 auto 12px;border-radius:16px;background:rgba(225,29,72,.13);display:flex;align-items:center;justify-content:center;font-size:26px">⛔</div>' +
+          '<div style="font-size:15.5px;font-weight:900;color:#e11d48;margin-bottom:6px">' + esc(title || "تنبيه") + '</div>' +
+          '<div style="font-size:13.5px;font-weight:700;line-height:1.6;opacity:.92;margin-bottom:16px">' + esc(msg || "") + '</div>' +
+          '<button type="button" onclick="_mavro.closeCenterAlert()" style="width:100%;padding:11px;border-radius:13px;border:none;background:linear-gradient(135deg,#e11d48,#be123c);color:#ffffff;font-family:inherit;font-size:14px;font-weight:900;cursor:pointer;box-shadow:0 4px 14px rgba(225,29,72,.32)">حسناً</button>' +
+        '</div>';
+      wrap.style.display = "flex";
+      __centerAlertOpen = true;
+    } catch(e){}
+  }
+  function closeCenterAlert(){
+    __centerAlertOpen = false;
+    try {
+      var wrap = document.getElementById("mavroCenterAlert");
+      if (wrap) { wrap.style.display = "none"; wrap.innerHTML = ""; }
+    } catch(e){}
   }
 
   function toast(msg){
@@ -3773,7 +3804,9 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         if (el) { el.focus(); try { el.select(); } catch(e){} }
       }, 40);
     },
+    closeCenterAlert: function(){ closeCenterAlert(); },
     posCloseQtyModal: function(){
+      try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch(e){}
       state.posQtyModal = null;
       render();
     },
@@ -3799,7 +3832,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var qm = state.posQtyModal;
       if (!qm) return;
       var q = Number(qm.qty || 0);
-      if (!isFinite(q) || q < 0) return toast("⚠️ أدخل كمية صحيحة");
+      if (!isFinite(q) || q < 0) return showCenterAlert("كمية غير صالحة", "يُرجى إدخال كمية صحيحة");
       if (q === 0) {
         state.posCart = (state.posCart || []).filter(function(c){ return String(c.productId) !== String(qm.productId); });
         state.posQtyModal = null;
@@ -3809,7 +3842,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       }
       var allowNeg = Boolean(state.settings && state.settings.allowNegativeStock);
       if (!allowNeg && Number(qm.stock || 0) < q) {
-        return toast("⛔ الرصيد المتاح من «" + qm.name + "» هو " + qm.stock + " فقط");
+        return showCenterAlert("الرصيد غير كافٍ", "الرصيد المتاح من «" + qm.name + "» هو " + qm.stock + " فقط");
       }
       var existing = (state.posCart || []).find(function(c){ return String(c.productId) === String(qm.productId); });
       var cleanQty = Number(q.toFixed(3));
@@ -3826,8 +3859,9 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           qty: cleanQty
         });
       }
+      try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch(e){}
       state.posQtyModal = null;
-      render();
+      requestAnimationFrame(function(){ render(); });
     },
     posCloseCheckout: function(){
       state.posCheckoutModal = false;
@@ -3841,7 +3875,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var existing = (state.posCart || []).find(function(c){ return String(c.productId) === String(p.id); });
       var nextQty = existing ? (Number(existing.qty || 0) + 1) : 1;
       if (!allowNeg && stk < nextQty) {
-        return toast("⛔ الرصيد المتاح من «" + p.name + "» هو " + stk + " فقط");
+        return showCenterAlert("الرصيد غير كافٍ", "الرصيد المتاح من «" + p.name + "» هو " + stk + " فقط");
       }
       if (existing) {
         existing.qty = Number(nextQty.toFixed(3));
@@ -3881,7 +3915,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       } else {
         var allowNeg = Boolean(state.settings && state.settings.allowNegativeStock);
         if (!allowNeg && Number(item.stock || 0) < nextQty) {
-          return toast("⛔ الرصيد المتاح هو " + item.stock + " فقط");
+          return showCenterAlert("الرصيد غير كافٍ", "الرصيد المتاح من «" + item.name + "» هو " + item.stock + " فقط");
         }
         item.qty = nextQty;
       }
@@ -5644,7 +5678,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '<span style="font-size:12px;font-weight:800;color:#059669">إجمالي الصنف</span>' +
           '<strong id="mPosQuickQtyTotal" style="font-size:16px;font-weight:900;color:#059669">'+num(estTot)+' '+esc(cur)+'</strong>' +
         '</div>' +
-        '<button type="button" onclick="_mavro.posApplyQtyModal()" style="width:100%;padding:12px;border-radius:13px;background:linear-gradient(135deg,#059669,#10b981);border:none;color:#fff;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 4px 12px rgba(16,185,129,.35)">✅ اعتماد الكمية في السلة</button>' +
+        '<button type="button" onclick="_mavro.posApplyQtyModal()" style="width:100%;padding:12px;border-radius:13px;background:linear-gradient(135deg,#059669,#10b981);border:none;color:#fff;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 4px 12px rgba(16,185,129,.35);-webkit-tap-highlight-color:transparent">✅ اعتماد الكمية في السلة</button>' +
       '</div></div>';
     })() : '') + (state.posReceipt ? (function(){
       var inv = state.posReceipt;
@@ -5695,6 +5729,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     var now = Date.now();
     if (now - lastBackHandledAt < 180) return;
     lastBackHandledAt = now;
+    if (__centerAlertOpen) { closeCenterAlert(); return; }
     if (state.scanning) { stopCamera(); render(); return; }
     if (state.barcodeScanTarget) { _mavro.stopBarcodeScan(); return; }
     if (state.posQtyModal) { state.posQtyModal = null; render(); return; }
