@@ -554,6 +554,7 @@ window.onerror = function(msg, src, line) {
     labelOverrides: {},
     otpModal: null,
     auditDetailModal: null,
+    invoiceAuditModal: null,
     partialReturnModal: null,
     deliveryReceiptModal: null,
     delPartialReturnModal: null,
@@ -575,7 +576,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.254";
+const MAVRO_APP_VERSION = "48.8.255";
 const MAVRO_REQUIRED_NATIVE_CODE = 4808209;
 const MAVRO_NATIVE_APK_URL = "https://github.com/OmarZ11511/Mavro-Updates/raw/main/MAVRO-Manager-RELEASE.apk";
 
@@ -3772,6 +3773,29 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       state.deliveryReceiptModal = ord;
       render();
     },
+    openInvoiceAudit: async function(kind, id){
+      var item = null;
+      if (kind === "delivery") {
+        item = (state.deliveryOrders || []).find(function(o){ return String(o.id) === String(id); }) || null;
+      } else {
+        item = (state.invoices || []).find(function(x){ return String(x.id) === String(id); }) || null;
+      }
+      if (!item) return;
+      state.invoiceAuditModal = { kind: kind, item: item, loading: true };
+      render();
+      try {
+        var fresh = await api("/api/audit", { method: "GET" });
+        if (Array.isArray(fresh)) state.auditLogs = fresh;
+      } catch(e){}
+      if (state.invoiceAuditModal) {
+        state.invoiceAuditModal.loading = false;
+        render();
+      }
+    },
+    closeInvoiceAudit: function(){
+      state.invoiceAuditModal = null;
+      render();
+    },
     openDeliveryReceiptById: async function(id, fallbackAudit){
       var sid = String(id || "").trim();
       var local = (state.deliveryOrders || []).find(function(x){ return String(x.id) === sid || (x.orderNumber && String(x.orderNumber) === sid); });
@@ -6353,7 +6377,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
                 '<div style="font-size:14.5px;font-weight:900;color:'+(isRet?'var(--red)':'var(--accent)')+';white-space:nowrap">'+num(inv.total)+' ج.م</div>' +
               '</div>' +
               '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:7px">' +
-                '<span class="badge '+(isRet?'b-rose':'b-green')+'" style="font-size:11px;padding:2px 8px;white-space:nowrap">'+stTxt+'</span>' +
+                '<span class="badge '+(isRet?'b-rose':'b-green')+'" onclick="event.stopPropagation();_mavro.openInvoiceAudit(\'invoice\',\''+escJs(inv.id)+'\')" style="font-size:11px;padding:2px 8px;white-space:nowrap;cursor:pointer" title="اضغط لعرض مين قام بالحركة والمشرف والوقت">'+stTxt+' 🔍</span>' +
                 (inv._pendingSync?'<span class="badge b-amber" onclick="event.stopPropagation();_mavro.flushQueue()" style="font-size:11px;padding:2px 8px;white-space:nowrap;cursor:pointer">⏳ بانتظار المزامنة</span>':'') +
                 '<span class="badge b-blue" style="font-size:11px;padding:2px 8px;white-space:nowrap">👤 '+esc(cleanUser(inv.cashierName,'المسؤول'))+'</span>' +
               '</div>' +
@@ -6560,7 +6584,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           var stLbl = o.status === "returned" ? "مرتجع" : o.status === "settled" ? "مورّدة للدرج" : o.status === "delivered" ? "تم التوصيل" : o.status === "on_way" ? "في الطريق" : "أوردر دليفري";
           var stCls = o.status === "returned" ? "b-rose" : o.status === "settled" ? "b-blue" : o.status === "delivered" ? "b-green" : "b-amber";
           return '<div class="card row" onclick="_mavro.openDeliveryReceiptById(\''+escJs(o.id)+'\')" style="cursor:pointer">' +
-            '<div style="min-width:0;flex:1"><strong style="font-family:Arial;white-space:nowrap">'+esc(dCode)+'</strong> <span class="badge '+stCls+'" style="white-space:nowrap">'+stLbl+'</span>' +
+            '<div style="min-width:0;flex:1"><strong style="font-family:Arial;white-space:nowrap">'+esc(dCode)+'</strong> <span class="badge '+stCls+'" onclick="event.stopPropagation();_mavro.openInvoiceAudit(\'delivery\',\''+escJs(o.id)+'\')" style="white-space:nowrap;cursor:pointer" title="اضغط لعرض مين قام بالحركة والمشرف والوقت">'+stLbl+' 🔍</span>' +
             '<div class="muted" style="margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">🛵 دليفري • '+esc(o.customerName||'عميل')+' • '+dt(o.createdAt)+'</div></div>' +
             '<div style="font-weight:900;color:var(--accent);white-space:nowrap">'+num(o.total)+' ج.م</div></div>';
         }).join("") : '<div class="card muted" style="text-align:center;padding:18px">لا توجد فواتير دليفري مسجلة بعد</div>';
@@ -6573,7 +6597,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
               '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0">' +
                 '<strong style="font-size:13.5px;white-space:nowrap">🧾 '+esc(inv.invoiceNumber)+'</strong>' +
-                '<span class="badge '+(isRet?'b-rose':'b-green')+'" style="font-size:11px;padding:2px 8px;white-space:nowrap">'+(isRet?'مرتجع':'مكتملة')+'</span>' +
+                '<span class="badge '+(isRet?'b-rose':'b-green')+'" onclick="event.stopPropagation();_mavro.openInvoiceAudit(\'invoice\',\''+escJs(inv.id)+'\')" style="font-size:11px;padding:2px 8px;white-space:nowrap;cursor:pointer" title="اضغط لعرض مين قام بالحركة والمشرف والوقت">'+(isRet?'مرتجع':'مكتملة')+' 🔍</span>' +
                 (inv._pendingSync?'<span class="badge b-amber" onclick="event.stopPropagation();_mavro.flushQueue()" style="font-size:11px;padding:2px 8px;white-space:nowrap;cursor:pointer">⏳ بانتظار المزامنة</span>':'') +
               '</div>' +
               '<div style="font-size:14.5px;font-weight:900;color:'+(isRet?'var(--red)':'var(--accent)')+';white-space:nowrap">'+num(inv.total)+' ج.م</div>' +
@@ -7135,8 +7159,8 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             '<div style="font-weight:900;font-size:14px;margin-bottom:4px">'+esc(it.title||"عنصر محذوف")+'</div>' +
             (it.details ? '<div class="muted" style="font-size:12px;margin-bottom:8px;line-height:1.5">'+esc(it.details)+'</div>' : '') +
             '<div class="row" style="justify-content:flex-start;gap:8px;margin-top:6px">' +
-              '<button type="button" class="btn-sm" style="background:linear-gradient(135deg,#059669,#047857);color:#fff;flex:1" onclick="_mavro.restoreTrashItem(''+escJs(it.id)+'')">♻️ استرجاع الآن</button>' +
-              '<button type="button" class="btn-sm btn-rose" onclick="_mavro.purgeTrashItem(''+escJs(it.id)+'',''+escJs(it.title||"")+'')">🗑️ حذف نهائي</button>' +
+              '<button type="button" class="btn-sm" style="background:linear-gradient(135deg,#059669,#047857);color:#fff;flex:1" onclick="_mavro.restoreTrashItem(\''+escJs(it.id)+'\')">♻️ استرجاع الآن</button>' +
+              '<button type="button" class="btn-sm btn-rose" onclick="_mavro.purgeTrashItem(\''+escJs(it.id)+'\',\''+escJs(it.title||"")+'\')">🗑️ حذف نهائي</button>' +
             '</div></div>';
         }).join("") : '<div class="card muted" style="text-align:center;padding:28px">🗑️ سلة المحذوفات فارغة حالياً — أي فاتورة أو صنف أو سجل يتم حذفه من الكمبيوتر أو الموبايل سيظهر هنا فوراً</div>');
       }
@@ -7461,6 +7485,69 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
                   '</div>'
                 : '') +
             '</div>') +
+      '</div></div>';
+    } else if (state.invoiceAuditModal) {
+      var iam = state.invoiceAuditModal;
+      var iaItem = iam.item || {};
+      var iaKind = iam.kind || "invoice";
+      var iaNum = iaKind === "delivery" ? String(iaItem.orderNumber || iaItem.id || "") : String(iaItem.invoiceNumber || iaItem.id || "");
+      var iaId = String(iaItem.id || "");
+      var iaCur = (state.settings && state.settings.currency) || "ج.م";
+      var iaLogs = (Array.isArray(state.auditLogs) ? state.auditLogs : []).filter(function(a){
+        var det = String(a.details || "");
+        var act = String(a.action || "");
+        if (iaKind === "delivery") {
+          return (iaId && det.indexOf("[DEL_ID:" + iaId + "]") >= 0) || (iaNum && det.toUpperCase().indexOf(iaNum.toUpperCase()) >= 0);
+        }
+        return (iaNum && det.toUpperCase().indexOf(iaNum.toUpperCase()) >= 0) || (iaId && det.indexOf(iaId) >= 0) || (iaNum && act.toUpperCase().indexOf(iaNum.toUpperCase()) >= 0);
+      });
+      var iaExtractAppr = function(d){
+        var s = String(d || "");
+        var m1 = s.match(/موافقة من مدير النظام \(([^)]+)\)/);
+        if (m1 && m1[1]) return m1[1].trim();
+        var m2 = s.match(/بتصريح (?:المدير|المشرف)\s*\(([^)]+)\)/);
+        if (m2 && m2[1]) return m2[1].trim();
+        var m3 = s.match(/المشرف:\s*([^—\n]+)/);
+        if (m3 && m3[1]) return m3[1].trim();
+        if (/بتصريح المدير|موافقة.*مدير/.test(s)) return "مدير النظام";
+        return "";
+      };
+      var iaIsRet = iaItem.status === "returned";
+      var iaIsCan = iaItem.status === "cancelled";
+      var iaCreator = cleanUser(iaItem.cashierName || iaItem.driverName || iaItem.username, "مدير النظام");
+      modalHtml = '<div class="modal-bg" onclick="if(event.target===this)_mavro.closeInvoiceAudit()"><div class="modal" style="max-height:85vh;display:flex;flex-direction:column;gap:10px">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--brd);padding-bottom:8px">' +
+          '<div><div style="font-weight:900;font-size:14.5px;color:var(--accent)">🛡️ سجل حركات ومسؤول '+(iaKind==="delivery"?"الطلب":"الفاتورة")+' '+esc(iaNum)+'</div><div class="muted" style="font-size:11px">المنفّذ والمشرف والوقت لكل حركة بيع أو مرتجع أو تعديل</div></div>' +
+          '<button type="button" class="btn-sm btn-red" style="width:auto;padding:6px 12px" onclick="_mavro.closeInvoiceAudit()">✕</button>' +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px">' +
+          '<div class="subcard" style="padding:8px 10px"><div class="muted" style="font-size:10.5px">👤 القائم بالبيع</div><div style="font-weight:900;margin-top:2px">'+esc(iaCreator)+'</div></div>' +
+          '<div class="subcard" style="padding:8px 10px"><div class="muted" style="font-size:10.5px">🕒 وقت الإصدار</div><div style="font-weight:900;margin-top:2px;font-size:11px">'+dt(iaItem.createdAt)+'</div></div>' +
+          '<div class="subcard" style="padding:8px 10px"><div class="muted" style="font-size:10.5px">📌 الحالة</div><div style="font-weight:900;margin-top:2px;color:'+(iaIsRet||iaIsCan?'var(--red)':'var(--green)')+'">'+(iaIsRet?'مرتجع':iaIsCan?'ملغاة':'مكتملة')+'</div></div>' +
+          '<div class="subcard" style="padding:8px 10px"><div class="muted" style="font-size:10.5px">💰 الإجمالي</div><div style="font-weight:900;margin-top:2px;color:var(--accent)">'+num(iaItem.total)+' '+esc(iaCur)+'</div></div>' +
+        '</div>' +
+        '<div style="overflow-y:auto;display:flex;flex-direction:column;gap:8px">' +
+          '<div class="muted" style="font-size:11.5px;font-weight:800">📋 الحركات والتعديلات المسجلة ('+iaLogs.length+')'+(iam.loading?' — جاري التحديث...':'')+'</div>' +
+          (iaLogs.length ? iaLogs.map(function(row){
+            var act = String(row.action || "حركة");
+            var detClean = String(row.details || "").replace(/\s*\[DEL_ID:[^\]]+\]/g, "").trim();
+            var who = cleanUser(row.username, "مدير النظام");
+            var appr = iaExtractAppr(detClean) || who;
+            var isR = /مرتجع|إلغاء/.test(act);
+            var isE = /تعديل/.test(act);
+            return '<div class="subcard" style="padding:10px;border:1px solid '+(isR?'rgba(244,63,94,.45)':isE?'rgba(245,158,11,.45)':'var(--brd)')+';display:flex;flex-direction:column;gap:5px">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap">' +
+                '<span class="badge '+(isR?'b-rose':isE?'b-amber':'b-blue')+'" style="font-size:11px;padding:2px 8px">'+esc(act)+'</span>' +
+                '<span class="muted" style="font-size:11px;font-weight:700">🕒 '+dt(row.createdAt)+'</span>' +
+              '</div>' +
+              '<div style="font-size:12px;font-weight:800;display:flex;flex-wrap:wrap;gap:10px">' +
+                '<span>👤 المنفّذ: <strong style="color:var(--accent)">'+esc(who)+'</strong></span>' +
+                '<span>🛡️ المشرف: <strong style="color:var(--green)">'+esc(appr)+'</strong></span>' +
+              '</div>' +
+              (detClean ? '<div class="muted" style="font-size:11.5px;line-height:1.5;padding-top:4px;border-top:1px dashed var(--brd)">'+esc(detClean)+'</div>' : '') +
+            '</div>';
+          }).join("") : '<div class="subcard muted" style="text-align:center;padding:14px;font-size:12px">لا توجد حركات مرتجع أو تعديل إضافية مسجلة على هذه الفاتورة غير عملية الإصدار الأساسية.</div>') +
+        '</div>' +
       '</div></div>';
     } else if (state.auditDetailModal) {
       var am = state.auditDetailModal;
