@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '2.0.32';
+  var BUNDLED_VER = '2.0.36';
   window.__MAVRO_SOLO_OTA_MARKER__ = 'MAVRO_SOLO_STANDALONE_ONLY';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
@@ -296,7 +296,7 @@ body.light .solo-dev-name{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 5
 (function () {
   "use strict";
 
-  var SOLO_VERSION = "2.0.32";
+  var SOLO_VERSION = "2.0.36";
   var BEACON_BASE = "https://mavro-beacon.dh85023.workers.dev";
   var PUBLIC_KEY_SPKI_B64 = "MCowBQYDK2VwAyEAaGfjzqREZBpNLnIGiq4ipjbLYdW/tr6je3gGBDkYwRA=";
   var TRIAL_DAYS = 0;
@@ -966,7 +966,32 @@ body.light .solo-dev-name{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 5
           var it = items[i];
           var prod = DB.products.find(function (x) { return x.id === it.productId || x.id === it.id; });
           var qty = Math.max(0.01, num(it.qty || 1));
+          var fifoOnSolo = !DB.settings || DB.settings.fifoBatchPricing !== false;
           var price = money(it.price != null ? it.price : (prod ? prod.price : 0));
+          if (prod && Array.isArray(prod.batches) && prod.batches.length) {
+            var activeB = prod.batches.filter(function (b) { return num(b.qty) > 0; });
+            if (fifoOnSolo && (!body.priceMode || body.priceMode === "retail") && activeB.some(function (b) { return num(b.sellPrice) > 0; })) {
+              var remP = qty, wTot = 0;
+              for (var bi = 0; bi < activeB.length && remP > 0; bi++) {
+                var tk = Math.min(num(activeB[bi].qty), remP);
+                var bp = num(activeB[bi].sellPrice) > 0 ? num(activeB[bi].sellPrice) : num(prod.price);
+                wTot += tk * bp;
+                remP = Number((remP - tk).toFixed(4));
+              }
+              if (remP > 0) wTot += remP * num(prod.price);
+              price = money(wTot / qty);
+            }
+            var remD = qty;
+            for (var bj = 0; bj < prod.batches.length && remD > 0; bj++) {
+              var availB = num(prod.batches[bj].qty);
+              if (availB <= 0) continue;
+              var cutB = Math.min(availB, remD);
+              prod.batches[bj].qty = Number((availB - cutB).toFixed(3));
+              remD = Number((remD - cutB).toFixed(4));
+            }
+            var nextAct = prod.batches.find(function (b) { return num(b.qty) > 0 && num(b.sellPrice) > 0; });
+            prod.activeFifoPrice = nextAct ? money(nextAct.sellPrice) : money(prod.price);
+          }
           var cost = money(prod ? prod.cost : 0);
           var lineTotal = money(price * qty);
           subtotal += lineTotal;
@@ -1576,10 +1601,21 @@ body.light .solo-dev-name{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 5
         if (prodP) {
           var oldS = Math.max(0, num(prodP.stock));
           var oldC = Math.max(0, num(prodP.cost));
+          var newSp = body.sellPrice != null && String(body.sellPrice).trim() !== "" && num(body.sellPrice) > 0 ? money(body.sellPrice) : 0;
           if (body.type === "return") {
             prodP.stock = money(Math.max(0, oldS - qtyP));
           } else {
             prodP.cost = oldS + qtyP > 0 ? money((oldS * oldC + qtyP * costP) / (oldS + qtyP)) : costP;
+            if (newSp > 0) {
+              if (!Array.isArray(prodP.batches)) prodP.batches = [];
+              if (prodP.batches.length === 0 && oldS > 0) {
+                prodP.batches.push({ id: uid("bat"), qty: oldS, cost: oldC, sellPrice: money(prodP.price), expiry: prodP.expiry || "", createdAt: nowIso() });
+              }
+              prodP.batches.push({ id: uid("bat"), qty: qtyP, cost: costP, sellPrice: newSp, expiry: String(body.expiry || "").trim(), createdAt: nowIso() });
+              prodP.price = newSp;
+              var firstActSolo = prodP.batches.find(function (b) { return num(b.qty) > 0 && num(b.sellPrice) > 0; });
+              prodP.activeFifoPrice = firstActSolo ? money(firstActSolo.sellPrice) : newSp;
+            }
             prodP.stock = money(oldS + qtyP);
           }
         }
@@ -1786,6 +1822,7 @@ body.light .solo-dev-name{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 5
     }
 
     if (p === "/api/settings") {
+      if (DB.settings && DB.settings.fifoBatchPricing === undefined) DB.settings.fifoBatchPricing = true;
       if (method === "GET") return okRes(DB.settings);
       Object.assign(DB.settings, body);
       persist();
@@ -2133,7 +2170,7 @@ window.onerror = function(msg, src, line) {
     supermarket: [
       { k: "supermarket_dairy", r: /لبن|حليب|جبن|زباد|قشط|زبد|سمن|بيض|ألبان|البان|milk|cheese|dairy/i },
       { k: "supermarket_drinks", r: /مياه|عصير|بيبس|كولا|شاي|نسكافي|مشروب|سفن|سبرايت|فانتا|صودا|water|juice|soda|cola/i },
-      { k: "supermarket_grocery", r: /أرز|ارز|سكر|مكرون|زيت|دقيق|صلص|فول|عدس|تونة|معلب|بقال|حبوب|rice|pasta|sugar|oil/i },
+      { k: "supermarket_grocery", r: /أرز|ارز|سكر|مكرون|زيت|دقيق|صلص|فول|عدس|(?:^|\s)تونة|معلب|بقال|حبوب|rice|pasta|sugar|oil/i },
       { k: "supermarket_snacks", r: /شيبس|شوكولات|بسكو|ويفر|حلو|كيك|سناك|مقرمش|chips|choco|snack/i },
       { k: "supermarket_detergent", r: /مسحوق|صابون|منظف|كلور|أريال|برسيل|داوني|شامبو|مناديل|تنظيف|deterg|soap|clean/i }
     ],
@@ -2141,7 +2178,7 @@ window.onerror = function(msg, src, line) {
       { k: "pharmacy_pills", r: /أقراص|اقراص|كبسول|دواء|مسكن|مضاد|بنادول|باراسيتامول|أسبرين|قرص|tab|cap|pill/i },
       { k: "pharmacy_syrup", r: /شراب|قطر|نقط|سيروب|كح|مذيب|بلغم|محلول|syrup|drop/i },
       { k: "pharmacy_vitamins", r: /فيتامين|مكمل|أوميجا|اوميجا|كالسيوم|حديد|زنك|ماغنسيوم|vitamin|supp/i },
-      { k: "pharmacy_device", r: /جهاز|ضغط|سكر|ترمومتر|حرار|كمام|شاش|قطن|إسعاف|اسعاف|سرنج|قياس|device|meter/i }
+      { k: "pharmacy_device", r: /جهاز|ضغط|سكر|ترمومتر|حرار|كمام|شاش|قطن|إسعاف|اسعاف|سرنج|جهاز\s*قياس|مقياس|device|meter/i }
     ],
     restaurant: [
       { k: "restaurant_burger", r: /برجر|سندوتش|شاورما|مشوي|كفت|فراخ|دجاج|بطاطس|وجب|كريب|لحم|burger|grill|fries/i },
@@ -2163,7 +2200,7 @@ window.onerror = function(msg, src, line) {
     ],
     stationery: [
       { k: "stationery_pens", r: /قلم|أقلام|اقلام|ماركر|هايلايتر|ألوان|الوان|أستيك|براي|مسطر|pen|marker|color/i },
-      { k: "stationery_notebooks", r: /كشكول|دفتر|كراس|ورق|كتاب|كتب|ملف|فايل|دوسيه|نوت|notebook|paper|book/i },
+      { k: "stationery_notebooks", r: /كشكول|دفتر|كراس|أجند|اجند|مذكر|ورق|كتاب|كتب|ملف|فايل|دوسيه|نوت|notebook|paper|book/i },
       { k: "stationery_backpack", r: /شنط|حقيب|مقلم|هندس|برجل|آلة\s*حاسب|الة\s*حاسب|لانش|backpack|bag|calc/i }
     ],
     cosmetics: [
@@ -2178,7 +2215,7 @@ window.onerror = function(msg, src, line) {
       { k: "hardware_plumbing", r: /خلاط|حنفي|ماسور|مواسير|كوع|محبس|جلد|صرف|سيفون|سباك|تفلون|faucet|pipe|plumb/i }
     ],
     homeware: [
-      { k: "homeware_cookware", r: /حل|حلة|طاس|صيني|جرانيت|تيفال|ستانلس|طقم\s*طبخ|براد|كنك|أواني|اواني|pot|pan|cook/i },
+      { k: "homeware_cookware", r: /(?:^|\s)حلة|حلل|طاس|صيني|جرانيت|تيفال|ستانلس|طقم\s*طبخ|براد|كنك|أواني|اواني|pot|pan|cook/i },
       { k: "homeware_appliance", r: /خلاط|كاتل|غلاي|مكوا|مكنس|مروح|مفرم|هاند|كبة|ميكروويف|جهاز|blender|kettle|iron/i },
       { k: "homeware_cups", r: /كوب|أكواب|اكواب|مج|كاس|طبق|أطباق|اطباق|طقم\s*عشاء|ملاعق|شوك|سكاكين|زجاج|mug|cup|glass/i }
     ],
@@ -2202,11 +2239,60 @@ window.onerror = function(msg, src, line) {
     ]
   };
   window._mavroGenericPhoto = (MAVRO_REAL_PHOTOS && MAVRO_REAL_PHOTOS.generic_product) ? ("data:image/jpeg;base64," + MAVRO_REAL_PHOTOS.generic_product) : "";
+  var _mgrPhotoCache = {};
+  function _mgrIsNonsenseName(raw) {
+    var s = String(raw || "").trim();
+    if (s.length < 2) return true;
+    if (/^[\d\s\-_.,/#*+]+$/.test(s)) return true;
+    if (/(.)\1\1/.test(s)) return true;
+    var letters = s.replace(/[\s\d\-_.,]/g, "");
+    if (letters.length < 2) return true;
+    var uniq = {};
+    for (var i = 0; i < letters.length; i++) uniq[letters[i].toLowerCase()] = 1;
+    if (letters.length >= 4 && Object.keys(uniq).length <= 2) return true;
+    if (/^[A-Za-z\s\-]+$/.test(s)) {
+      var words = s.toLowerCase().split(/[\s\-]+/).filter(Boolean);
+      var ok = words.some(function (w) {
+        if (w.length <= 2) return false;
+        if (/[bcdfghjklmnpqrstvwxz]{4,}/i.test(w)) return false;
+        if (!/[aeiouy]/i.test(w)) return false;
+        if (/^([a-z]{1,2})\1{2,}$/.test(w)) return false;
+        return true;
+      });
+      if (!ok) return true;
+    }
+    return false;
+  }
+  var _MGR_ACT_HINT_AR = {
+    supermarket: "منتج سوبر ماركت", pharmacy: "دواء صيدلية", restaurant: "وجبة مطعم",
+    apparel: "ملابس", electronics: "إلكترونيات", stationery: "أدوات مكتبية",
+    cosmetics: "تجميل", hardware: "عدد وأدوات", homeware: "أدوات منزلية",
+    bakery: "مخبوزات", herbs: "عطارة", agriculture: "زراعة", autoparts: "قطع غيار سيارات"
+  };
+  var _MGR_ACT_HINT_EN = {
+    supermarket: "grocery", pharmacy: "medicine", restaurant: "food",
+    apparel: "clothing", electronics: "electronics", stationery: "stationery",
+    cosmetics: "cosmetics", hardware: "hardware tool", homeware: "kitchenware",
+    bakery: "bakery", herbs: "spices", agriculture: "agriculture", autoparts: "auto spare part"
+  };
+
+  // Instant Autonomous Cloud CDN Product Photo — 100% independent of PC, 0 bytes DB bloat, instant offline fallback via onerror
   function resolveRealProductPhoto(p){
-    if (p && p.imageData && String(p.imageData).trim().length > 10) return String(p.imageData);
-    var actRaw = (state && (state.storeActivity || (state.settings && state.settings.activity))) || (p && p.activity) || "";
+    if (p && p.imageData && String(p.imageData).trim().length > 15) return String(p.imageData);
+    var name = String((p && p.name) || "").trim();
+    if (!name || _mgrIsNonsenseName(name)) return window._mavroGenericPhoto;
+    var actRaw = (typeof state !== "undefined" && state && (state.storeActivity || (state.settings && state.settings.activity))) || (p && p.activity) || "";
     var act = _normActPhotoKey(actRaw);
-    var txt = String((p && p.name) || "") + " " + String((p && p.category) || "");
+    if (typeof navigator === "undefined" || navigator.onLine !== false) {
+      var isAr = /[\u0600-\u06FF]/.test(name);
+      var actHint = isAr ? (_MGR_ACT_HINT_AR[act] || "") : (_MGR_ACT_HINT_EN[act] || "");
+      var cat = String((p && p.category) || "").trim();
+      var safeCat = (cat && !/^(عام|أصناف عامة|general)$/i.test(cat)) ? cat : "";
+      var studio = isAr ? "منتج خلفية بيضاء" : "product isolated white background";
+      var q = [name, safeCat || actHint, studio].filter(Boolean).join(" ").trim();
+      return "https://tse2.mm.bing.net/th?q=" + encodeURIComponent(q) + "&w=260&h=260&c=7&rs=1&p=0";
+    }
+    var txt = name + " " + String((p && p.category) || "");
     var chosen = "";
     if (act && act !== "other" && _ACT_PHOTO_RULES[act]) {
       var list = _ACT_PHOTO_RULES[act];
@@ -4820,6 +4906,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             productId: f.productId,
             qty: qNum,
             cost: cNum,
+            sellPrice: f.type !== "return" && String(f.sellPrice || "").trim() !== "" ? Number(f.sellPrice) : undefined,
             paidAmount: paidVal,
             type: f.type === "return" ? "return" : "purchase",
             expiry: String(f.expiry || "").trim(),
@@ -4828,7 +4915,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         });
         if (r && r.ok && !(r.data && r.data.error)) {
           toast(f.type === "return" ? "✅ تم تسجيل مرتجع المشتريات وتحديث المخزون فوراً" : "✅ تم تسجيل فاتورة الشراء وتحديث المخزون فوراً");
-          state.purForm = { type: f.type, payMode: f.payMode || "cash", supplierId: f.supplierId, productId: "", prodSearch: "", qty: "", cost: "", paidAmount: "", expiry: "", dismissNotFound: false, dropdownClosed: false, batches: [] };
+          state.purForm = { type: f.type, payMode: f.payMode || "cash", supplierId: f.supplierId, productId: "", prodSearch: "", qty: "", cost: "", sellPrice: "", paidAmount: "", expiry: "", dismissNotFound: false, dropdownClosed: false, batches: [] };
           await _mavro.loadPurchasesData();
           loadTab("inventory", true);
         } else {
@@ -6762,7 +6849,37 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var mode = state.posPriceMode || "retail";
       if (mode === "semi" && Number(p.price2 || 0) > 0) return Number(p.price2);
       if (mode === "wholesale" && Number(p.price3 || 0) > 0) return Number(p.price3);
+      var fifoOn = !state.settings || state.settings.fifoBatchPricing !== false;
+      if (fifoOn && Number(p.activeFifoPrice || 0) > 0) return Number(p.activeFifoPrice);
       return Number(p.price || 0);
+    },
+    toggleFifoBatchPricing: async function(checked){
+      var nextVal = !!checked;
+      state.settings = Object.assign({}, state.settings || {}, { fifoBatchPricing: nextVal });
+      if (Array.isArray(state.posCart) && state.posCart.length) {
+        for (var i = 0; i < state.posCart.length; i++) {
+          var ci = state.posCart[i];
+          var pr = (state.products || []).find(function(x){ return String(x.id) === String(ci.productId); });
+          if (pr) ci.price = _mavro.posGetUnitPrice(pr);
+        }
+      }
+      saveCache();
+      render();
+      try {
+        var r = await api("/api/settings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ fifoBatchPricing: nextVal })
+        });
+        if (r && r.ok) {
+          toast(nextVal ? "✅ تم تفعيل السحب من السعر القديم أولاً تلقائياً" : "ℹ️ تم التحويل للبيع بالسعر الموحد الحديث");
+          loadTab("inventory", true);
+        } else {
+          toast("⚠️ تعذر حفظ الإعداد على الخادم");
+        }
+      } catch(e){
+        toast("⚠️ تعذر حفظ الإعداد");
+      }
     },
     posSetPriceMode: function(mode){
       var m = (mode === "semi" || mode === "wholesale") ? mode : "retail";
@@ -7181,6 +7298,10 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           if (!inv.createdAt) inv.createdAt = new Date().toISOString();
           if (!inv.status) inv.status = "completed";
           if (!inv.cashierName) inv.cashierName = cashierLabel;
+          if (!inv.paymentMethod) inv.paymentMethod = payMethod;
+          if (inv.subtotal == null) inv.subtotal = subtotal;
+          if (inv.discount == null) inv.discount = disc;
+          if (inv.tax == null) inv.tax = 0;
           if (inv.total == null) inv.total = totalEst;
         }
         _mavro._applyLocalPosSale(inv, cartCopy, payMethod, custId);
@@ -7226,6 +7347,17 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       try {
         state.receiptModal = inv;
         await _mavro.shareReceipt();
+      } finally {
+        state.receiptModal = prevRm;
+      }
+    },
+    posDownloadReceipt: async function(){
+      var inv = state.posReceipt;
+      if (!inv) return;
+      var prevRm = state.receiptModal;
+      try {
+        state.receiptModal = inv;
+        await _mavro.downloadReceipt();
       } finally {
         state.receiptModal = prevRm;
       }
@@ -7998,7 +8130,17 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             '<div class="inv-tile-s">عرض كل المخازن المسجلة ومواقعها</div>' +
           '</button>' +
         '</div>' +
-        '<button type="button" class="inv-tile" style="width:100%;margin-top:12px;flex-direction:row;align-items:center;justify-content:space-between;border:1.5px solid rgba(5,150,105,.35)" onclick="_mavro.setInvView(\'purchases\')">' +
+        '<label class="inv-tile" style="width:100%;margin-top:12px;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;border:2px solid ' + ((!state.settings || state.settings.fifoBatchPricing !== false) ? 'rgba(5,150,105,.62);background:rgba(16,185,129,.08)' : 'var(--brd)') + ';cursor:pointer;text-align:right">' +
+          '<div class="row" style="gap:11px;align-items:center;flex:1;min-width:0">' +
+            '<input type="checkbox" ' + ((!state.settings || state.settings.fifoBatchPricing !== false) ? 'checked ' : '') + 'onchange="_mavro.toggleFifoBatchPricing(this.checked)" style="width:22px;height:22px;margin:0;flex-shrink:0;accent-color:#059669;cursor:pointer"/>' +
+            '<div style="min-width:0">' +
+              '<div class="inv-tile-t" style="font-size:13.5px;line-height:1.4">🏷️ السحب من السعر القديم أولاً تلقائياً</div>' +
+              '<div class="inv-tile-s" style="margin-top:2px;line-height:1.45">يبيع الكمية القديمة بسعرها حتى تنفد ثم ينتقل للسعر الجديد تلقائياً</div>' +
+            '</div>' +
+          '</div>' +
+          '<span class="badge ' + ((!state.settings || state.settings.fifoBatchPricing !== false) ? 'b-green' : 'b-amber') + '" style="flex-shrink:0">' + ((!state.settings || state.settings.fifoBatchPricing !== false) ? 'مفعّل' : 'متوقف') + '</span>' +
+        '</label>' +
+        '<button type="button" class="inv-tile" style="width:100%;margin-top:10px;flex-direction:row;align-items:center;justify-content:space-between;border:1.5px solid rgba(5,150,105,.35)" onclick="_mavro.setInvView(\'purchases\')">' +
           '<div class="row" style="gap:12px"><div class="inv-tile-ic" style="background:rgba(5,150,105,.16);color:#059669">🛒</div><div><div class="inv-tile-t">المشتريات والتوريد للمخزن</div><div class="inv-tile-s">تسجيل فواتير الشراء ومرتجع الموردين وتحديث الرصيد فوراً</div></div></div>' +
           '<span class="badge b-green">'+(Array.isArray(state.purchases)?state.purchases.length:0)+' عملية</span>' +
         '</button>' +
@@ -8103,6 +8245,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               '<div><label class="muted" style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px">الكمية</label><input id="mPurQtyInp" type="number" step="any" dir="ltr" '+(purBatches.length?'readonly ':'')+'value="'+esc(purBatches.length&&purBatchQtySum>0?purBatchQtySum:pf.qty)+'" oninput="_mavro.purSetField(\'qty\',this.value)" placeholder="الكمية" style="margin:0;text-align:center'+(purBatches.length?';opacity:.75':'')+'"/></div>' +
               '<div><label class="muted" style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px">تكلفة الوحدة</label><input id="mPurCostInp" type="number" step="any" dir="ltr" value="'+esc(pf.cost)+'" oninput="_mavro.purSetField(\'cost\',this.value)" placeholder="سعر الشراء" style="margin:0;text-align:center"/></div>' +
             '</div>' +
+            (pf.type !== "return" ? '<div><label class="muted" style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px">🏷️ سعر بيع الدفعة الجديدة (اختياري)</label><input id="mPurSellPriceInp" type="number" step="any" dir="ltr" value="'+esc(pf.sellPrice||"")+'" oninput="_mavro.purSetField(\'sellPrice\',this.value)" placeholder="اتركه فارغاً للإبقاء على السعر الحالي" style="margin:0;text-align:center"/></div>' : '') +
             ((isPurCredit || pf.type === "return") ? (
               '<div><label class="muted" style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px">'+(pf.type==="return"?'المبلغ المسترد نقداً من المورد (اختياري)':'المدفوع الآن نقداً (اتركه فارغاً للآجل الكامل)')+'</label><input id="mPurPaidInp" type="number" step="any" dir="ltr" value="'+esc(pf.paidAmount)+'" oninput="_mavro.purSetField(\'paidAmount\',this.value)" placeholder="0" style="margin:0;text-align:center"/></div>'
             ) : '') +
@@ -8903,15 +9046,27 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         '</div>' +
       '</div></div>';
     } else if (state.receiptModal){
-      var rm = state.receiptModal;
-      var itemsList = rm.items || [];
+      modalHtml = buildUnifiedReceiptModalHtml(state.receiptModal, "receipt");
+    }
+
+    function buildUnifiedReceiptModalHtml(rm, mode){
+      if (!rm) return "";
+      var isPos = mode === "pos";
+      var itemsList = Array.isArray(rm.items) ? rm.items : [];
+      var curLbl = (state.settings && state.settings.currency) || "ج.م";
       var payLabel = rm.paymentMethod === "instapay" ? "إنستاباي" : (rm.paymentMethod === "vodafone" || rm.paymentMethod === "vodafone_cash") ? "فودافون كاش" : rm.paymentMethod === "card" ? "فيزا / كارت" : rm.paymentMethod === "credit" ? "آجل" : (rm.paymentMethod === "mixed" || rm.paymentMethod === "split") ? "دفع مختلط" : "نقدي (كاش)";
-      var canReturn = rm.status !== "returned" && rm.status !== "cancelled";
-      modalHtml = '<div class="modal-bg" style="padding:8px" onclick="_mavro.closeModals()"><div class="modal" style="background:#ffffff;color:#0f172a;border:2px solid #cbd5e1;padding:10px 12px;max-height:92vh;display:flex;flex-direction:column;overflow:hidden" onclick="event.stopPropagation()">' +
+      var canReturn = !isPos && rm.status !== "returned" && rm.status !== "cancelled";
+      var closeAct = isPos ? "_mavro.posCloseReceipt()" : "_mavro.closeModals()";
+      var printSrc = isPos ? "pos" : "receipt";
+      var shareAct = isPos ? "_mavro.posShareWhatsapp()" : "_mavro.shareReceipt()";
+      var saveAct = isPos ? "_mavro.posDownloadReceipt()" : "_mavro.downloadReceipt()";
+      var zStyle = isPos ? "padding:8px;z-index:11500" : "padding:8px";
+      var subVal = (rm.subtotal != null && Number(rm.subtotal) > 0) ? rm.subtotal : (Number(rm.total || 0) + Number(rm.discount || 0) - Number(rm.tax || 0));
+      return '<div class="modal-bg" style="'+zStyle+'" onclick="'+closeAct+'"><div class="modal" style="background:#ffffff;color:#0f172a;border:2px solid #cbd5e1;padding:10px 12px;max-height:92vh;display:flex;flex-direction:column;overflow:hidden" onclick="event.stopPropagation()">' +
         '<div style="flex-shrink:0">' +
           '<div class="row" style="margin-bottom:7px;background:#0f172a;color:#ffffff;padding:8px 11px;border-radius:11px;align-items:center">' +
-            '<strong style="font-size:13px;color:#ffffff">' + (rm.status==="returned" ? "↩️ إيصال مرتجع" : "🧾 فاتورة مبيعات") + ' #' + esc(rm.invoiceNumber) + '</strong>' +
-            '<button class="btn-sm btn-rose" style="padding:4px 10px;font-size:12px" onclick="_mavro.closeModals()">✕ إغلاق</button>' +
+            '<strong style="font-size:13px;color:#ffffff">' + (rm.status==="returned" ? "↩️ إيصال مرتجع" : "🧾 فاتورة مبيعات") + ' #' + esc(rm.invoiceNumber || "") + '</strong>' +
+            '<button type="button" class="btn-sm btn-rose" style="padding:4px 10px;font-size:12px" onclick="'+closeAct+'">✕ إغلاق</button>' +
           '</div>' +
           '<div style="text-align:center;border-bottom:1.5px dashed #94a3b8;padding-bottom:6px;margin-bottom:6px">' +
             (state.settings && state.settings.logoData ? '<img src="' + state.settings.logoData + '" alt="Logo" style="height:36px;max-width:100%;object-fit:contain;margin:0 auto 4px;display:block"/>' : '') +
@@ -8920,7 +9075,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             (state.settings && state.settings.taxId ? '<div style="font-size:12px;color:#64748b;font-weight:700;margin-top:1px">الرقم الضريبي: '+esc(state.settings.taxId)+'</div>' : '') +
           '</div>' +
           '<div style="font-size:12px;color:#334155;border-bottom:1px dashed #94a3b8;padding-bottom:5px;margin-bottom:5px;line-height:1.5">' +
-            '<div class="row"><span>🕒 '+dt(rm.createdAt)+'</span><span>💳 <strong style="color:#0f172a">'+payLabel+'</strong></span></div>' +
+            '<div class="row"><span>🕒 '+dt(rm.createdAt || new Date().toISOString())+'</span><span>💳 <strong style="color:#0f172a">'+payLabel+'</strong></span></div>' +
             '<div class="row"><span>'+(function(){ var rp = getReturnPerformer("invoice", rm.invoiceNumber); return rp ? ('المسؤول: <strong style="color:#0f172a">'+esc(rp)+'</strong>') : (roleLbl(cleanUser(rm.cashierName,'مدير النظام'))+': <strong style="color:#0f172a">'+esc(cleanUser(rm.cashierName,'مدير النظام'))+'</strong>'); })()+'</span><span style="color:#64748b;font-weight:800">الأصناف: '+itemsList.length+'</span></div>' +
           '</div>' +
         '</div>' +
@@ -8937,7 +9092,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               (itemsList.length ? itemsList.map(function(it){
                 var lineTotal = Number(it.price||0)*Number(it.qty||0);
                 return '<tr style="border-bottom:1px dashed #cbd5e1;color:#0f172a;vertical-align:top">' +
-                  '<td style="text-align:right;padding:6px 3px 6px 6px;border-left:1px solid #e2e8f0;font-weight:800;line-height:1.45;overflow-wrap:break-word">'+esc(it.name)+'</td>' +
+                  '<td style="text-align:right;padding:6px 3px 6px 6px;border-left:1px solid #e2e8f0;font-weight:800;line-height:1.45;overflow-wrap:break-word">'+esc(it.name||'صنف')+'</td>' +
                   '<td style="text-align:center;padding:6px 2px;font-weight:800;white-space:nowrap">'+esc(it.qty)+'</td>' +
                   '<td style="text-align:center;padding:6px 2px;font-weight:700;color:#475569;white-space:nowrap">'+num(it.price)+'</td>' +
                   '<td style="text-align:left;padding:6px 2px;font-weight:900;white-space:nowrap">'+num(lineTotal)+'</td>' +
@@ -8949,20 +9104,23 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         '</div>' +
         '<div style="flex-shrink:0">' +
           '<div style="border-top:1px dashed #94a3b8;padding-top:5px;margin-top:2px;font-size:12px;color:#0f172a;line-height:1.5">' +
-            '<div class="row" style="color:#334155"><span>الفرعي: <strong style="color:#0f172a">'+num((rm.subtotal!=null && Number(rm.subtotal)>0) ? rm.subtotal : (Number(rm.total||0) + Number(rm.discount||0) - Number(rm.tax||0)))+'</strong></span><span>الخصم: <strong style="color:'+(Number(rm.discount||0)>0?'#dc2626':'#475569')+'">'+(Number(rm.discount||0)>0?'-':'')+num(rm.discount||0)+'</strong></span><span>الضريبة: <strong style="color:#475569">'+num(rm.tax||0)+'</strong></span></div>' +
+            '<div class="row" style="color:#334155"><span>الفرعي: <strong style="color:#0f172a">'+num(subVal)+'</strong></span><span>الخصم: <strong style="color:'+(Number(rm.discount||0)>0?'#dc2626':'#475569')+'">'+(Number(rm.discount||0)>0?'-':'')+num(rm.discount||0)+'</strong></span><span>الضريبة: <strong style="color:#475569">'+num(rm.tax||0)+'</strong></span></div>' +
             '<div class="row" style="font-size:13px;font-weight:900;margin-top:4px;padding:6px 9px;background:#f1f5f9;border-radius:9px;border:1px solid #cbd5e1">' +
-              '<span>الإجمالي المطلوب</span><span style="color:#1d4ed8;white-space:nowrap">'+num(rm.total)+' ج.م</span>' +
+              '<span>الإجمالي المطلوب</span><span style="color:#1d4ed8;white-space:nowrap">'+num(rm.total)+' '+esc(curLbl)+'</span>' +
             '</div>' +
           '</div>' +
-          '<button type="button" class="btn" style="width:70%;max-width:230px;margin:10px auto 6px;display:flex;align-items:center;justify-content:center;gap:7px;padding:17px 16px;font-size:14.5px;border-radius:16px;background:linear-gradient(135deg,#059669,#0d9488);font-weight:900;box-shadow:0 7px 18px rgba(5,150,105,.30)" onclick="_mavro.printInvoiceDirect(\'receipt\')">🖨️ طباعة مباشرة من الموبايل</button>' +
+          '<button type="button" class="btn" style="width:70%;max-width:230px;margin:10px auto 6px;display:flex;align-items:center;justify-content:center;gap:7px;padding:17px 16px;font-size:14.5px;border-radius:16px;background:linear-gradient(135deg,#059669,#0d9488);font-weight:900;box-shadow:0 7px 18px rgba(5,150,105,.30)" onclick="_mavro.printInvoiceDirect(\''+printSrc+'\')">🖨️ طباعة مباشرة من الموبايل</button>' +
           '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">' +
-            '<button type="button" class="btn btn-blue" style="padding:8px 6px;font-size:12.5px;border-radius:11px" onclick="_mavro.shareReceipt()">📤 مشاركة كصورة</button>' +
-            '<button type="button" class="btn" style="padding:8px 6px;font-size:12.5px;border-radius:11px;background:linear-gradient(135deg,#334155,#1e293b)" onclick="_mavro.downloadReceipt()">💾 حفظ كصورة</button>' +
+            '<button type="button" class="btn btn-blue" style="padding:8px 6px;font-size:12.5px;border-radius:11px" onclick="'+shareAct+'">📤 مشاركة كصورة</button>' +
+            '<button type="button" class="btn" style="padding:8px 6px;font-size:12.5px;border-radius:11px;background:linear-gradient(135deg,#334155,#1e293b)" onclick="'+saveAct+'">💾 حفظ كصورة</button>' +
           '</div>' +
-          (canReturn ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">' +
+          (isPos ? ('<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">' +
+            '<button type="button" class="btn" style="padding:8px 6px;font-size:12.5px;border-radius:11px;background:linear-gradient(135deg,#475569,#334155)" onclick="_mavro.openPrintersTab()">⚙️ إعدادات الطابعة</button>' +
+            '<button type="button" class="btn" style="padding:8px 6px;font-size:12.5px;border-radius:11px;background:linear-gradient(135deg,#059669,#047857)" onclick="_mavro.posCloseReceipt()">🛒 بيع جديد</button>' +
+          '</div>') : (canReturn ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">' +
             '<button type="button" class="btn" style="padding:8px 6px;font-size:12.5px;border-radius:11px;background:linear-gradient(135deg,#d97706,#b45309)" onclick="_mavro.openPartialReturn()">📦 مرتجع جزئي</button>' +
             '<button type="button" class="btn btn-rose" style="padding:8px 6px;font-size:12.5px;border-radius:11px" onclick="_mavro.returnInv(\''+escJs(rm.id)+'\')">↩️ مرتجع كامل</button>' +
-          '</div>' : '') +
+          '</div>' : '')) +
         '</div></div></div>';
     }
 
@@ -9136,29 +9294,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         '</div>' +
         '<button type="button" onclick="_mavro.posApplyQtyModal()" style="width:100%;padding:12px;border-radius:13px;background:linear-gradient(135deg,#059669,#10b981);border:none;color:#fff;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 4px 12px rgba(16,185,129,.35);-webkit-tap-highlight-color:transparent">✅ اعتماد الكمية في السلة</button>' +
       '</div></div>';
-    })() : '') + (state.posReceipt ? (function(){
-      var inv = state.posReceipt;
-      var cur = (state.settings && state.settings.currency) || "ج.م";
-      var its = Array.isArray(inv.items) ? inv.items : [];
-      return '<div class="modal-bg" style="z-index:11500" onclick="_mavro.posCloseReceipt()"><div class="modal" onclick="event.stopPropagation()">' +
-        '<div class="row" style="margin-bottom:10px"><strong>✅ تم إصدار الفاتورة '+esc(inv.invoiceNumber||"")+'</strong><button type="button" class="btn-sm btn-rose" onclick="_mavro.posCloseReceipt()">✕</button></div>' +
-        '<div style="max-height:36vh;overflow-y:auto;border-top:1px solid var(--brd);border-bottom:1px solid var(--brd);padding:8px 0;margin-bottom:10px">' +
-          its.map(function(it){
-            return '<div class="row" style="padding:4px 0;font-size:12.5px"><span>'+esc(it.name||'صنف')+' × '+it.qty+'</span><strong>'+num(Number(it.price||0)*Number(it.qty||0))+' '+esc(cur)+'</strong></div>';
-          }).join('') +
-        '</div>' +
-        '<div class="row" style="font-size:16px;font-weight:900;color:#059669;margin-bottom:12px"><span>الإجمالي</span><span>'+num(Number(inv.total||0))+' '+esc(cur)+'</span></div>' +
-        '<button type="button" class="btn-sm" style="width:70%;max-width:230px;margin:10px auto 12px;display:flex;align-items:center;justify-content:center;gap:7px;padding:17px 16px;border-radius:16px;font-weight:900;background:linear-gradient(135deg,#059669,#0d9488);color:#fff;font-size:14.5px;box-shadow:0 7px 18px rgba(5,150,105,.30)" onclick="_mavro.printInvoiceDirect(\'pos\')">🖨️ طباعة مباشرة من الموبايل</button>' +
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
-          '<button type="button" class="btn-sm btn-blue" style="padding:10px;font-weight:900" onclick="_mavro.posPrintOnStore()">🏪 طابعة المحل</button>' +
-          '<button type="button" class="btn-sm" style="padding:10px;font-weight:900;background:#16a34a;color:#fff" onclick="_mavro.posShareWhatsapp()">📤 مشاركة كصورة واتساب</button>' +
-        '</div>' +
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">' +
-          '<button type="button" class="btn-sm" style="padding:9px;background:var(--sub);color:var(--txt);border:1px solid var(--brd);font-weight:800" onclick="_mavro.openPrintersTab()">⚙️ إعدادات الطابعة (' + esc(getMavroPaperPreset(loadMavroPrinterCfg().paperSize).label) + ')</button>' +
-          '<button type="button" class="btn-sm" style="padding:9px;background:var(--sub);color:var(--txt);border:1px solid var(--brd);font-weight:900" onclick="_mavro.posCloseReceipt()">🛒 بيع جديد</button>' +
-        '</div>' +
-      '</div></div>';
-    })() : '') + (state.printerUpgradeModal ? '<div class="modal-bg" style="z-index:12500" onclick="_mavro.closePrinterUpgradeModal()"><div class="modal" style="max-width:360px;text-align:center" onclick="event.stopPropagation()"><div style="font-size:36px;margin-bottom:6px">🖨️</div><div style="font-size:15.5px;font-weight:900;margin-bottom:6px">تفعيل الطباعة المباشرة (3 في 1)</div><div class="muted" style="font-size:12.5px;line-height:1.6;margin-bottom:14px">للطباعة المباشرة على ماكينات التصوير وطابعات الواي فاي والبلوتوث، اضغط بالأسفل لتحميل التحديث وتثبيته فوق النسخة الحالية في 3 ثوانٍ — <strong>لن تُفقد أي بيانات</strong>.</div><button type="button" class="btn" style="background:linear-gradient(135deg,#2563eb,#4f46e5);margin-bottom:8px" onclick="_mavro.openNativeApkDownload()">⬇️ تحميل وتحديث التطبيق الآن</button><button type="button" class="btn-sm" style="width:100%;padding:9px;background:var(--sub);color:var(--txt);border:1px solid var(--brd);font-weight:800" onclick="_mavro.closePrinterUpgradeModal()">إغلاق</button></div></div>' : '') + (state.barcodeScanTarget ? '<div class="modal-bg" style="z-index:12000" onclick="_mavro.stopBarcodeScan()"><div class="modal" onclick="event.stopPropagation()"><div class="row" style="margin-bottom:10px"><strong>📷 وجّه الكاميرا نحو الباركود</strong><button type="button" class="btn-sm btn-rose" onclick="_mavro.stopBarcodeScan()">✕ إغلاق</button></div><video id="bcScanVideo" autoplay playsinline style="width:100%;border-radius:14px;background:#000;max-height:48vh"></video></div></div>' : '');
+    })() : '') + (state.posReceipt ? buildUnifiedReceiptModalHtml(state.posReceipt, "pos") : '') + (state.printerUpgradeModal ? '<div class="modal-bg" style="z-index:12500" onclick="_mavro.closePrinterUpgradeModal()"><div class="modal" style="max-width:360px;text-align:center" onclick="event.stopPropagation()"><div style="font-size:36px;margin-bottom:6px">🖨️</div><div style="font-size:15.5px;font-weight:900;margin-bottom:6px">تفعيل الطباعة المباشرة (3 في 1)</div><div class="muted" style="font-size:12.5px;line-height:1.6;margin-bottom:14px">للطباعة المباشرة على ماكينات التصوير وطابعات الواي فاي والبلوتوث، اضغط بالأسفل لتحميل التحديث وتثبيته فوق النسخة الحالية في 3 ثوانٍ — <strong>لن تُفقد أي بيانات</strong>.</div><button type="button" class="btn" style="background:linear-gradient(135deg,#2563eb,#4f46e5);margin-bottom:8px" onclick="_mavro.openNativeApkDownload()">⬇️ تحميل وتحديث التطبيق الآن</button><button type="button" class="btn-sm" style="width:100%;padding:9px;background:var(--sub);color:var(--txt);border:1px solid var(--brd);font-weight:800" onclick="_mavro.closePrinterUpgradeModal()">إغلاق</button></div></div>' : '') + (state.barcodeScanTarget ? '<div class="modal-bg" style="z-index:12000" onclick="_mavro.stopBarcodeScan()"><div class="modal" onclick="event.stopPropagation()"><div class="row" style="margin-bottom:10px"><strong>📷 وجّه الكاميرا نحو الباركود</strong><button type="button" class="btn-sm btn-rose" onclick="_mavro.stopBarcodeScan()">✕ إغلاق</button></div><video id="bcScanVideo" autoplay playsinline style="width:100%;border-radius:14px;background:#000;max-height:48vh"></video></div></div>' : '');
     try {
       var _newPills = document.querySelectorAll(".pills");
       for (var _pj = 0; _pj < _newPills.length; _pj++) {
@@ -9436,7 +9572,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     }
     return 0;
   }
-  var MAVRO_SOLO_OTA_VERSION = "2.0.32";
+  var MAVRO_SOLO_OTA_VERSION = "2.0.36";
   async function checkApkUpdate(manual) {
     if (_otaBusy) {
       if (manual) toast("🔍 جاري التحقق من تحديثات MAVRO SOLO...");
