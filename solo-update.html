@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '2.0.17';
+  var BUNDLED_VER = '2.0.18';
   window.__MAVRO_SOLO_OTA_MARKER__ = 'MAVRO_SOLO_STANDALONE_ONLY';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
@@ -288,7 +288,7 @@ body.light .card,body.light .subcard,body.light .modal,body.light .modal-box{col
 body.light .solo-dev-name{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 55%,#047857 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;color:#0f172a}
 
 
-/* === MAVRO SOLO v2.0.17 LUXURY ACTIVATION & SIGNATURE UI === */
+/* === MAVRO SOLO v2.0.18 LUXURY ACTIVATION & SIGNATURE UI === */
 .solo-brand-title{font-family:'Roboto','Segoe UI',system-ui,Arial,sans-serif;font-size:27px;font-weight:900;letter-spacing:1.1px;direction:ltr;line-height:1.15;display:inline-flex;align-items:center;justify-content:center;gap:7px}
 .solo-brand-title .b-mavro{font-weight:900;-webkit-text-stroke:.55px currentColor;color:#f8fafc}
 body.light .solo-brand-title .b-mavro{color:#0b132b}
@@ -330,7 +330,7 @@ body.light .solo-dev-phone{background:linear-gradient(135deg,#ecfdf5,#d1fae5);co
   "use strict";
 
   try { localStorage.removeItem("mavro_ota_html"); localStorage.removeItem("mavro_ota_prev_html"); } catch (e) {}
-  var SOLO_VERSION = "2.0.17";
+  var SOLO_VERSION = "2.0.18";
   var BEACON_BASE = "https://mavro-beacon.dh85023.workers.dev";
   var PUBLIC_KEY_SPKI_B64 = "MCowBQYDK2VwAyEAaGfjzqREZBpNLnIGiq4ipjbLYdW/tr6je3gGBDkYwRA=";
   var TRIAL_DAYS = 0;
@@ -1068,8 +1068,10 @@ body.light .solo-dev-phone{background:linear-gradient(135deg,#ecfdf5,#d1fae5);co
           category: String(body.category || "عام").trim(),
           cost: money(body.cost),
           price: money(body.price),
-          wholesalePrice: money(body.wholesalePrice || body.price2 || 0),
-          halfWholesalePrice: money(body.halfWholesalePrice || body.price3 || 0),
+          price2: money(body.price2 || body.halfWholesalePrice || 0),
+          price3: money(body.price3 || body.wholesalePrice || 0),
+          wholesalePrice: money(body.price3 || body.wholesalePrice || 0),
+          halfWholesalePrice: money(body.price2 || body.halfWholesalePrice || 0),
           stock: money(body.stock),
           minStock: money(body.minStock || 5),
           expiry: String(body.expiry || ""),
@@ -3918,15 +3920,17 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     },
     purInitForm: function(){
       if (!state.purForm) {
-        state.purForm = { type: "purchase", supplierId: "", productId: "", prodSearch: "", qty: "", cost: "", paidAmount: "", expiry: "" };
+        state.purForm = { type: "purchase", payMode: "cash", supplierId: "", productId: "", prodSearch: "", qty: "", cost: "", paidAmount: "", expiry: "", dismissNotFound: false, batches: [] };
       }
       return state.purForm;
     },
     purSetField: function(k, v){
       var f = _mavro.purInitForm();
       f[k] = v;
+      if (k === "payMode" && v === "cash") { f.paidAmount = ""; }
       if (k === "prodSearch") {
         f.productId = "";
+        f.dismissNotFound = false;
         var q = String(v || "").trim();
         if (q) {
           var exact = (state.products || []).find(function(p){ return String(p.barcode || "").trim() === q; });
@@ -3948,17 +3952,54 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       if (Number(p.cost || 0) > 0) f.cost = String(p.cost);
       render();
     },
+    purDismissNotFound: function(){ var f = _mavro.purInitForm(); f.dismissNotFound = true; render(); },
+    purQuickAddProduct: function(){
+      var f = _mavro.purInitForm();
+      var q = String(f.prodSearch || "").trim();
+      var isDigits = /^\d{4,}$/.test(q);
+      state.editModal = {
+        kind: "addProduct",
+        fromPurchases: true,
+        item: { id: "new", name: isDigits ? "" : q, barcode: isDigits ? q : "", category: "أصناف عامة", cost: "", price: "", price2: "", price3: "", stock: "", minStock: "", expiry: "" },
+        batches: [],
+        dirtyBatches: false
+      };
+      render();
+    },
+    purAddBatch: function(){
+      var f = _mavro.purInitForm();
+      if (!Array.isArray(f.batches)) f.batches = [];
+      f.batches.push({ qty: "", expiry: "", batchCode: "" });
+      render();
+    },
+    purRemoveBatch: function(idx){
+      var f = _mavro.purInitForm();
+      if (!Array.isArray(f.batches)) return;
+      f.batches.splice(idx, 1);
+      render();
+    },
+    purSetBatchField: function(idx, key, val){
+      var f = _mavro.purInitForm();
+      if (!Array.isArray(f.batches) || !f.batches[idx]) return;
+      f.batches[idx][key] = val;
+      if (key === "qty") {
+        var sumQ = f.batches.reduce(function(a, b){ return a + (Number(b.qty || 0) > 0 ? Number(b.qty || 0) : 0); }, 0);
+        if (sumQ > 0) f.qty = String(Number(sumQ.toFixed(3)));
+      }
+    },
     purSubmit: async function(){
       if (state.purBusy) return;
       var f = _mavro.purInitForm();
       if (!f.supplierId) return toast("⚠️ اختر المورد أولاً");
       if (!f.productId) return toast("⚠️ اختر الصنف من القائمة أولاً");
-      var qNum = Number(f.qty || 0);
+      var cleanBatches = Array.isArray(f.batches) ? f.batches.filter(function(b){ return Number(b && b.qty || 0) > 0; }).map(function(b){ return { qty: Number(b.qty), expiry: String(b.expiry || "").trim(), batchCode: String(b.batchCode || "").trim() }; }) : [];
+      var qNum = cleanBatches.length ? cleanBatches.reduce(function(a, b){ return a + b.qty; }, 0) : Number(f.qty || 0);
       var cNum = Number(f.cost || 0);
       if (!Number.isFinite(qNum) || qNum <= 0) return toast("⚠️ أدخل كمية صحيحة أكبر من صفر");
       if (!Number.isFinite(cNum) || cNum < 0) return toast("⚠️ أدخل تكلفة وحدة صحيحة");
       var totalAmt = Number((qNum * cNum).toFixed(2));
-      var paidVal = String(f.paidAmount || "").trim() === "" ? (f.type === "return" ? 0 : totalAmt) : Math.max(0, Number(f.paidAmount || 0));
+      var isCredit = f.payMode === "credit";
+      var paidVal = f.type === "return" ? (String(f.paidAmount || "").trim() === "" ? 0 : Math.max(0, Number(f.paidAmount || 0))) : (isCredit ? (String(f.paidAmount || "").trim() === "" ? 0 : Math.max(0, Number(f.paidAmount || 0))) : totalAmt);
       state.purBusy = true;
       render();
       try {
@@ -3972,12 +4013,13 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             cost: cNum,
             paidAmount: paidVal,
             type: f.type === "return" ? "return" : "purchase",
-            expiry: String(f.expiry || "").trim()
+            expiry: String(f.expiry || "").trim(),
+            batches: cleanBatches.length ? cleanBatches : undefined
           })
         });
         if (r && r.ok && !(r.data && r.data.error)) {
           toast(f.type === "return" ? "✅ تم تسجيل مرتجع المشتريات وتحديث المخزون فوراً" : "✅ تم تسجيل فاتورة الشراء وتحديث المخزون فوراً");
-          state.purForm = { type: f.type, supplierId: f.supplierId, productId: "", prodSearch: "", qty: "", cost: "", paidAmount: "", expiry: "" };
+          state.purForm = { type: f.type, payMode: f.payMode || "cash", supplierId: f.supplierId, productId: "", prodSearch: "", qty: "", cost: "", paidAmount: "", expiry: "", dismissNotFound: false, batches: [] };
           await _mavro.loadPurchasesData();
           loadTab("inventory", true);
         } else {
@@ -5058,7 +5100,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     },
     _syncProductEditDom: function(){
       var em = state.editModal;
-      if (!em || em.kind !== "product") return;
+      if (!em || (em.kind !== "product" && em.kind !== "addProduct")) return;
       var it = em.item || {};
       var nEl = document.getElementById("emPName"); if (nEl) it.name = nEl.value;
       var bcEl = document.getElementById("emPBarcode"); if (bcEl) it.barcode = bcEl.value;
@@ -5069,6 +5111,8 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       }
       var cEl = document.getElementById("emPCost"); if (cEl) it.cost = cEl.value;
       var pEl = document.getElementById("emPPrice"); if (pEl) it.price = pEl.value;
+      var p2El = document.getElementById("emPPrice2"); if (p2El) it.price2 = p2El.value;
+      var p3El = document.getElementById("emPPrice3"); if (p3El) it.price3 = p3El.value;
       var sEl = document.getElementById("emPStock"); if (sEl) it.stock = sEl.value;
       var mEl = document.getElementById("emPMin"); if (mEl) it.minStock = mEl.value;
       var seEl = document.getElementById("emPSingleExp"); if (seEl) it.expiry = seEl.value;
@@ -5084,7 +5128,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     },
     addEditBatch: function(){
       var em = state.editModal;
-      if (!em || em.kind !== "product") return;
+      if (!em || (em.kind !== "product" && em.kind !== "addProduct")) return;
       _mavro._syncProductEditDom();
       var list = Array.isArray(em.batches) ? em.batches.slice() : [];
       if (list.length === 0 && (Number(em.item.stock || 0) > 0 || String(em.item.expiry || "").trim())) {
@@ -5098,7 +5142,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     },
     removeEditBatch: function(idx){
       var em = state.editModal;
-      if (!em || em.kind !== "product") return;
+      if (!em || (em.kind !== "product" && em.kind !== "addProduct")) return;
       _mavro._syncProductEditDom();
       em.batches = (em.batches || []).filter(function(_, i){ return i !== idx; });
       em.dirtyBatches = true;
@@ -5111,7 +5155,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     },
     onEditBatchQtyInput: function(){
       var em = state.editModal;
-      if (!em || em.kind !== "product") return;
+      if (!em || (em.kind !== "product" && em.kind !== "addProduct")) return;
       _mavro._syncProductEditDom();
       em.dirtyBatches = true;
       if (em.batches && em.batches.length > 0) {
@@ -5157,6 +5201,12 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         var pbc = (document.getElementById("emPBarcode").value || "").trim() || ("MV" + Date.now().toString().slice(-8));
         var pcost = _mavro.parseNum(document.getElementById("emPCost").value) || 0;
         var pprice = _mavro.parseNum(document.getElementById("emPPrice").value) || 0;
+        var pprice2 = _mavro.parseNum(document.getElementById("emPPrice2") && document.getElementById("emPPrice2").value) || 0;
+        var pprice3 = _mavro.parseNum(document.getElementById("emPPrice3") && document.getElementById("emPPrice3").value) || 0;
+        _mavro._syncProductEditDom();
+        var apBatches = (state.editModal && Array.isArray(state.editModal.batches) ? state.editModal.batches : []).filter(function(b){ return Number(b && b.qty || 0) > 0; }).map(function(b){ return { qty: Number(b.qty), expiry: String(b.expiry || "").trim(), batchCode: String(b.batchCode || "").trim() }; });
+        var apExpiry = (document.getElementById("emPSingleExp") && document.getElementById("emPSingleExp").value || "").trim();
+        var wasFromPurchases = Boolean(state.editModal && state.editModal.fromPurchases);
         var pstock = _mavro.parseNum(document.getElementById("emPStock").value) || 0;
         var pmin = _mavro.parseNum(document.getElementById("emPMin").value) || 5;
         if (!pname || pprice <= 0) { if (btn) { btn.disabled = false; btn.textContent = "حفظ الصنف الجديد"; } return toast("أدخل اسم الصنف وسعر البيع"); }
@@ -5168,7 +5218,8 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         }
         var finalCost = pcost || Number((pprice * 0.8).toFixed(2));
         var optId = "local_prod_" + Date.now();
-        var optProd = { id: optId, name: pname, barcode: pbc, category: pcat, cost: finalCost, price: pprice, stock: pstock, minStock: pmin };
+        var finalStock = apBatches.length ? apBatches.reduce(function(a,b){ return a + b.qty; }, 0) : pstock;
+        var optProd = { id: optId, name: pname, barcode: pbc, category: pcat, cost: finalCost, price: pprice, price2: pprice2, price3: pprice3, stock: finalStock, minStock: pmin, expiry: apExpiry, batches: apBatches };
         try{if(document.activeElement&&document.activeElement.blur)document.activeElement.blur();}catch(_e){}
         _mavro.stopInlineBarcodeScan();
         state.editModal = null;
@@ -5176,8 +5227,12 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         saveCache();
         render();
         toast("✅ تمت إضافة الصنف بنجاح");
-        api("/api/products", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: pname, barcode: pbc, category: pcat, cost: finalCost, price: pprice, stock: pstock, minStock: pmin }) }).then(function(res){
+        api("/api/products", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ name: pname, barcode: pbc, category: pcat, cost: finalCost, price: pprice, price2: pprice2, price3: pprice3, stock: finalStock, minStock: pmin, expiry: apExpiry, batches: apBatches.length ? apBatches : undefined }) }).then(function(res){
           if (res && res.ok) {
+            if (res.data && res.data.id) {
+              state.products = (state.products || []).map(function(x){ return x.id === optId ? res.data : x; });
+              if (wasFromPurchases && state.purForm) { state.purForm.productId = String(res.data.id); state.purForm.prodSearch = String(res.data.name || pname); state.purForm.cost = String(res.data.cost != null ? res.data.cost : finalCost); state.purForm.dismissNotFound = false; render(); }
+            }
             if (!res.queued) { loadTab("inventory", true); }
           } else if (res && res.data && res.data.error) {
             state.products = (state.products || []).filter(function(x){ return x.id !== optId; });
@@ -5198,6 +5253,8 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         var epCat = (epIsNewCat ? (epCatNew ? epCatNew.value : "") : (epCatSel ? epCatSel.value : (it.category || ""))).trim() || "أصناف عامة";
         var epCost = _mavro.parseNum(document.getElementById("emPCost").value) || 0;
         var epPrice = _mavro.parseNum(document.getElementById("emPPrice").value) || 0;
+        var epPrice2 = _mavro.parseNum(document.getElementById("emPPrice2") && document.getElementById("emPPrice2").value) || 0;
+        var epPrice3 = _mavro.parseNum(document.getElementById("emPPrice3") && document.getElementById("emPPrice3").value) || 0;
         var epStock = _mavro.parseNum(document.getElementById("emPStock").value);
         var epMin = _mavro.parseNum(document.getElementById("emPMin").value);
         var epSingleExpEl = document.getElementById("emPSingleExp");
@@ -5235,6 +5292,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           minStock: isNaN(epMin) ? (it.minStock || 5) : epMin,
           expiry: cleanBatches.length > 0 ? (datedBatches[0] || "") : epSingleExp,
         };
+        patchBody.price2 = epPrice2; patchBody.price3 = epPrice3;
         if (hasBatchPayload) patchBody.batches = cleanBatches;
         r = await api("/api/products", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patchBody) });
         if (r.ok) {
@@ -6986,8 +7044,12 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         var matchedProds = (!selProd && qSearch) ? prods.filter(function(p){
           return String(p.name || "").toLowerCase().indexOf(qSearch) !== -1 || String(p.barcode || "").toLowerCase().indexOf(qSearch) !== -1;
         }).slice(0, 8) : (!selProd ? prods.slice(0, 6) : []);
-        var purEstTotal = (Number(pf.qty || 0) > 0 && Number(pf.cost || 0) >= 0) ? Number((Number(pf.qty || 0) * Number(pf.cost || 0)).toFixed(2)) : 0;
-        var purPaidEst = String(pf.paidAmount || "").trim() === "" ? (pf.type === "return" ? 0 : purEstTotal) : Math.max(0, Number(pf.paidAmount || 0));
+        var purBatches = Array.isArray(pf.batches) ? pf.batches : [];
+        var purBatchQtySum = purBatches.reduce(function(a, b){ return a + (Number(b && b.qty || 0) > 0 ? Number(b.qty) : 0); }, 0);
+        var purEffQty = purBatches.length && purBatchQtySum > 0 ? purBatchQtySum : Number(pf.qty || 0);
+        var purEstTotal = (purEffQty > 0 && Number(pf.cost || 0) >= 0) ? Number((purEffQty * Number(pf.cost || 0)).toFixed(2)) : 0;
+        var isPurCredit = pf.payMode === "credit";
+        var purPaidEst = pf.type === "return" ? (String(pf.paidAmount || "").trim() === "" ? 0 : Math.max(0, Number(pf.paidAmount || 0))) : (isPurCredit ? (String(pf.paidAmount || "").trim() === "" ? 0 : Math.max(0, Number(pf.paidAmount || 0))) : purEstTotal);
         var purRemEst = Math.max(0, Number((purEstTotal - purPaidEst).toFixed(2)));
         bodyHtml += '<div class="card">' +
           '<div class="row" style="margin-bottom:10px"><strong>📦 تسجيل توريد / مرتجع مشتريات</strong><button type="button" class="btn-sm" style="background:var(--sub);color:var(--txt);border:1px solid var(--brd);font-weight:800" onclick="_mavro.openEditModal(\'addSupplier\')">+ مورد جديد</button></div>' +
@@ -7007,15 +7069,40 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               ? '<div style="margin-top:6px;padding:7px 10px;border-radius:10px;background:rgba(5,150,105,.12);border:1px solid rgba(5,150,105,.35);font-size:12px;font-weight:800;display:flex;justify-content:space-between;align-items:center"><span>✅ '+esc(selProd.name)+' (الرصيد: '+esc(selProd.stock)+')</span><button type="button" class="btn-sm" style="padding:3px 8px;background:var(--sub);color:var(--txt)" onclick="_mavro.purSetField(\'prodSearch\',\'\')">تغيير</button></div>'
               : (matchedProds.length ? '<div style="margin-top:6px;display:flex;flex-direction:column;gap:4px;max-height:165px;overflow-y:auto">' + matchedProds.map(function(p){
                   return '<button type="button" onclick="_mavro.purSelectProduct(\''+escJs(p.id)+'\')" style="text-align:right;padding:8px 10px;border-radius:10px;background:var(--sub);border:1px solid var(--brd);color:var(--txt);cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800"><span>'+esc(p.name)+'</span><span class="muted" style="font-size:11px">رصيد: '+esc(p.stock)+' • تكلفة: '+num(p.cost)+'</span></button>';
-                }).join("") + '</div>' : '')) +
+                }).join("") + '</div>' : ((qSearch && !pf.dismissNotFound) ? (
+                  '<div style="margin-top:8px;padding:12px 13px;border-radius:16px;background:linear-gradient(135deg,rgba(245,158,11,.13),rgba(37,99,235,.09));border:1.5px solid rgba(245,158,11,.42);box-shadow:0 8px 22px rgba(15,23,42,.08)">' +
+                    '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px">' +
+                      '<div style="font-size:12.5px;font-weight:900;color:var(--txt)">🔎 الصنف غير مسجل في المخزن</div>' +
+                      '<button type="button" onclick="_mavro.purDismissNotFound()" style="width:26px;height:26px;border-radius:999px;border:1px solid var(--brd);background:var(--card);color:var(--txt);font-size:13px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">✕</button>' +
+                    '</div>' +
+                    '<div class="muted" style="font-size:11.5px;margin-bottom:9px">لم يتم العثور على "<strong>'+esc(pf.prodSearch)+'</strong>" — يمكنك إضافته فوراً للمخزن وإكمال الفاتورة</div>' +
+                    '<button type="button" class="btn-sm btn-blue" style="width:100%;padding:10px;border-radius:12px;font-weight:900;font-size:12.5px" onclick="_mavro.purQuickAddProduct()">➕ إضافة الصنف الآن</button>' +
+                  '</div>'
+                ) : ''))) +
             '</div>' +
+            (pf.type !== "return" ? (
+              '<div><label class="muted" style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px">طريقة الدفع للمورد</label>' +
+              '<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px">' +
+                '<button type="button" class="btn-sm '+(pf.payMode!=="credit"?'btn-blue':'')+'" style="padding:9px;font-weight:900;'+(pf.payMode==="credit"?'background:var(--sub);color:var(--txt);border:1px solid var(--brd)':'')+'" onclick="_mavro.purSetField(\'payMode\',\'cash\')">💵 كاش (دفع فوري)</button>' +
+                '<button type="button" class="btn-sm '+(pf.payMode==="credit"?'btn-blue':'')+'" style="padding:9px;font-weight:900;'+(pf.payMode!=="credit"?'background:var(--sub);color:var(--txt);border:1px solid var(--brd)':'background:linear-gradient(135deg,#d97706,#b45309)')+'" onclick="_mavro.purSetField(\'payMode\',\'credit\')">📋 آجل / دفع جزئي</button>' +
+              '</div></div>'
+            ) : '') +
             '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
-              '<div><label class="muted" style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px">الكمية</label><input type="number" step="any" dir="ltr" value="'+esc(pf.qty)+'" oninput="_mavro.purSetField(\'qty\',this.value)" placeholder="0" style="margin:0;text-align:center"/></div>' +
-              '<div><label class="muted" style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px">تكلفة الوحدة</label><input type="number" step="any" dir="ltr" value="'+esc(pf.cost)+'" oninput="_mavro.purSetField(\'cost\',this.value)" placeholder="0" style="margin:0;text-align:center"/></div>' +
+              '<div><label class="muted" style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px">الكمية</label><input type="number" step="any" dir="ltr" '+(purBatches.length?'readonly ':'')+'value="'+esc(purBatches.length&&purBatchQtySum>0?purBatchQtySum:pf.qty)+'" oninput="_mavro.purSetField(\'qty\',this.value)" placeholder="الكمية" style="margin:0;text-align:center'+(purBatches.length?';opacity:.75':'')+'"/></div>' +
+              '<div><label class="muted" style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px">تكلفة الوحدة</label><input type="number" step="any" dir="ltr" value="'+esc(pf.cost)+'" oninput="_mavro.purSetField(\'cost\',this.value)" placeholder="سعر الشراء" style="margin:0;text-align:center"/></div>' +
             '</div>' +
-            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
-              '<div><label class="muted" style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px">المدفوع للمورد (اختياري)</label><input type="number" step="any" dir="ltr" value="'+esc(pf.paidAmount)+'" oninput="_mavro.purSetField(\'paidAmount\',this.value)" placeholder="'+(purEstTotal>0?String(purEstTotal):'0')+'" style="margin:0;text-align:center"/></div>' +
-              '<div><label class="muted" style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px">تاريخ الصلاحية (اختياري)</label><input type="date" dir="ltr" value="'+esc(pf.expiry)+'" onchange="_mavro.purSetField(\'expiry\',this.value)" style="margin:0;text-align:center"/></div>' +
+            ((isPurCredit || pf.type === "return") ? (
+              '<div><label class="muted" style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px">'+(pf.type==="return"?'المبلغ المسترد نقداً من المورد (اختياري)':'المدفوع الآن نقداً (اتركه فارغاً للآجل الكامل)')+'</label><input type="number" step="any" dir="ltr" value="'+esc(pf.paidAmount)+'" oninput="_mavro.purSetField(\'paidAmount\',this.value)" placeholder="0" style="margin:0;text-align:center"/></div>'
+            ) : '') +
+            '<div class="subcard" style="padding:9px 10px;border-radius:12px">' +
+              '<div class="row" style="margin-bottom:'+(purBatches.length?'8px':'6px')+'"><strong style="font-size:12px">📅 تاريخ الصلاحية / تشغيلات متعددة</strong><button type="button" class="btn-sm btn-blue" style="padding:5px 9px;font-size:11px" onclick="_mavro.purAddBatch()">+ تشغيلة</button></div>' +
+              (purBatches.length ? purBatches.map(function(b, bi){
+                return '<div style="display:grid;grid-template-columns:1fr 1.35fr auto;gap:5px;margin-bottom:6px;align-items:center">' +
+                  '<input type="number" step="any" dir="ltr" value="'+esc(b.qty||"")+'" oninput="_mavro.purSetBatchField('+bi+',\'qty\',this.value)" placeholder="الكمية" style="margin:0;padding:7px;font-size:12px;text-align:center"/>' +
+                  '<input type="date" value="'+esc(b.expiry||"")+'" oninput="_mavro.purSetBatchField('+bi+',\'expiry\',this.value)" style="margin:0;padding:7px;font-size:12px"/>' +
+                  '<button type="button" class="btn-sm btn-rose" style="padding:7px 9px" onclick="_mavro.purRemoveBatch('+bi+')">✕</button>' +
+                '</div>';
+              }).join("") : '<input type="date" value="'+esc(pf.expiry)+'" oninput="_mavro.purSetField(\'expiry\',this.value)" style="margin:0"/>') +
             '</div>' +
             (purEstTotal > 0 ? '<div style="padding:9px 11px;border-radius:11px;background:var(--sub);border:1px solid var(--brd);display:flex;justify-content:space-between;font-size:12.5px;font-weight:900"><span>الإجمالي: <span style="color:#059669">'+num(purEstTotal)+' '+esc(cur)+'</span></span><span>آجل للمورد: <span style="color:#d97706">'+num(purRemEst)+' '+esc(cur)+'</span></span></div>' : '') +
             '<button type="button" class="btn" style="margin-top:4px;background:'+(pf.type==="return"?'linear-gradient(135deg,#e11d48,#be123c)':'linear-gradient(135deg,#059669,#0d9488)')+'" '+(state.purBusy?'disabled':'')+' onclick="_mavro.purSubmit()">'+(state.purBusy?'⏳ جاري الحفظ...':(pf.type==="return"?'↩️ تأكيد مرتجع المشتريات':'✅ تسجيل فاتورة الشراء الآن'))+'</button>' +
@@ -7473,7 +7560,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '<input id="emSettle" type="text" inputmode="decimal" placeholder="0"/>' +
           '<button type="submit" class="btn">تأكيد السداد</button>';
       } else if (ek === "addProduct" || ek === "product") {
-        var batchesList = ek === "product" && Array.isArray(em.batches) ? em.batches : [];
+        var batchesList = Array.isArray(em.batches) ? em.batches : [];
         var curCatVal = String(ei.category || "").trim() || "أصناف عامة";
         var allCatOpts = _mavro._getAllCategories(curCatVal);
         emTitle = ek === "addProduct" ? "➕ إضافة صنف جديد" : "✏️ تعديل الصنف والصلاحيات";
@@ -7488,9 +7575,10 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             '<input id="emPBarcode" dir="ltr" style="margin:0;flex:1" value="'+esc(ei.barcode||'')+'" placeholder="الباركود (اكتب يدوياً أو امسح بالكاميرا)"/>' +
             '<button type="button" class="btn-sm btn-blue" style="white-space:nowrap;padding:10px 12px" onclick="_mavro.startInlineBarcodeScan()">📷 مسح</button>' +
           '</div>' +
-          '<div class="row"><input id="emPCost" type="text" inputmode="decimal" value="'+esc(ei.cost!=null&&ei.cost!==''?ei.cost:'')+'" placeholder="سعر الشراء" style="margin-bottom:10px"/><input id="emPPrice" type="text" inputmode="decimal" value="'+esc(ei.price!=null&&ei.price!==''?ei.price:'')+'" placeholder="سعر البيع" style="margin-bottom:10px"/></div>' +
+          '<div class="row"><input id="emPCost" type="text" inputmode="decimal" value="'+esc(ei.cost!=null&&ei.cost!==''?ei.cost:'')+'" placeholder="سعر الشراء" style="margin-bottom:10px"/><input id="emPPrice" type="text" inputmode="decimal" value="'+esc(ei.price!=null&&ei.price!==''?ei.price:'')+'" placeholder="سعر البيع (قطاعي)" style="margin-bottom:10px"/></div>' +
+          '<div class="row"><input id="emPPrice2" type="text" inputmode="decimal" value="'+esc(ei.price2!=null&&ei.price2!==''&&Number(ei.price2)>0?ei.price2:'')+'" placeholder="سعر نص الجملة (اختياري)" style="margin-bottom:10px"/><input id="emPPrice3" type="text" inputmode="decimal" value="'+esc(ei.price3!=null&&ei.price3!==''&&Number(ei.price3)>0?ei.price3:'')+'" placeholder="سعر الجملة (اختياري)" style="margin-bottom:10px"/></div>' +
           '<div class="row"><input id="emPStock" type="text" inputmode="decimal" '+(batchesList.length?'readonly ':'')+'value="'+esc(ei.stock!=null&&ei.stock!==''?ei.stock:'')+'" placeholder="الرصيد الحالي" style="margin-bottom:10px'+(batchesList.length?';opacity:.75':'')+'"/><input id="emPMin" type="text" inputmode="numeric" value="'+esc(ei.minStock!=null&&ei.minStock!==''?ei.minStock:'')+'" placeholder="حد النواقص" style="margin-bottom:10px"/></div>' +
-          (ek === "product" ? (
+          ((ek === "product" || ek === "addProduct") ? (
             '<div class="subcard" style="margin-bottom:12px;padding:10px">' +
               '<div class="row" style="margin-bottom:8px"><strong style="font-size:12px">📅 دفعات وصلاحيات الصنف</strong><button type="button" class="btn-sm" style="background:#059669;color:#fff" onclick="_mavro.addEditBatch()">➕ إضافة صلاحية</button></div>' +
               (batchesList.length ? (
@@ -8244,7 +8332,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     }
     return 0;
   }
-  var MAVRO_SOLO_OTA_VERSION = "2.0.17";
+  var MAVRO_SOLO_OTA_VERSION = "2.0.18";
   async function checkApkUpdate(manual) {
     if (_otaBusy) {
       if (manual) toast("🔍 جاري التحقق من تحديثات MAVRO SOLO...");
