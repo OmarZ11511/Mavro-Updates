@@ -575,7 +575,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.243";
+const MAVRO_APP_VERSION = "48.8.244";
 const MAVRO_REQUIRED_NATIVE_CODE = 4808209;
 const MAVRO_NATIVE_APK_URL = "https://github.com/OmarZ11511/Mavro-Updates/raw/main/MAVRO-Manager-RELEASE.apk";
 
@@ -4256,21 +4256,44 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var r = await api("/api/invoices",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({invoiceId:id,reason:"مرتجع كامل من تطبيق المدير"})});
       if(r.ok){ state.receiptModal=null; state.partialReturnModal=null; render(); toast("✅ تم تنفيذ المرتجع الكامل بنجاح"); loadTab(state.tab, true); } else { toast((r.data&&r.data.error)||"تعذر تنفيذ المرتجع — تأكد من الاتصال بحاسوب المتجر"); }
     },
-    openPartialReturn: function(){
+    setQuickPaperSize: function(ps){
+      var cfg = loadMavroPrinterCfg();
+      var clean = normalizeMavroPaperSize(ps);
+      cfg.paperSize = clean;
+      cfg.paperWidthMm = getMavroPaperPreset(clean).mm;
+      saveMavroPrinterCfg(cfg);
+      toast("📏 مقاس الطباعة: " + getMavroPaperPreset(clean).label);
+      render();
+    },
+    openPartialReturn: async function(){
       var rm = state.receiptModal;
       if(!rm || !rm.items || !rm.items.length){ toast("لا توجد أصناف متاحة للمرتجع الجزئي"); return; }
+      var needsIds = rm.id && rm.items.some(function(it){ return !it.id; });
+      if (needsIds) {
+        try {
+          var fr = await api("/api/mobile-sync?tab=invoiceDetail&id=" + encodeURIComponent(rm.id));
+          if (fr && fr.ok && fr.data && fr.data.invoice && Array.isArray(fr.data.invoice.items) && fr.data.invoice.items.length) {
+            rm = Object.assign({}, rm, fr.data.invoice);
+            state.receiptModal = rm;
+          }
+        } catch(e){}
+      }
       var q = {};
-      rm.items.forEach(function(it){ q[it.id] = 0; });
+      rm.items.forEach(function(it, idx){
+        var k = String(it.id || it.productId || ("idx_" + idx));
+        q[k] = 0;
+      });
       state.partialReturnModal = { inv: rm, qtys: q, reason: "", busy: false };
       render();
     },
     closePartialReturn: function(){ state.partialReturnModal = null; state.deliveryReceiptModal = null; state.delPartialReturnModal = null; render(); },
-    stepPartialQty: function(itemId, delta, maxQ){
+    stepPartialQty: function(itemKey, delta, maxQ){
       var pm = state.partialReturnModal;
       if(!pm) return;
-      var cur = Number(pm.qtys[itemId] || 0);
+      var k = String(itemKey);
+      var cur = Number(pm.qtys[k] || 0);
       var nxt = Math.max(0, Math.min(Number(maxQ || 0), Math.round((cur + delta) * 1000) / 1000));
-      pm.qtys[itemId] = nxt;
+      pm.qtys[k] = nxt;
       render();
     },
     setPartialReason: function(val){ if(state.partialReturnModal) state.partialReturnModal.reason = val; },
@@ -4278,7 +4301,10 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var pm = state.partialReturnModal;
       if(!pm || pm.busy) return;
       var items = (pm.inv && pm.inv.items) || [];
-      var selected = items.map(function(it){ return { itemId: it.id, productId: it.productId, qty: Number(pm.qtys[it.id] || 0) }; }).filter(function(x){ return x.qty > 0; });
+      var selected = items.map(function(it, idx){
+        var k = String(it.id || it.productId || ("idx_" + idx));
+        return { itemId: it.id || undefined, productId: it.productId || undefined, name: it.name || undefined, qty: Number(pm.qtys[k] || 0) };
+      }).filter(function(x){ return x.qty > 0; });
       if(!selected.length){ toast("⚠️ اختر كمية صنف واحد على الأقل"); return; }
       pm.busy = true;
       render();
@@ -7319,8 +7345,9 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var pQtys = pm.qtys || {};
       var selCount = 0;
       var rawSub = 0;
-      pitems.forEach(function(it){
-        var q = Number(pQtys[it.id] || 0);
+      pitems.forEach(function(it, idx){
+        var k = String(it.id || it.productId || ("idx_" + idx));
+        var q = Number(pQtys[k] || 0);
         if (q > 0) { selCount++; rawSub += q * Number(it.price || 0); }
       });
       var pSub = Number(pinv.subtotal || 0);
@@ -7332,8 +7359,9 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '<button type="button" class="btn-sm btn-rose" onclick="_mavro.closePartialReturn()">✕ رجوع</button>' +
         '</div>' +
         '<div style="flex:1 1 auto;min-height:0;overflow-y:auto;padding-left:2px;margin-bottom:10px">' +
-          (pitems.length ? pitems.map(function(it){
-            var curQ = Number(pQtys[it.id] || 0);
+          (pitems.length ? pitems.map(function(it, idx){
+            var itemKey = String(it.id || it.productId || ("idx_" + idx));
+            var curQ = Number(pQtys[itemKey] || 0);
             var maxQ = Number(it.qty || 0);
             var isSel = curQ > 0;
             return '<div class="subcard" style="padding:9px 10px;margin-bottom:7px;border-color:' + (isSel ? 'rgba(245,158,11,.7)' : 'var(--brd)') + ';background:' + (isSel ? 'rgba(245,158,11,.10)' : 'var(--sub)') + '">' +
@@ -7343,9 +7371,9 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
                   '<div class="muted" style="font-size:12px;margin-top:2px">بالفاتورة: ' + maxQ + ' • السعر: ' + num(it.price) + ' ج.م</div>' +
                 '</div>' +
                 '<div style="display:flex;align-items:center;gap:6px;flex-shrink:0">' +
-                  '<button type="button" class="btn-sm" style="width:32px;height:32px;padding:0;background:rgba(148,163,184,.2);color:var(--txt);font-size:16px;font-weight:900" onclick="_mavro.stepPartialQty(\'' + escJs(it.id) + '\',-1,' + maxQ + ')">−</button>' +
+                  '<button type="button" class="btn-sm" style="width:32px;height:32px;padding:0;background:rgba(148,163,184,.2);color:var(--txt);font-size:16px;font-weight:900" onclick="_mavro.stepPartialQty(\'' + escJs(itemKey) + '\',-1,' + maxQ + ')">−</button>' +
                   '<span style="min-width:26px;text-align:center;font-weight:900;font-size:14px;color:' + (isSel ? '#f59e0b' : 'var(--txt)') + '">' + curQ + '</span>' +
-                  '<button type="button" class="btn-sm" style="width:32px;height:32px;padding:0;background:#d97706;color:#fff;font-size:16px;font-weight:900" onclick="_mavro.stepPartialQty(\'' + escJs(it.id) + '\',1,' + maxQ + ')">+</button>' +
+                  '<button type="button" class="btn-sm" style="width:32px;height:32px;padding:0;background:#d97706;color:#fff;font-size:16px;font-weight:900" onclick="_mavro.stepPartialQty(\'' + escJs(itemKey) + '\',1,' + maxQ + ')">+</button>' +
                 '</div>' +
               '</div>' +
             '</div>';
@@ -7424,7 +7452,15 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               '<span>الإجمالي المطلوب</span><span style="color:#1d4ed8;white-space:nowrap">'+num(rm.total)+' '+esc(curLbl)+'</span>' +
             '</div>' +
           '</div>' +
-          '<button type="button" class="btn" style="width:70%;max-width:230px;margin:10px auto 6px;display:flex;align-items:center;justify-content:center;gap:7px;padding:17px 16px;font-size:14.5px;border-radius:16px;background:linear-gradient(135deg,#059669,#0d9488);font-weight:900;box-shadow:0 7px 18px rgba(5,150,105,.30)" onclick="_mavro.printInvoiceDirect(\''+printSrc+'\')">🖨️ طباعة مباشرة من الموبايل</button>' +
+          '<div style="display:flex;align-items:center;justify-content:center;gap:7px;margin:9px 0 6px">' +
+            '<button type="button" class="btn" style="flex:1;margin:0;display:flex;align-items:center;justify-content:center;gap:6px;padding:13px 10px;font-size:13.5px;border-radius:14px;background:linear-gradient(135deg,#059669,#0d9488);font-weight:900;box-shadow:0 6px 16px rgba(5,150,105,.28)" onclick="_mavro.printInvoiceDirect(\''+printSrc+'\')">🖨️ طباعة مباشرة من الموبايل</button>' +
+            '<select dir="ltr" aria-label="حجم الطباعة" onchange="_mavro.setQuickPaperSize(this.value)" style="width:auto;min-width:86px;margin:0;padding:11px 8px;border-radius:13px;background:#f0f9ff;color:#0c4a6e;border:2px solid #38bdf8;font-weight:900;font-size:12.5px;flex-shrink:0;text-align:center">' +
+              MAVRO_PAPER_PRESETS.map(function(pr){
+                var curPs = normalizeMavroPaperSize(loadMavroPrinterCfg().paperSize);
+                return '<option value="'+esc(pr.id)+'"'+(curPs===pr.id?' selected':'')+'>'+esc(pr.label)+'</option>';
+              }).join("") +
+            '</select>' +
+          '</div>' +
           '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">' +
             '<button type="button" class="btn btn-blue" style="padding:8px 6px;font-size:12.5px;border-radius:11px" onclick="'+shareAct+'">📤 مشاركة كصورة</button>' +
             '<button type="button" class="btn" style="padding:8px 6px;font-size:12.5px;border-radius:11px;background:linear-gradient(135deg,#334155,#1e293b)" onclick="'+saveAct+'">💾 حفظ كصورة</button>' +
