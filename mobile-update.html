@@ -401,7 +401,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.224";
+const MAVRO_APP_VERSION = "48.8.225";
 const MAVRO_REQUIRED_NATIVE_CODE = 4808209;
 const MAVRO_NATIVE_APK_URL = "https://github.com/OmarZ11511/Mavro-Updates/raw/main/MAVRO-Manager-RELEASE.apk";
 
@@ -1896,7 +1896,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     if (inFlight && !force) return;
     inFlight = true;
     var showSpinner = Boolean(force || !state.lastSync);
-    if (showSpinner) { state.syncing = true; if (!state.advanceModal && !state.receiptModal && !state.empHistoryModal && !state.editModal && !state.relinkModal && !state.auditDetailModal && !state.partialReturnModal && !state.deliveryReceiptModal && !state.delPartialReturnModal && !state.posCheckoutModal && !state.posReceipt && !isUserTyping()) render(); }
+    if (showSpinner) { state.syncing = true; if (!state.advanceModal && !state.receiptModal && !state.empHistoryModal && !state.editModal && !state.relinkModal && !state.auditDetailModal && !state.partialReturnModal && !state.deliveryReceiptModal && !state.delPartialReturnModal && !state.posCheckoutModal && !state.posReceipt && !state.suppliersModal && !isUserTyping()) render(); }
     try {
       if (getOfflineQueue().length > 0 && !__flushingQueue) {
         try { await flushOfflineQueue(false); } catch(_fqErr){}
@@ -2795,6 +2795,102 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           showCenterAlert("تعذر حذف المورد", (r && r.data && r.data.error) || "تأكد من عدم وجود فواتير مشتريات مسجلة على هذا المورد");
         }
       } catch(e){ toast("⚠️ تعذر حذف المورد"); }
+    },
+    openSuppliersModal: function(editId){
+      var sObj = editId ? (state.suppliers || []).find(function(x){ return String(x.id) === String(editId); }) : null;
+      state.suppliersModal = {
+        editId: sObj ? sObj.id : "",
+        name: sObj ? String(sObj.name || "") : "",
+        phone: sObj ? String(sObj.phone || "") : "",
+        balance: sObj ? String(Number(sObj.balance || 0) || "") : "",
+        busy: false
+      };
+      render();
+      if (!state.offline) {
+        api("/api/suppliers?_t=" + Date.now()).then(function(r){
+          if (r && r.ok && r.data) {
+            if (Array.isArray(r.data)) state.suppliers = r.data;
+            else if (Array.isArray(r.data.suppliers)) state.suppliers = r.data.suppliers;
+            saveCache();
+            if (state.suppliersModal && !isUserTyping()) render();
+          }
+        }).catch(function(){});
+      }
+    },
+    closeSuppliersModal: function(){
+      state.suppliersModal = null;
+      render();
+    },
+    editSupplierInModal: function(supId){
+      var sObj = (state.suppliers || []).find(function(x){ return String(x.id) === String(supId); });
+      if (!sObj) return;
+      state.suppliersModal = {
+        editId: sObj.id,
+        name: String(sObj.name || ""),
+        phone: String(sObj.phone || ""),
+        balance: Number(sObj.balance || 0) ? String(Number(sObj.balance || 0)) : "",
+        busy: false
+      };
+      render();
+      setTimeout(function(){ var el = document.getElementById("smSupName"); if (el) el.focus(); }, 40);
+    },
+    cancelEditSupplierInModal: function(){
+      state.suppliersModal = { editId: "", name: "", phone: "", balance: "", busy: false };
+      render();
+    },
+    selectSupplierFromModal: function(supId){
+      var f = _mavro.purInitForm();
+      f.supplierId = String(supId || "");
+      state.suppliersModal = null;
+      render();
+    },
+    saveSupplierFromModal: async function(ev){
+      if (ev && ev.preventDefault) ev.preventDefault();
+      var sm = state.suppliersModal;
+      if (!sm || sm.busy) return;
+      var name = String((document.getElementById("smSupName") && document.getElementById("smSupName").value) || "").trim();
+      var phone = String((document.getElementById("smSupPhone") && document.getElementById("smSupPhone").value) || "").trim();
+      var balRaw = String((document.getElementById("smSupBal") && document.getElementById("smSupBal").value) || "").trim();
+      var balNum = balRaw === "" ? 0 : Number(balRaw);
+      if (!name) return toast("⚠️ أدخل اسم المورد أولاً");
+      if (!Number.isFinite(balNum)) balNum = 0;
+      sm.busy = true;
+      render();
+      try {
+        var r;
+        if (sm.editId) {
+          r = await api("/api/suppliers", {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ id: sm.editId, name: name, phone: phone, balance: balNum })
+          });
+        } else {
+          r = await api("/api/suppliers", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ name: name, phone: phone, balance: balNum })
+          });
+        }
+        if (r && r.ok && !(r.data && r.data.error)) {
+          var saved = (r.data && r.data.supplier) ? r.data.supplier : r.data;
+          toast(sm.editId ? "✅ تم تعديل بيانات المورد ومزامنتها" : "✅ تم إضافة المورد بنجاح");
+          if (!sm.editId && saved && saved.id) {
+            var pf = _mavro.purInitForm();
+            pf.supplierId = saved.id;
+          }
+          state.suppliersModal = { editId: "", name: "", phone: "", balance: "", busy: false };
+          await _mavro.loadPurchasesData();
+          render();
+        } else {
+          sm.busy = false;
+          render();
+          showCenterAlert("تعذر حفظ المورد", (r && r.data && r.data.error) || "تأكد من الاتصال والبيانات ثم حاول مجدداً");
+        }
+      } catch(e){
+        if (state.suppliersModal) state.suppliersModal.busy = false;
+        render();
+        toast("⚠️ تعذر حفظ المورد");
+      }
     },
     loadBankAccounts: async function(){
       try {
@@ -5815,7 +5911,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         var purBatchQtySum = purBatches.reduce(function(a, b){ return a + (Number(b && b.qty || 0) > 0 ? Number(b.qty) : 0); }, 0);
         var isPurCredit = pf.payMode === "credit";
         bodyHtml += '<div class="card">' +
-          '<div class="row" style="margin-bottom:10px"><strong>📦 تسجيل توريد / مرتجع مشتريات</strong><button type="button" class="btn-sm" style="background:var(--sub);color:var(--txt);border:1px solid var(--brd);font-weight:800" onclick="_mavro.openEditModal(\'addSupplier\')">+ مورد جديد</button></div>' +
+          '<div class="row" style="margin-bottom:10px"><strong>📦 تسجيل توريد / مرتجع مشتريات</strong><button type="button" class="btn-sm btn-blue" style="padding:6px 11px;font-weight:900" onclick="_mavro.openSuppliersModal()">🚚 إدارة الموردين</button></div>' +
           '<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px">' +
             '<button type="button" class="btn-sm '+(pf.type!=="return"?'btn-blue':'')+'" style="padding:9px;font-weight:900;'+(pf.type==="return"?'background:var(--sub);color:var(--txt);border:1px solid var(--brd)':'')+'" onclick="_mavro.purSetField(\'type\',\'purchase\')">📥 توريد (شراء)</button>' +
             '<button type="button" class="btn-sm '+(pf.type==="return"?'btn-rose':'')+'" style="padding:9px;font-weight:900;'+(pf.type!=="return"?'background:var(--sub);color:var(--txt);border:1px solid var(--brd)':'')+'" onclick="_mavro.purSetField(\'type\',\'return\')">↩️ مرتجع لمورد</button>' +
@@ -6194,7 +6290,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             var sBal = Number(s.balance || 0);
             return '<div class="subcard"><div class="row"><div><strong>'+esc(s.name)+'</strong><div class="muted">'+esc(s.company||'مورد عام')+' • '+esc(s.phone||'بدون هاتف')+'</div></div>' +
               (sBal > 0 ? '<span class="badge b-amber">له '+num(sBal)+' '+esc(cur)+'</span>' : '<span class="badge b-blue">مورد</span>') +
-            '</div><div class="row" style="margin-top:7px;justify-content:flex-end"><button type="button" class="btn-sm btn-rose" style="padding:5px 10px;font-size:11.5px" onclick="_mavro.deleteSupplier(\''+escJs(s.id)+'\',\''+escJs(s.name)+'\')">🗑️ حذف</button></div></div>';
+            '</div><div class="row" style="margin-top:7px;justify-content:flex-end;gap:6px"><button type="button" class="btn-sm btn-blue" style="padding:5px 10px;font-size:11.5px" onclick="_mavro.openSuppliersModal(\''+escJs(s.id)+'\')">✏️ تعديل</button><button type="button" class="btn-sm btn-rose" style="padding:5px 10px;font-size:11.5px" onclick="_mavro.deleteSupplier(\''+escJs(s.id)+'\',\''+escJs(s.name)+'\')">🗑️ حذف</button></div></div>';
           }).join("") : '<div class="muted" style="text-align:center;padding:14px">لا يوجد موردون مسجلون بعد</div>') + '</div></div>';
         bodyHtml += '<div class="card"><strong>📦 آخر فواتير المشتريات ('+state.purchases.length+')</strong><div style="margin-top:8px">' +
           (state.purchases.length ? state.purchases.map(function(pr){ return '<div class="subcard row"><div><strong>'+esc((pr.supplier && pr.supplier.name) || 'مورد عام')+'</strong><div class="muted">'+dt(pr.createdAt)+'</div></div><strong style="color:var(--accent)">'+num(pr.total)+' ج.م</strong></div>'; }).join("") : '<div class="muted" style="text-align:center;padding:14px">لا توجد فواتير مشتريات مسجلة</div>') + '</div></div>';
@@ -6792,6 +6888,47 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         '</div>' +
         '<button type="button" '+(state.posBusy?'disabled ':'')+'onclick="_mavro.posCheckout()" style="margin-top:11px;width:100%;padding:13px;border-radius:14px;background:linear-gradient(135deg,#059669,#0d9488);border:none;color:#fff;font-weight:900;font-size:14.5px;cursor:pointer;box-shadow:0 5px 16px rgba(5,150,105,.35)">'+(state.posBusy?'⏳ جاري إصدار الفاتورة...':'✅ تأكيد وإصدار الفاتورة')+'</button>' +
       '</div></div>';
+    })() : '') + (state.suppliersModal ? (function(){
+      var sm = state.suppliersModal;
+      var cur = (state.settings && state.settings.currency) || "ج.م";
+      var sups = Array.isArray(state.suppliers) ? state.suppliers : [];
+      var isEdit = Boolean(sm.editId);
+      return '<div class="modal-bg" style="z-index:11500" onclick="_mavro.closeSuppliersModal()"><div class="modal" onclick="event.stopPropagation()" style="max-width:440px;max-height:88vh;overflow-y:auto;padding:16px">' +
+        '<div class="row" style="margin-bottom:12px">' +
+          '<strong style="font-size:15px">🚚 إدارة الموردين ('+sups.length+')</strong>' +
+          '<button type="button" class="btn-sm btn-rose" style="padding:5px 10px" onclick="_mavro.closeSuppliersModal()">✕</button>' +
+        '</div>' +
+        '<form onsubmit="_mavro.saveSupplierFromModal(event)" class="subcard" style="padding:12px;border-radius:14px;margin-bottom:12px;border:1.5px solid '+(isEdit?'var(--accent)':'var(--brd)')+'">' +
+          '<div class="row" style="margin-bottom:8px">' +
+            '<strong style="font-size:13px;color:'+(isEdit?'var(--accent)':'var(--txt)')+'">'+(isEdit ? '✏️ تعديل بيانات المورد' : '➕ إضافة مورد جديد')+'</strong>' +
+            (isEdit ? '<button type="button" class="btn-sm" style="padding:3px 9px;background:var(--sub);color:var(--txt);border:1px solid var(--brd)" onclick="_mavro.cancelEditSupplierInModal()">إلغاء التعديل</button>' : '') +
+          '</div>' +
+          '<div style="display:flex;flex-direction:column;gap:8px">' +
+            '<input id="smSupName" type="text" value="'+esc(sm.name)+'" placeholder="اسم المورد" style="margin:0"/>' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+              '<input id="smSupPhone" type="text" dir="ltr" value="'+esc(sm.phone)+'" placeholder="رقم الهاتف (اختياري)" style="margin:0;text-align:center"/>' +
+              '<input id="smSupBal" type="number" step="any" dir="ltr" value="'+esc(sm.balance)+'" placeholder="رصيد آجل (اختياري)" style="margin:0;text-align:center"/>' +
+            '</div>' +
+            '<button type="submit" class="btn" style="padding:10px;border-radius:12px;margin:0;background:'+(isEdit?'linear-gradient(135deg,#2563eb,#1d4ed8)':'linear-gradient(135deg,#059669,#0d9488)')+'" '+(sm.busy?'disabled':'')+'>'+(sm.busy ? '⏳ جاري الحفظ...' : (isEdit ? '💾 حفظ التعديلات' : '✅ إضافة المورد'))+'</button>' +
+          '</div>' +
+        '</form>' +
+        '<div style="font-size:12.5px;font-weight:900;margin-bottom:8px" class="muted">📋 الموردين الحاليين ('+sups.length+')</div>' +
+        (sups.length ? '<div style="display:flex;flex-direction:column;gap:7px">' + sups.map(function(s){
+          var sBal = Number(s.balance || 0);
+          var isCurEdit = String(sm.editId) === String(s.id);
+          return '<div class="subcard" style="padding:10px 11px;border-radius:13px;'+(isCurEdit?'border:1.5px solid var(--accent);background:rgba(37,99,235,.06)':'')+'">' +
+            '<div class="row" style="gap:8px">' +
+              '<div style="min-width:0;flex:1"><strong style="font-size:13px">'+esc(s.name)+'</strong><div class="muted" style="font-size:11.5px;margin-top:2px">'+esc(s.phone || 'بدون هاتف')+'</div></div>' +
+              (sBal > 0 ? '<span class="badge b-amber">له '+num(sBal)+' '+esc(cur)+'</span>' : '<span class="badge b-blue">مورد</span>') +
+            '</div>' +
+            '<div class="row" style="margin-top:8px;justify-content:flex-end;gap:6px;flex-wrap:wrap">' +
+              (state.tab === "inventory" && state.invView === "purchases" ? '<button type="button" class="btn-sm" style="padding:5px 10px;font-size:11.5px;background:linear-gradient(135deg,#059669,#0d9488);color:#fff" onclick="_mavro.selectSupplierFromModal(\''+escJs(s.id)+'\')">✓ اختيار</button>' : '') +
+              '<button type="button" class="btn-sm btn-blue" style="padding:5px 10px;font-size:11.5px" onclick="_mavro.editSupplierInModal(\''+escJs(s.id)+'\')">✏️ تعديل</button>' +
+              '<button type="button" class="btn-sm btn-rose" style="padding:5px 10px;font-size:11.5px" onclick="_mavro.deleteSupplier(\''+escJs(s.id)+'\',\''+escJs(s.name)+'\')">🗑️ حذف</button>' +
+            '</div>' +
+          '</div>';
+        }).join("") + '</div>' : '<div class="muted" style="text-align:center;padding:18px">لا يوجد موردون مسجلون بعد — أضف أول مورد من الأعلى</div>') +
+      '</div></div>';
     })() : '') + (state.posQtyModal ? (function(){
       var qm = state.posQtyModal;
       var cur = (state.settings && state.settings.currency) || "ج.م";
@@ -6956,7 +7093,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
   function isUserTyping(){
     var ae = document.activeElement;
     if (ae && (ae.tagName === "INPUT" || ae.tagName === "SELECT" || ae.tagName === "TEXTAREA")) return true;
-    var ids = ["empName","empPhone","empSalary","accFull","accUser","accPass","accPass2","emNewPw","emNewPw2","expTitle","expAmt","uInp","pInp","bindUrlInp","admFull","admUser","admPass","advAmtInp","newCatMobInp","mPurProdInp","mPurQtyInp","mPurCostInp","mPurPaidInp","mPosSearchInp","mPosPaidInp","mPosDiscInp","supName","supComp","supPhone","custName","custPhone","custBal","emPName","emPBarcode","emPCost","emPPrice"];
+    var ids = ["empName","empPhone","empSalary","accFull","accUser","accPass","accPass2","emNewPw","emNewPw2","expTitle","expAmt","uInp","pInp","bindUrlInp","admFull","admUser","admPass","advAmtInp","newCatMobInp","mPurProdInp","mPurQtyInp","mPurCostInp","mPurPaidInp","mPosSearchInp","mPosPaidInp","mPosDiscInp","supName","supComp","supPhone","smSupName","smSupPhone","smSupBal","custName","custPhone","custBal","emPName","emPBarcode","emPCost","emPPrice"];
     for (var i = 0; i < ids.length; i++) {
       var el = document.getElementById(ids[i]);
       if (el && el.value && String(el.value).trim().length > 0) return true;
@@ -6991,7 +7128,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         var firstL = __apkLiveRev < 0;
         var chgL = !firstL && lr.data.rev !== __apkLiveRev;
         __apkLiveRev = lr.data.rev;
-        var canRefreshNow = !isUserTyping() && !state.receiptModal && !state.advanceModal && !state.empHistoryModal && !state.editModal && !state.relinkModal && !state.auditDetailModal && !state.partialReturnModal && !state.deliveryReceiptModal && !state.delPartialReturnModal && !state.shiftModal && !state.logoutConfirmModal && !state.posCheckoutModal && !state.posQtyModal && !state.posReceipt;
+        var canRefreshNow = !isUserTyping() && !state.receiptModal && !state.advanceModal && !state.empHistoryModal && !state.editModal && !state.relinkModal && !state.auditDetailModal && !state.partialReturnModal && !state.deliveryReceiptModal && !state.delPartialReturnModal && !state.shiftModal && !state.logoutConfirmModal && !state.posCheckoutModal && !state.posQtyModal && !state.posReceipt && !state.suppliersModal;
         if ((chgL || (firstL && !wasOffline) || window.__mavroPendingLiveReload) && canRefreshNow) {
           window.__mavroPendingLiveReload = false;
           if (inFlight) window.__mavroPendingLiveReload = true;
@@ -7010,7 +7147,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
   apkLiveLoop();
   setInterval(function(){
     if (!window.__mavroPendingLiveReload || inFlight || !state.baseUrl || !state.pairToken || !state.user) return;
-    var canNow = !isUserTyping() && !state.receiptModal && !state.advanceModal && !state.empHistoryModal && !state.editModal && !state.relinkModal && !state.auditDetailModal && !state.partialReturnModal && !state.deliveryReceiptModal && !state.delPartialReturnModal && !state.shiftModal && !state.logoutConfirmModal && !state.posCheckoutModal && !state.posQtyModal && !state.posReceipt;
+    var canNow = !isUserTyping() && !state.receiptModal && !state.advanceModal && !state.empHistoryModal && !state.editModal && !state.relinkModal && !state.auditDetailModal && !state.partialReturnModal && !state.deliveryReceiptModal && !state.delPartialReturnModal && !state.shiftModal && !state.logoutConfirmModal && !state.posCheckoutModal && !state.posQtyModal && !state.posReceipt && !state.suppliersModal;
     if (canNow) { window.__mavroPendingLiveReload = false; loadTab(state.tab, false); }
   }, 2500);
   try {
@@ -7170,7 +7307,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           _pendingOtaHtml = html;
           state.apkUpdate = { version: latestVer, applying: false };
           var isOutsideScreen = (!state.baseUrl || !state.pairToken || !state.user);
-          if (manual || isOutsideScreen || (!isUserTyping() && !state.posCheckoutModal && !state.posReceipt)) {
+          if (manual || isOutsideScreen || (!isUserTyping() && !state.posCheckoutModal && !state.posReceipt && !state.suppliersModal)) {
             try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch(_b){}
             toast("🚀 تم العثور على تحديث جديد (v" + latestVer + ") — جاري التثبيت فوراً...");
             setTimeout(function(){ applyOtaUpdate(); }, 600);
