@@ -352,7 +352,7 @@ window.onerror = function(msg, src, line) {
     supermarket: [
       { k: "supermarket_dairy", r: /لبن|حليب|جبن|زباد|قشط|زبد|سمن|بيض|ألبان|البان|milk|cheese|dairy/i },
       { k: "supermarket_drinks", r: /مياه|عصير|بيبس|كولا|شاي|نسكافي|مشروب|سفن|سبرايت|فانتا|صودا|water|juice|soda|cola/i },
-      { k: "supermarket_grocery", r: /أرز|ارز|سكر|مكرون|زيت|دقيق|صلص|فول|عدس|تونة|معلب|بقال|حبوب|rice|pasta|sugar|oil/i },
+      { k: "supermarket_grocery", r: /أرز|ارز|سكر|مكرون|زيت|دقيق|صلص|فول|عدس|(?:^|\s)تونة|معلب|بقال|حبوب|rice|pasta|sugar|oil/i },
       { k: "supermarket_snacks", r: /شيبس|شوكولات|بسكو|ويفر|حلو|كيك|سناك|مقرمش|chips|choco|snack/i },
       { k: "supermarket_detergent", r: /مسحوق|صابون|منظف|كلور|أريال|برسيل|داوني|شامبو|مناديل|تنظيف|deterg|soap|clean/i }
     ],
@@ -360,7 +360,7 @@ window.onerror = function(msg, src, line) {
       { k: "pharmacy_pills", r: /أقراص|اقراص|كبسول|دواء|مسكن|مضاد|بنادول|باراسيتامول|أسبرين|قرص|tab|cap|pill/i },
       { k: "pharmacy_syrup", r: /شراب|قطر|نقط|سيروب|كح|مذيب|بلغم|محلول|syrup|drop/i },
       { k: "pharmacy_vitamins", r: /فيتامين|مكمل|أوميجا|اوميجا|كالسيوم|حديد|زنك|ماغنسيوم|vitamin|supp/i },
-      { k: "pharmacy_device", r: /جهاز|ضغط|سكر|ترمومتر|حرار|كمام|شاش|قطن|إسعاف|اسعاف|سرنج|قياس|device|meter/i }
+      { k: "pharmacy_device", r: /جهاز|ضغط|سكر|ترمومتر|حرار|كمام|شاش|قطن|إسعاف|اسعاف|سرنج|جهاز\s*قياس|مقياس|device|meter/i }
     ],
     restaurant: [
       { k: "restaurant_burger", r: /برجر|سندوتش|شاورما|مشوي|كفت|فراخ|دجاج|بطاطس|وجب|كريب|لحم|burger|grill|fries/i },
@@ -382,7 +382,7 @@ window.onerror = function(msg, src, line) {
     ],
     stationery: [
       { k: "stationery_pens", r: /قلم|أقلام|اقلام|ماركر|هايلايتر|ألوان|الوان|أستيك|براي|مسطر|pen|marker|color/i },
-      { k: "stationery_notebooks", r: /كشكول|دفتر|كراس|ورق|كتاب|كتب|ملف|فايل|دوسيه|نوت|notebook|paper|book/i },
+      { k: "stationery_notebooks", r: /كشكول|دفتر|كراس|أجند|اجند|مذكر|ورق|كتاب|كتب|ملف|فايل|دوسيه|نوت|notebook|paper|book/i },
       { k: "stationery_backpack", r: /شنط|حقيب|مقلم|هندس|برجل|آلة\s*حاسب|الة\s*حاسب|لانش|backpack|bag|calc/i }
     ],
     cosmetics: [
@@ -397,7 +397,7 @@ window.onerror = function(msg, src, line) {
       { k: "hardware_plumbing", r: /خلاط|حنفي|ماسور|مواسير|كوع|محبس|جلد|صرف|سيفون|سباك|تفلون|faucet|pipe|plumb/i }
     ],
     homeware: [
-      { k: "homeware_cookware", r: /حل|حلة|طاس|صيني|جرانيت|تيفال|ستانلس|طقم\s*طبخ|براد|كنك|أواني|اواني|pot|pan|cook/i },
+      { k: "homeware_cookware", r: /(?:^|\s)حلة|حلل|طاس|صيني|جرانيت|تيفال|ستانلس|طقم\s*طبخ|براد|كنك|أواني|اواني|pot|pan|cook/i },
       { k: "homeware_appliance", r: /خلاط|كاتل|غلاي|مكوا|مكنس|مروح|مفرم|هاند|كبة|ميكروويف|جهاز|blender|kettle|iron/i },
       { k: "homeware_cups", r: /كوب|أكواب|اكواب|مج|كاس|طبق|أطباق|اطباق|طقم\s*عشاء|ملاعق|شوك|سكاكين|زجاج|mug|cup|glass/i }
     ],
@@ -421,18 +421,7 @@ window.onerror = function(msg, src, line) {
     ]
   };
   window._mavroGenericPhoto = (MAVRO_REAL_PHOTOS && MAVRO_REAL_PHOTOS.generic_product) ? ("data:image/jpeg;base64," + MAVRO_REAL_PHOTOS.generic_product) : "";
-  var _MGR_PHOTO_CACHE_KEY = "mavro_auto_photo_cache_v1";
   var _mgrPhotoCache = {};
-  try { _mgrPhotoCache = JSON.parse(localStorage.getItem(_MGR_PHOTO_CACHE_KEY) || "{}") || {}; } catch (e) { _mgrPhotoCache = {}; }
-  function _mgrSavePhotoCache() {
-    try {
-      var ks = Object.keys(_mgrPhotoCache);
-      if (ks.length > 4000) {
-        for (var di = 0; di < ks.length - 3500; di++) delete _mgrPhotoCache[ks[di]];
-      }
-      localStorage.setItem(_MGR_PHOTO_CACHE_KEY, JSON.stringify(_mgrPhotoCache));
-    } catch (e) {}
-  }
   function _mgrIsNonsenseName(raw) {
     var s = String(raw || "").trim();
     if (s.length < 2) return true;
@@ -456,193 +445,36 @@ window.onerror = function(msg, src, line) {
     }
     return false;
   }
-  var _MGR_ACT_SHORT_AR = {
-    supermarket: "سوبر ماركت", pharmacy: "دواء", restaurant: "وجبة", apparel: "ملابس",
-    electronics: "إلكترونيات", stationery: "أدوات مكتبية", cosmetics: "تجميل",
-    hardware: "أدوات", homeware: "أواني مطبخ", bakery: "مخبوزات",
-    herbs: "عطارة", agriculture: "زراعة", autoparts: "سيارات"
+  var _MGR_ACT_HINT_AR = {
+    supermarket: "منتج سوبر ماركت", pharmacy: "دواء صيدلية", restaurant: "وجبة مطعم",
+    apparel: "ملابس", electronics: "إلكترونيات", stationery: "أدوات مكتبية",
+    cosmetics: "تجميل", hardware: "عدد وأدوات", homeware: "أدوات منزلية",
+    bakery: "مخبوزات", herbs: "عطارة", agriculture: "زراعة", autoparts: "قطع غيار سيارات"
   };
-  var _MGR_ACT_SHORT_EN = {
-    supermarket: "grocery", pharmacy: "medicine", restaurant: "food", apparel: "clothing",
-    electronics: "electronics", stationery: "stationery", cosmetics: "cosmetics",
-    hardware: "hardware tool", homeware: "kitchenware", bakery: "bakery",
-    herbs: "spices", agriculture: "agriculture", autoparts: "auto part"
+  var _MGR_ACT_HINT_EN = {
+    supermarket: "grocery", pharmacy: "medicine", restaurant: "food",
+    apparel: "clothing", electronics: "electronics", stationery: "stationery",
+    cosmetics: "cosmetics", hardware: "hardware tool", homeware: "kitchenware",
+    bakery: "bakery", herbs: "spices", agriculture: "agriculture", autoparts: "auto spare part"
   };
-  var _MGR_FOOD_ACTS = { "": 1, supermarket: 1, pharmacy: 1, cosmetics: 1, restaurant: 1, bakery: 1, herbs: 1 };
-  var _mgrPhotoQueue = [];
-  var _mgrPhotoBusy = {};
-  var _mgrPhotoWorkerOn = false;
-  var _mgrPhotoTriedAt = {};
-  var _mgrLastPhotoSweep = 0;
 
-  // Autonomous Mobile Cloud Photo Fetcher — 100% independent of PC whenever phone has internet
-  async function _mgrFetchCloudPhotoUrl(prod) {
-    if (typeof navigator !== "undefined" && navigator.onLine === false) return null;
-    var name = String((prod && prod.name) || "").trim();
-    var barcode = String((prod && prod.barcode) || "").trim();
-    if (!name || _mgrIsNonsenseName(name)) return null;
-    var actRaw = (typeof state !== "undefined" && state && (state.storeActivity || (state.settings && state.settings.activity))) || (prod && prod.activity) || "";
-    var act = _normActPhotoKey(actRaw);
-    var isAr = /[\u0600-\u06FF]/.test(name);
-    var hint = isAr ? (_MGR_ACT_SHORT_AR[act] || "") : (_MGR_ACT_SHORT_EN[act] || "");
-    var scopedQ = hint ? (name + " " + hint) : name;
-
-    // Tier 1: Exact barcode lookup (strictly gated to food/pharmacy/cosmetics activities)
-    if (_MGR_FOOD_ACTS[act] && /^\d{8,14}$/.test(barcode)) {
-      var bcList = act === "cosmetics"
-        ? [
-            "https://world.openbeautyfacts.org/api/v2/product/" + barcode + ".json?fields=image_front_small_url,image_small_url,image_url",
-            "https://world.openfoodfacts.org/api/v2/product/" + barcode + ".json?fields=image_front_small_url,image_small_url,image_url"
-          ]
-        : [
-            "https://world.openfoodfacts.org/api/v2/product/" + barcode + ".json?fields=image_front_small_url,image_small_url,image_url",
-            "https://world.openbeautyfacts.org/api/v2/product/" + barcode + ".json?fields=image_front_small_url,image_small_url,image_url"
-          ];
-      for (var bi = 0; bi < bcList.length; bi++) {
-        try {
-          var rb = await fetch(bcList[bi]);
-          if (rb && rb.ok) {
-            var db = await rb.json();
-            var iu = db && db.product && (db.product.image_front_small_url || db.product.image_small_url || db.product.image_url);
-            if (iu && /^https:\/\//i.test(iu) && iu.length < 500) return iu;
-          }
-        } catch (e) {}
-      }
-    }
-
-    // Tier 2: Wikipedia PageImages CDN URL (concise activity-scoped query, CORS origin=*)
-    var langs = isAr ? ["ar", "en"] : ["en", "ar"];
-    for (var li = 0; li < langs.length; li++) {
-      try {
-        var wu = "https://" + langs[li] + ".wikipedia.org/w/api.php?action=query&generator=search&gsrsearch=" +
-          encodeURIComponent(scopedQ) + "&gsrlimit=3&prop=pageimages&pithumbsize=260&format=json&origin=*";
-        var rw = await fetch(wu);
-        if (rw && rw.ok) {
-          var dw = await rw.json();
-          var pgs = (dw && dw.query && dw.query.pages) ? Object.values(dw.query.pages) : [];
-          for (var pi = 0; pi < pgs.length; pi++) {
-            var src = pgs[pi] && pgs[pi].thumbnail && pgs[pi].thumbnail.source;
-            if (src && /^https:\/\//i.test(src) && !/\.svg(\?|$)/i.test(src) && src.length < 500) return src;
-          }
-        }
-      } catch (e) {}
-    }
-
-    // Tier 3: Wikimedia Commons direct image files (strictly activity-scoped, CORS origin=*)
-    try {
-      var cu = "https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=" +
-        encodeURIComponent(scopedQ) + "&gsrlimit=4&prop=imageinfo&iiprop=url&iiurlwidth=260&format=json&origin=*";
-      var rc = await fetch(cu);
-      if (rc && rc.ok) {
-        var dc = await rc.json();
-        var cpgs = (dc && dc.query && dc.query.pages) ? Object.values(dc.query.pages) : [];
-        for (var ci = 0; ci < cpgs.length; ci++) {
-          var ii = cpgs[ci] && cpgs[ci].imageinfo && cpgs[ci].imageinfo[0];
-          var turl = ii && (ii.thumburl || ii.url);
-          if (turl && /^https:\/\//i.test(turl) && !/\.(svg|pdf|ogv|webm|djvu)(\?|$)/i.test(turl) && turl.length < 500) return turl;
-        }
-      }
-    } catch (e) {}
-
-    // Tier 4: Openverse real product photography CDN URL (activity-scoped, zero key)
-    try {
-      var oq = scopedQ + (isAr ? "" : " product");
-      var ou = "https://api.openverse.org/v1/images/?q=" + encodeURIComponent(oq) + "&page_size=3";
-      var ro = await fetch(ou);
-      if (ro && ro.ok) {
-        var doj = await ro.json();
-        var rls = (doj && Array.isArray(doj.results)) ? doj.results : [];
-        for (var oi = 0; oi < rls.length; oi++) {
-          var th = rls[oi] && (rls[oi].thumbnail || rls[oi].url);
-          if (th && /^https:\/\//i.test(th) && !/\.svg(\?|$)/i.test(th) && th.length < 500) return th;
-        }
-      }
-    } catch (e) {}
-
-    return null;
-  }
-
-  function _mgrApplyPhotoToDom(prodId, url) {
-    try {
-      var imgs = document.querySelectorAll('img[data-prod-photo-id="' + String(prodId).replace(/"/g, '') + '"]');
-      for (var i = 0; i < imgs.length; i++) {
-        imgs[i].src = url;
-        imgs[i].style.objectFit = "cover";
-        imgs[i].style.padding = "0";
-      }
-    } catch (e) {}
-  }
-
-  async function _mgrRunPhotoWorker() {
-    if (_mgrPhotoWorkerOn) return;
-    _mgrPhotoWorkerOn = true;
-    try {
-      while (_mgrPhotoQueue.length > 0) {
-        var prod = _mgrPhotoQueue.shift();
-        if (!prod || !prod.id || _mgrPhotoBusy[prod.id]) continue;
-        if ((prod.imageData && String(prod.imageData).trim().length > 15) || (_mgrPhotoCache[prod.id] && _mgrPhotoCache[prod.id].length > 15)) continue;
-        _mgrPhotoBusy[prod.id] = true;
-        try {
-          var url = await _mgrFetchCloudPhotoUrl(prod);
-          if (url) {
-            _mgrPhotoCache[prod.id] = url;
-            _mgrSavePhotoCache();
-            prod.imageData = url;
-            _mgrApplyPhotoToDom(prod.id, url);
-            // Opportunistic silent sync back to PC if connected (never blocks or fails mobile if PC is offline)
-            try {
-              if (typeof api === "function" && typeof state !== "undefined" && state && state.baseUrl && state.pairToken) {
-                api("/api/products/" + encodeURIComponent(prod.id), {
-                  method: "PATCH",
-                  body: JSON.stringify({ imageData: url })
-                }).catch(function () {});
-              }
-            } catch (e) {}
-          }
-        } catch (e) {}
-        delete _mgrPhotoBusy[prod.id];
-        if (_mgrPhotoQueue.length > 0) await new Promise(function (r) { setTimeout(r, 220); });
-      }
-    } finally {
-      _mgrPhotoWorkerOn = false;
-    }
-  }
-
-  function _mgrKickAutoPhotos(force) {
-    if (typeof navigator !== "undefined" && navigator.onLine === false) return;
-    if (typeof state === "undefined" || !state || !Array.isArray(state.products) || !state.products.length) return;
-    var now = Date.now();
-    if (!force && now - _mgrLastPhotoSweep < 90 * 1000) return;
-    if (_mgrPhotoWorkerOn || _mgrPhotoQueue.length > 0) return;
-    _mgrLastPhotoSweep = now;
-    var batch = [];
-    for (var i = 0; i < state.products.length && batch.length < 20; i++) {
-      var p = state.products[i];
-      if (!p || !p.id || !p.name) continue;
-      if (p.imageData && String(p.imageData).trim().length > 15) continue;
-      if (_mgrPhotoCache[p.id] && _mgrPhotoCache[p.id].length > 15) { p.imageData = _mgrPhotoCache[p.id]; continue; }
-      if (_mgrIsNonsenseName(p.name)) continue;
-      if (now - (_mgrPhotoTriedAt[p.id] || 0) < 20 * 60 * 1000) continue;
-      _mgrPhotoTriedAt[p.id] = now;
-      batch.push(p);
-    }
-    if (batch.length) {
-      for (var j = 0; j < batch.length; j++) _mgrPhotoQueue.push(batch[j]);
-      _mgrRunPhotoWorker();
-    }
-  }
-  try {
-    setTimeout(function () { _mgrKickAutoPhotos(true); }, 2800);
-    setInterval(function () { _mgrKickAutoPhotos(false); }, 95000);
-    window.addEventListener("online", function () { _mgrLastPhotoSweep = 0; setTimeout(function () { _mgrKickAutoPhotos(true); }, 1500); });
-  } catch (e) {}
-
+  // Instant Autonomous Cloud CDN Product Photo — 100% independent of PC, 0 bytes DB bloat, instant offline fallback via onerror
   function resolveRealProductPhoto(p){
     if (p && p.imageData && String(p.imageData).trim().length > 15) return String(p.imageData);
-    if (p && p.id && _mgrPhotoCache[p.id] && String(_mgrPhotoCache[p.id]).trim().length > 15) return String(_mgrPhotoCache[p.id]);
-    var actRaw = (state && (state.storeActivity || (state.settings && state.settings.activity))) || (p && p.activity) || "";
+    var name = String((p && p.name) || "").trim();
+    if (!name || _mgrIsNonsenseName(name)) return window._mavroGenericPhoto;
+    var actRaw = (typeof state !== "undefined" && state && (state.storeActivity || (state.settings && state.settings.activity))) || (p && p.activity) || "";
     var act = _normActPhotoKey(actRaw);
-    var txt = String((p && p.name) || "") + " " + String((p && p.category) || "");
+    if (typeof navigator === "undefined" || navigator.onLine !== false) {
+      var isAr = /[\u0600-\u06FF]/.test(name);
+      var actHint = isAr ? (_MGR_ACT_HINT_AR[act] || "") : (_MGR_ACT_HINT_EN[act] || "");
+      var cat = String((p && p.category) || "").trim();
+      var safeCat = (cat && !/^(عام|أصناف عامة|general)$/i.test(cat)) ? cat : "";
+      var studio = isAr ? "منتج خلفية بيضاء" : "product isolated white background";
+      var q = [name, safeCat || actHint, studio].filter(Boolean).join(" ").trim();
+      return "https://tse2.mm.bing.net/th?q=" + encodeURIComponent(q) + "&w=260&h=260&c=7&rs=1&p=0";
+    }
+    var txt = name + " " + String((p && p.category) || "");
     var chosen = "";
     if (act && act !== "other" && _ACT_PHOTO_RULES[act]) {
       var list = _ACT_PHOTO_RULES[act];
@@ -743,7 +575,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.235";
+const MAVRO_APP_VERSION = "48.8.238";
 const MAVRO_REQUIRED_NATIVE_CODE = 4808209;
 const MAVRO_NATIVE_APK_URL = "https://github.com/OmarZ11511/Mavro-Updates/raw/main/MAVRO-Manager-RELEASE.apk";
 
@@ -2175,17 +2007,39 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       // The QR code stays single-use & expiring; a photo of the QR never grants permanent store access.
       var existingDevId = "";
       try { existingDevId = String(localStorage.getItem("mavro_apk_device_id") || "").trim(); } catch(e){}
-      r = await _secureFetch(origin + "/api/mobile-pair", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ action: "exchangeCode", code: rawSecret, deviceName: devName, currentDeviceId: existingDevId, currentToken: state.pairToken || "" }),
-        cache: "no-store"
-      }, 9000, qrTlsPin);
-      d = await r.json().catch(function(){ return {}; });
-      if (r.ok && d && d.ok && d.pairToken) {
+      // Try direct origin, Cloudflare Edge Relay (bypasses ISP trycloudflare.com blocks), and LAN URL from QR
+      var qrLanOrigin = String(u.searchParams.get("lan") || "").trim().replace(/\/+$/, "");
+      var pairBases = [origin];
+      try {
+        var relayOrigin = (typeof _toCfEdgeRelayUrl === "function") ? _toCfEdgeRelayUrl(origin) : "";
+        if (relayOrigin && relayOrigin !== origin && pairBases.indexOf(relayOrigin) === -1) pairBases.push(relayOrigin);
+      } catch(e){}
+      if (qrLanOrigin && /^https?:\/\//i.test(qrLanOrigin) && pairBases.indexOf(qrLanOrigin) === -1) pairBases.push(qrLanOrigin);
+
+      var workingOrigin = origin;
+      var lastPairErr = null;
+      for (var pbi = 0; pbi < pairBases.length; pbi++) {
+        var tryBase = pairBases[pbi];
+        try {
+          r = await _secureFetch(tryBase + "/api/mobile-pair", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "exchangeCode", code: rawSecret, deviceName: devName, currentDeviceId: existingDevId, currentToken: state.pairToken || "" }),
+            cache: "no-store"
+          }, 9000, qrTlsPin);
+          d = await r.json().catch(function(){ return {}; });
+          workingOrigin = tryBase;
+          lastPairErr = null;
+          break;
+        } catch(pe) {
+          lastPairErr = pe;
+        }
+      }
+      if (!r && lastPairErr) throw lastPairErr;
+      if (r && r.ok && d && d.ok && d.pairToken) {
         finalToken = String(d.pairToken).trim();
       } else if (tok) {
-        r = await _secureFetch(origin + "/api/mobile-pair", {
+        r = await _secureFetch(workingOrigin + "/api/mobile-pair", {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-mavro-pair-token": tok },
           body: JSON.stringify({ action: "verify", token: tok, deviceName: devName, currentDeviceId: existingDevId }),
@@ -2205,8 +2059,11 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       }
 
       stopCamera();
+      var prevStoreId = String(state.storeId || "").trim();
       var lanParam = String(d.lanUrl || u.searchParams.get("lan") || "").trim();
       state.baseUrl = origin;
+      activeUrl = workingOrigin || origin;
+      lastBeaconCheck = 0;
       if (lanParam) state.lanUrl = lanParam;
       else if (/^https?:\/\/(?:192\.168\.|10\.|172\.(?:1[6-9]|2\d|3[01])\.|100\.)/.test(origin)) state.lanUrl = origin;
       var finalPin = String((d && d.tlsPin) || qrTlsPin || "").trim().toLowerCase();
@@ -2217,6 +2074,19 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       state.storeId = d.storeId || sid || "";
       state.relinkModal = false;
       state.offline = false;
+      var switchedStore = Boolean(prevStoreId && state.storeId && prevStoreId !== state.storeId);
+      if (switchedStore) {
+        state.user = null;
+        state.products = [];
+        state.invoices = [];
+        state.customers = [];
+        state.posCart = [];
+        try {
+          vaultRemove("mavro_apk_owner_session");
+          localStorage.removeItem("mavro_manager_mobile_user");
+          localStorage.removeItem("mavro_apk_cache");
+        } catch(e){}
+      }
       try {
         localStorage.setItem("mavro_apk_base_url", state.baseUrl);
         if (state.lanUrl) localStorage.setItem("mavro_apk_lan_url", state.lanUrl);
@@ -2224,7 +2094,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         localStorage.setItem("mavro_apk_store_id", state.storeId);
         if (d && d.deviceId) localStorage.setItem("mavro_apk_device_id", String(d.deviceId));
       } catch(e){}
-      toast("✅ تم ربط التطبيق بمتجرك بنجاح!");
+      toast(switchedStore ? "✅ تم ربط المتجر الجديد — سجّل الدخول الآن!" : "✅ تم ربط التطبيق بمتجرك بنجاح!");
       render();
       if (state.user) loadTab(state.tab, true);
     } catch(e) {
