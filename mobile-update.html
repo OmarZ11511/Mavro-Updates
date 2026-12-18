@@ -575,7 +575,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.246";
+const MAVRO_APP_VERSION = "48.8.247";
 const MAVRO_REQUIRED_NATIVE_CODE = 4808209;
 const MAVRO_NATIVE_APK_URL = "https://github.com/OmarZ11511/Mavro-Updates/raw/main/MAVRO-Manager-RELEASE.apk";
 
@@ -1327,6 +1327,9 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
   }
 
   function toast(msg){
+    if (msg === "bad_json") msg = "⚠️ انقطع الاتصال مؤقتاً بكمبيوتر المحل — تأكد من تشغيل البرنامج ثم أعد المحاولة";
+    else if (msg === "offline") msg = "⚠️ تعذر الاتصال بكمبيوتر المحل — تأكد من تشغيل البرنامج وتوصيله بالإنترنت";
+    else if (msg === "auth_expired") msg = "🔐 انتهت الجلسة — جاري إعادة الدخول تلقائياً...";
     state.toast = msg || "";
     try {
       var el = document.getElementById("mavroToastEl");
@@ -4254,7 +4257,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     returnInv: async function(id){
       if (!(await mavroConfirm("تأكيد عمل مرتجع كامل لهذه الفاتورة؟"))) return;
       var r = await api("/api/invoices",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({invoiceId:id,reason:"مرتجع كامل من تطبيق المدير"})});
-      if(r.ok){ state.receiptModal=null; state.partialReturnModal=null; render(); toast("✅ تم تنفيذ المرتجع الكامل بنجاح"); loadTab(state.tab, true); } else { toast((r.data&&r.data.error)||"تعذر تنفيذ المرتجع — تأكد من الاتصال بحاسوب المتجر"); }
+      if(r.ok){ state.receiptModal=null; state.partialReturnModal=null; render(); toast("✅ تم تنفيذ المرتجع الكامل بنجاح"); loadTab(state.tab, true); } else { toast(formatConnectionError(r, "تعذر تنفيذ المرتجع — تأكد من الاتصال بحاسوب المتجر")); }
     },
     setQuickPaperSize: function(ps){
       var cfg = loadMavroPrinterCfg();
@@ -4327,7 +4330,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           }
         } else {
           pm.busy = false;
-          toast((r.data && r.data.error) || "تعذر تنفيذ المرتجع الجزئي");
+          toast(formatConnectionError(r, "تعذر تنفيذ المرتجع الجزئي"));
           render();
         }
       } catch(e) {

@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '2.0.39';
+  var BUNDLED_VER = '2.0.41';
   window.__MAVRO_SOLO_OTA_MARKER__ = 'MAVRO_SOLO_STANDALONE_ONLY';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
@@ -296,7 +296,7 @@ body.light .solo-dev-name{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 5
 (function () {
   "use strict";
 
-  var SOLO_VERSION = "2.0.39";
+  var SOLO_VERSION = "2.0.41";
   var BEACON_BASE = "https://mavro-beacon.dh85023.workers.dev";
   var PUBLIC_KEY_SPKI_B64 = "MCowBQYDK2VwAyEAaGfjzqREZBpNLnIGiq4ipjbLYdW/tr6je3gGBDkYwRA=";
   var TRIAL_DAYS = 0;
@@ -1437,7 +1437,7 @@ body.light .solo-dev-name{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 5
         var numQ = qs.get("number");
         if (numQ) {
           var hit = DB.invoices.find(function (x) { return x.invoiceNumber === numQ || x.id === numQ; });
-          return okRes(hit ? [hit] : []);
+          return hit ? okRes(hit) : errRes("الفاتورة غير موجودة", 404);
         }
         return okRes(DB.invoices);
       }
@@ -1445,27 +1445,47 @@ body.light .solo-dev-name{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 5
         var invId = body.invoiceId || body.id;
         var inv = DB.invoices.find(function (x) { return x.id === invId || x.invoiceNumber === invId; });
         if (!inv) return errRes("الفاتورة غير موجودة", 404);
-        if (body.action === "partial_return" && Array.isArray(body.items)) {
-          var retVal = 0;
-          body.items.forEach(function (ri) {
+        var reqRetItems = (Array.isArray(body.returnItems) && body.returnItems.length > 0)
+          ? body.returnItems
+          : ((body.action === "partial_return" && Array.isArray(body.items) && body.items.length > 0) ? body.items : null);
+        if (reqRetItems) {
+          if (inv.status === "returned" || inv.status === "cancelled") return errRes("الفاتورة غير صالحة أو تم إرجاعها بالفعل");
+          var rawSubBefore = num(inv.subtotal || 0);
+          if (rawSubBefore <= 0) rawSubBefore = (inv.items || []).reduce(function (s, x) { return s + num(x.qty) * num(x.price); }, 0);
+          var retRaw = 0;
+          var retParts = [];
+          for (var rIdx = 0; rIdx < reqRetItems.length; rIdx++) {
+            var ri = reqRetItems[rIdx];
             var rq = num(ri.qty || ri.returnQty || 0);
-            if (rq <= 0) return;
-            var orig = (inv.items || []).find(function (x) { return x.name === ri.name || (ri.productId && x.productId === ri.productId); });
-            if (orig) {
-              var actual = Math.min(num(orig.qty), rq);
-              orig.qty = money(num(orig.qty) - actual);
-              retVal += actual * num(orig.price);
-              var pr = DB.products.find(function (x) { return x.id === orig.productId || x.name === orig.name; });
-              if (pr) pr.stock = money(num(pr.stock) + actual);
-            }
-          });
+            if (rq <= 0) continue;
+            var orig = (ri.itemId ? (inv.items || []).find(function (x) { return x.id === ri.itemId; }) : null)
+              || (ri.name ? (inv.items || []).find(function (x) { return x.name === ri.name && (ri.price == null || num(x.price) === num(ri.price)); }) : null)
+              || (ri.productId ? (inv.items || []).find(function (x) { return x.productId === ri.productId; }) : null)
+              || (ri.name ? (inv.items || []).find(function (x) { return x.name === ri.name; }) : null);
+            if (!orig || rq > num(orig.qty)) return errRes("كمية المرتجع غير صالحة للصنف " + (orig ? orig.name : (ri.name || "")));
+            var actual = Math.min(num(orig.qty), rq);
+            orig.qty = Number((num(orig.qty) - actual).toFixed(3));
+            retRaw += actual * num(orig.price);
+            retParts.push(orig.name + " ×" + actual);
+            var pr = DB.products.find(function (x) { return x.id === orig.productId || x.name === orig.name; });
+            if (pr) pr.stock = Number((num(pr.stock) + actual * num(orig.factor || 1)).toFixed(3));
+          }
+          if (retParts.length === 0) return errRes("يرجى اختيار صنف واحد على الأقل للمرتجع الجزئي");
           inv.items = (inv.items || []).filter(function (x) { return num(x.qty) > 0; });
-          inv.total = money(Math.max(0, num(inv.total) - retVal));
-          if (inv.items.length === 0) inv.status = "returned";
-          addTreasury("out", "مرتجع مبيعات", "مرتجع جزئي " + inv.invoiceNumber, retVal);
-          addAudit("مرتجع جزئي", inv.invoiceNumber + " — قيمة: " + money(retVal) + " ج.م");
+          var remCount = inv.items.length;
+          var ratio = rawSubBefore > 0 ? Math.min(1, retRaw / rawSubBefore) : 1;
+          var propDisc = remCount === 0 ? num(inv.discount || 0) : money(num(inv.discount || 0) * ratio);
+          var propTax = remCount === 0 ? num(inv.tax || 0) : money(num(inv.tax || 0) * ratio);
+          var netRef = remCount === 0 ? money(inv.total) : money(Math.max(0, Math.min(num(inv.total), retRaw - propDisc + propTax)));
+          inv.subtotal = remCount === 0 ? 0 : money(Math.max(0, rawSubBefore - retRaw));
+          inv.discount = remCount === 0 ? 0 : money(Math.max(0, num(inv.discount || 0) - propDisc));
+          inv.tax = remCount === 0 ? 0 : money(Math.max(0, num(inv.tax || 0) - propTax));
+          inv.total = remCount === 0 ? 0 : money(Math.max(0, num(inv.total) - netRef));
+          if (remCount === 0) inv.status = "returned";
+          if (netRef > 0 && inv.paymentMethod !== "credit") addTreasury("out", "مرتجعات مبيعات", "مرتجع جزئي فاتورة " + inv.invoiceNumber, netRef);
+          addAudit("مرتجع جزئي", "فاتورة " + inv.invoiceNumber + " — " + retParts.join("، ") + " — قيمة: " + netRef.toFixed(2) + " ج.م" + (body.reason ? " — " + body.reason : ""));
           persist();
-          return okRes({ ok: true, invoice: inv });
+          return okRes({ ok: true, partial: true, refundTotal: netRef, invoice: inv });
         } else {
           if (inv.status === "returned") return errRes("الفاتورة مرتجعة بالفعل");
           inv.status = "returned";
@@ -1771,9 +1791,55 @@ body.light .solo-dev-name{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 5
       if (method === "PATCH") {
         var doid = body.id || qs.get("id");
         var doe = DB.deliveryOrders.find(function (x) { return x.id === doid; });
-        if (doe) Object.assign(doe, body);
+        if (!doe) return errRes("طلب الدليفري غير موجود", 404);
+        if (body.action === "fullReturn" || body.action === "partialReturn") {
+          if (doe.status === "returned") return errRes("تم إرجاع هذا الطلب بالفعل");
+          var metaObj = null;
+          try { metaObj = JSON.parse(doe.notes || ""); } catch (_pe) { metaObj = null; }
+          var ordItems = (metaObj && metaObj.__mavroOrderV1 && Array.isArray(metaObj.items)) ? metaObj.items : [];
+          var delRefund = 0;
+          var delParts = [];
+          if (body.action === "fullReturn") {
+            delRefund = money(doe.total || 0);
+            ordItems.forEach(function (it) {
+              var q = num(it.qty || 0);
+              if (q <= 0) return;
+              var pr = DB.products.find(function (x) { return (it.productId && x.id === it.productId) || x.name === it.name; });
+              if (pr) pr.stock = Number((num(pr.stock) + q * num(it.factor || 1)).toFixed(3));
+              delParts.push((it.name || "") + " ×" + q);
+            });
+            doe.status = "returned";
+            if (delRefund > 0) addTreasury("out", "مرتجعات مبيعات", "مرتجع دليفري كامل #" + (doe.orderNumber || doe.id), delRefund);
+            addAudit("مرتجع دليفري كامل", "طلب #" + (doe.orderNumber || doe.id) + " — قيمة: " + delRefund.toFixed(2) + " ج.م" + (body.reason ? " — " + body.reason : ""));
+          } else {
+            var dReq = Array.isArray(body.returnItems) ? body.returnItems : [];
+            if (!dReq.length || !ordItems.length) return errRes("لا توجد أصناف صالحة للمرتجع الجزئي");
+            for (var di = 0; di < dReq.length; di++) {
+              var dri = dReq[di];
+              var drq = num(dri.qty || 0);
+              if (drq <= 0) continue;
+              var dit = (typeof dri.index === "number" && ordItems[dri.index]) ? ordItems[dri.index] : ordItems.find(function (x) { return (dri.productId && x.productId === dri.productId) || (dri.name && x.name === dri.name); });
+              if (!dit || drq > num(dit.qty)) return errRes("كمية المرتجع غير صالحة للصنف " + (dit ? dit.name : ""));
+              dit.qty = Number((num(dit.qty) - drq).toFixed(3));
+              delRefund += drq * num(dit.price || 0);
+              delParts.push((dit.name || "") + " ×" + drq);
+              var dpr = DB.products.find(function (x) { return (dit.productId && x.id === dit.productId) || x.name === dit.name; });
+              if (dpr) dpr.stock = Number((num(dpr.stock) + drq * num(dit.factor || 1)).toFixed(3));
+            }
+            delRefund = money(Math.min(num(doe.total || 0), delRefund));
+            metaObj.items = ordItems.filter(function (x) { return num(x.qty) > 0; });
+            doe.notes = JSON.stringify(metaObj);
+            doe.total = metaObj.items.length === 0 ? 0 : money(Math.max(0, num(doe.total || 0) - delRefund));
+            if (metaObj.items.length === 0) doe.status = "returned";
+            if (delRefund > 0) addTreasury("out", "مرتجعات مبيعات", "مرتجع دليفري جزئي #" + (doe.orderNumber || doe.id), delRefund);
+            addAudit("مرتجع دليفري جزئي", "طلب #" + (doe.orderNumber || doe.id) + " — " + delParts.join("، ") + " — قيمة: " + delRefund.toFixed(2) + " ج.م" + (body.reason ? " — " + body.reason : ""));
+          }
+          persist();
+          return okRes({ ok: true, refundTotal: delRefund, order: doe });
+        }
+        Object.assign(doe, body);
         persist();
-        return okRes(doe || { ok: true });
+        return okRes(doe);
       }
       if (method === "DELETE") {
         var dd = qs.get("id") || body.id;
@@ -3145,6 +3211,9 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
   }
 
   function toast(msg){
+    if (msg === "bad_json") msg = "⚠️ انقطع الاتصال مؤقتاً بكمبيوتر المحل — تأكد من تشغيل البرنامج ثم أعد المحاولة";
+    else if (msg === "offline") msg = "⚠️ تعذر الاتصال بكمبيوتر المحل — تأكد من تشغيل البرنامج وتوصيله بالإنترنت";
+    else if (msg === "auth_expired") msg = "🔐 انتهت الجلسة — جاري إعادة الدخول تلقائياً...";
     state.toast = msg || "";
     try {
       var el = document.getElementById("mavroToastEl");
@@ -5945,7 +6014,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     returnInv: async function(id){
       if (!(await mavroConfirm("تأكيد عمل مرتجع كامل لهذه الفاتورة؟"))) return;
       var r = await api("/api/invoices",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({invoiceId:id,reason:"مرتجع كامل من تطبيق المدير"})});
-      if(r.ok){ state.receiptModal=null; state.partialReturnModal=null; render(); toast("✅ تم تنفيذ المرتجع الكامل بنجاح"); loadTab(state.tab, true); } else { toast((r.data&&r.data.error)||"تعذر تنفيذ المرتجع — تأكد من الاتصال بحاسوب المتجر"); }
+      if(r.ok){ state.receiptModal=null; state.partialReturnModal=null; render(); toast("✅ تم تنفيذ المرتجع الكامل بنجاح"); loadTab(state.tab, true); } else { toast(formatConnectionError(r, "تعذر تنفيذ المرتجع — تأكد من الاتصال بحاسوب المتجر")); }
     },
     setQuickPaperSize: function(ps){
       var cfg = loadMavroPrinterCfg();
@@ -6018,7 +6087,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           }
         } else {
           pm.busy = false;
-          toast((r.data && r.data.error) || "تعذر تنفيذ المرتجع الجزئي");
+          toast(formatConnectionError(r, "تعذر تنفيذ المرتجع الجزئي"));
           render();
         }
       } catch(e) {
@@ -9627,7 +9696,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     }
     return 0;
   }
-  var MAVRO_SOLO_OTA_VERSION = "2.0.39";
+  var MAVRO_SOLO_OTA_VERSION = "2.0.41";
   async function checkApkUpdate(manual) {
     if (_otaBusy) {
       if (manual) toast("🔍 جاري التحقق من تحديثات MAVRO SOLO...");
