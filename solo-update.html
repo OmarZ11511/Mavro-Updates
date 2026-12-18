@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '2.0.46';
+  var BUNDLED_VER = '2.0.48';
   window.__MAVRO_SOLO_OTA_MARKER__ = 'MAVRO_SOLO_STANDALONE_ONLY';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
@@ -292,11 +292,11 @@ body.light .solo-dev-name{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 5
 <body class="light">
 <div id="app"><div class="center-screen"><div class="auth-card"><div style="width:112px;height:112px;border-radius:26px;background:#ffffff;padding:8px;margin:0 auto 14px;box-shadow:0 12px 28px rgba(29,78,216,.25);border:2px solid #93c5fd;display:flex;align-items:center;justify-content:center"><img src="mavro-logo.png" alt="MAVRO SYSTEM" style="width:100%;height:100%;object-fit:contain;border-radius:18px"/></div><div class="brand">MAVRO <span>SOLO</span></div><div class="sub">جاري تشغيل الكاشير المستقل...</div></div></div></div>
 <script>
-/* MAVRO SOLO v2.0.46 — Complete Standalone Offline Engine (IndexedDB + Full Local API Router + Ed25519 Licensing + 14-Activity Starter Catalog) */
+/* MAVRO SOLO v2.0.48 — Complete Standalone Offline Engine (IndexedDB + Full Local API Router + Ed25519 Licensing + 14-Activity Starter Catalog) */
 (function () {
   "use strict";
 
-  var SOLO_VERSION = "2.0.46";
+  var SOLO_VERSION = "2.0.48";
   var BEACON_BASE = "https://mavro-beacon.dh85023.workers.dev";
   var PUBLIC_KEY_SPKI_B64 = "MCowBQYDK2VwAyEAaGfjzqREZBpNLnIGiq4ipjbLYdW/tr6je3gGBDkYwRA=";
   var TRIAL_DAYS = 0;
@@ -2574,7 +2574,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "2.0.46";
+const MAVRO_APP_VERSION = "2.0.48";
 const MAVRO_REQUIRED_NATIVE_CODE = 4808209;
 const MAVRO_NATIVE_APK_URL = "";
 
@@ -2699,6 +2699,26 @@ function loadMavroPrinterCfg(){
 function saveMavroPrinterCfg(cfg){
   try { localStorage.setItem("mavro_solo_printer_cfg", JSON.stringify(cfg)); } catch(e){}
 }
+function buildMavroBrandPillHtml(){
+  return '<div style="flex-shrink:0;width:100%;user-select:none">' +
+    '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:10px;padding:6px 9px">' +
+      '<div dir="ltr" style="display:flex;align-items:center;gap:5px;flex-shrink:0">' +
+        '<svg width="19" height="19" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;display:block">' +
+          '<rect width="26" height="26" rx="6" fill="#1d4ed8"/>' +
+          '<path d="M5.5 19.5V7.5L13 14.5L20.5 7.5V19.5" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+          '<path d="M11.5 16.5L20.5 7.5M16.5 7.5H20.5V11.5" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '</svg>' +
+        '<span style="font-size:10.5px;font-weight:900;color:#1d4ed8;white-space:nowrap;letter-spacing:-0.2px">MAVRO SYSTEM</span>' +
+      '</div>' +
+      '<span style="height:15px;width:1px;background:#cbd5e1;flex-shrink:0"></span>' +
+      '<span dir="rtl" style="font-size:9.5px;font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:left">تصميم وتطوير - م. عمر الخولي - للتواصل: 01147201996</span>' +
+    '</div>' +
+    '<div style="position:relative;margin:9px 0 10px;display:flex;align-items:center;justify-content:center">' +
+      '<div style="width:100%;border-top:1px solid #e2e8f0"></div>' +
+      '<div style="position:absolute;width:64px;height:2.5px;border-radius:999px;background:#93c5fd"></div>' +
+    '</div>' +
+  '</div>';
+}
 function drawMavroReceiptBrandHeader(ctx, W){
   ctx.save();
   function rr(x, y, w, h, r){
@@ -2767,6 +2787,21 @@ function drawMavroReceiptBrandHeader(ctx, W){
   ctx.fillStyle = "#0f172a";
   ctx.font = "bold 14.5px Arial, Tahoma, sans-serif";
   ctx.fillText("تصميم وتطوير - م. عمر الخولي - للتواصل: 01147201996", divX - 12, barY + barH / 2 + 0.5, divX - barX - 24);
+
+  var sepY = barY + barH + 20;
+  ctx.strokeStyle = "#e2e8f0";
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.moveTo(32, sepY);
+  ctx.lineTo(W - 32, sepY);
+  ctx.stroke();
+  ctx.strokeStyle = "#93c5fd";
+  ctx.lineWidth = 2.5;
+  ctx.beginPath();
+  ctx.moveTo(W / 2 - 44, sepY);
+  ctx.lineTo(W / 2 + 44, sepY);
+  ctx.stroke();
+
   ctx.restore();
 }
 function buildPrintableReceiptHtml(inv){
@@ -5749,7 +5784,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var items = rm.items || [];
       var W = 720;
       var rowH = 54;
-      var H = 550 + extraHdrH + Math.max(1, items.length) * 68;
+      var H = 620 + extraHdrH + Math.max(1, items.length) * 76;
       var cv = document.createElement("canvas");
       cv.width = W; cv.height = H;
       var ctx = cv.getContext("2d");
@@ -5765,7 +5800,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       // Store Header (centered)
       ctx.direction = "rtl";
       ctx.textAlign = "center";
-      var hdrY = 112;
+      var hdrY = 138;
       ctx.fillStyle = "#0f172a";
       ctx.font = "bold 32px Arial";
       ctx.fillText(sName, W / 2, hdrY);
@@ -5996,7 +6031,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var itemsSub = items.length ? items.reduce(function(acc, it){ return acc + Number(it.price || 0) * Number(it.qty || 0); }, 0) : Math.max(0, tot - fee);
       var W = 720;
       var extraNoteH = dmNote ? 48 : 0;
-      var H = 680 + extraHdrHD + Math.max(1, items.length) * 68 + extraNoteH;
+      var H = 740 + extraHdrHD + Math.max(1, items.length) * 76 + extraNoteH;
       var cv = document.createElement("canvas");
       cv.width = W; cv.height = H;
       var ctx = cv.getContext("2d");
@@ -6010,7 +6045,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 
       ctx.direction = "rtl";
       ctx.textAlign = "center";
-      var hdrYD = 112;
+      var hdrYD = 138;
       ctx.fillStyle = "#0f172a";
       ctx.font = "bold 32px Arial";
       ctx.fillText(sName, W / 2, hdrYD);
@@ -9155,6 +9190,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var sLogoDel = String((state.settings && state.settings.logoData) || "").trim();
       var isDelRet = dm.status === "returned";
       modalHtml = '<div class="modal-bg" onclick="_mavro.closeModals()"><div class="modal" style="background:#ffffff;color:#0f172a;border:2px solid #2563eb;max-height:92vh;display:flex;flex-direction:column;overflow:hidden;padding:14px" onclick="event.stopPropagation()">' +
+        buildMavroBrandPillHtml() +
         '<div class="row" style="margin-bottom:8px;flex-shrink:0;background:#0f172a;color:#ffffff;padding:9px 12px;border-radius:12px">' +
           '<strong style="font-size:13.5px;color:#ffffff">🛵 فاتورة طلبات وتوصيل</strong>' +
           '<button type="button" class="btn-sm btn-rose" style="padding:5px 10px;font-size:12px" onclick="_mavro.closeModals()">✕ إغلاق</button>' +
@@ -9204,7 +9240,6 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
                 '<div class="row" style="padding-top:7px;border-top:2px solid #0f172a;font-size:13px"><strong style="color:#000000;white-space:nowrap">المطلوب الإجمالي بعد الخصم:</strong><strong style="color:#000000;white-space:nowrap;font-size:14px">' + num(dmTot) + ' ج.م</strong></div>' +
               '</div>' +
               buildReturnSummaryHtml("delivery", dm.id, dmTot) +
-              '<div style="text-align:center;font-size:11px;color:#0f172a;font-weight:800;margin-top:8px;border-top:1px dashed #cbd5e1;padding-top:6px"><span dir="ltr" style="color:#1d4ed8;font-weight:900">MAVRO SYSTEM</span> • تصميم وتطوير - م. عمر الخولي - للتواصل: 01147201996</div>' +
             '</div>' +
             '<div style="flex-shrink:0;margin-top:8px;padding-top:8px;border-top:1px solid #e2e8f0">' +
               '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' +
@@ -9344,6 +9379,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var zStyle = isPos ? "padding:8px;z-index:11500" : "padding:8px";
       var subVal = (rm.subtotal != null && Number(rm.subtotal) > 0) ? rm.subtotal : (Number(rm.total || 0) + Number(rm.discount || 0) - Number(rm.tax || 0));
       return '<div class="modal-bg" style="'+zStyle+'" onclick="'+closeAct+'"><div class="modal" style="background:#ffffff;color:#0f172a;border:2px solid #cbd5e1;padding:10px 12px;max-height:92vh;display:flex;flex-direction:column;overflow:hidden" onclick="event.stopPropagation()">' +
+        buildMavroBrandPillHtml() +
         '<div style="flex-shrink:0">' +
           '<div class="row" style="margin-bottom:7px;background:#0f172a;color:#ffffff;padding:8px 11px;border-radius:11px;align-items:center">' +
             '<strong style="font-size:13px;color:#ffffff">' + (rm.status==="returned" ? "↩️ إيصال مرتجع" : "🧾 فاتورة مبيعات") + ' #' + esc(rm.invoiceNumber || "") + '</strong>' +
@@ -9880,7 +9916,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     }
     return 0;
   }
-  var MAVRO_SOLO_OTA_VERSION = "2.0.46";
+  var MAVRO_SOLO_OTA_VERSION = "2.0.48";
   async function checkApkUpdate(manual) {
     if (_otaBusy) {
       if (manual) toast("🔍 جاري التحقق من تحديثات MAVRO SOLO...");
