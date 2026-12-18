@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '2.0.19';
+  var BUNDLED_VER = '2.0.20';
   window.__MAVRO_SOLO_OTA_MARKER__ = 'MAVRO_SOLO_STANDALONE_ONLY';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
@@ -296,7 +296,7 @@ body.light .solo-dev-name{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 5
 (function () {
   "use strict";
 
-  var SOLO_VERSION = "2.0.19";
+  var SOLO_VERSION = "2.0.20";
   var BEACON_BASE = "https://mavro-beacon.dh85023.workers.dev";
   var PUBLIC_KEY_SPKI_B64 = "MCowBQYDK2VwAyEAaGfjzqREZBpNLnIGiq4ipjbLYdW/tr6je3gGBDkYwRA=";
   var TRIAL_DAYS = 0;
@@ -1468,11 +1468,10 @@ body.light .solo-dev-name{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 5
 
   // ======================== SOLO UI SCREENS (ONBOARDING, LOCK, LICENSE & BACKUP) ========================
   function renderLuxuryDevCardHtml() {
-    return '<div class="solo-dev-card">' +
-      '<div class="solo-dev-badge">✨ تصميم وتطوير</div>' +
-      '<div class="solo-dev-name">المهندس عمر الخولي</div>' +
-      '<a class="solo-dev-phone" href="https://wa.me/2' + DEV_PHONE + '" target="_blank" rel="noopener">' +
-        '<svg viewBox="0 0 32 32" width="17" height="17" fill="currentColor" style="flex-shrink:0"><path d="M16.01 3.2c-7.07 0-12.8 5.73-12.8 12.8 0 2.26.59 4.46 1.71 6.4L3.1 28.9l6.67-1.75a12.76 12.76 0 0 0 6.24 1.63h.01c7.06 0 12.8-5.73 12.8-12.8 0-3.42-1.33-6.64-3.75-9.05A12.72 12.72 0 0 0 16.01 3.2zm0 23.43h-.01a10.6 10.6 0 0 1-5.41-1.48l-.39-.23-3.96 1.04 1.06-3.86-.25-.4a10.6 10.6 0 0 1-1.63-5.66c0-5.86 4.77-10.63 10.64-10.63 2.84 0 5.51 1.11 7.51 3.12a10.56 10.56 0 0 1 3.11 7.52c0 5.86-4.77 10.63-10.67 10.63zm5.83-7.96c-.32-.16-1.89-.93-2.18-1.04-.29-.11-.51-.16-.72.16-.21.32-.83 1.04-1.01 1.25-.19.21-.37.24-.69.08-.32-.16-1.35-.5-2.57-1.59-.95-.85-1.59-1.9-1.78-2.22-.19-.32-.02-.49.14-.65.14-.14.32-.37.48-.56.16-.19.21-.32.32-.53.11-.21.05-.4-.03-.56-.08-.16-.72-1.74-.99-2.38-.26-.62-.52-.54-.72-.55h-.61c-.21 0-.56.08-.85.4-.29.32-1.12 1.09-1.12 2.66s1.15 3.09 1.31 3.3c.16.21 2.26 3.45 5.47 4.84.76.33 1.36.53 1.82.68.77.24 1.47.21 2.02.13.62-.09 1.89-.77 2.16-1.52.27-.75.27-1.39.19-1.52-.08-.13-.29-.21-.61-.37z"/></svg>' +
+    return '<div style="margin-top:14px;padding-top:12px;border-top:1px solid var(--brd);display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font-size:12px">' +
+      '<span class="muted" style="font-weight:800">تطوير م. عمر الخولي</span>' +
+      '<a href="https://wa.me/2' + DEV_PHONE + '" target="_blank" rel="noopener" dir="ltr" style="display:inline-flex;align-items:center;gap:5px;padding:4px 10px;border-radius:999px;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.3);color:#059669;text-decoration:none;font-weight:900;font-family:monospace;font-size:12px">' +
+        '<svg viewBox="0 0 32 32" width="14" height="14" fill="currentColor" style="flex-shrink:0"><path d="M16.01 3.2c-7.07 0-12.8 5.73-12.8 12.8 0 2.26.59 4.46 1.71 6.4L3.1 28.9l6.67-1.75a12.76 12.76 0 0 0 6.24 1.63h.01c7.06 0 12.8-5.73 12.8-12.8 0-3.42-1.33-6.64-3.75-9.05A12.72 12.72 0 0 0 16.01 3.2zm0 23.43h-.01a10.6 10.6 0 0 1-5.41-1.48l-.39-.23-3.96 1.04 1.06-3.86-.25-.4a10.6 10.6 0 0 1-1.63-5.66c0-5.86 4.77-10.63 10.64-10.63 2.84 0 5.51 1.11 7.51 3.12a10.56 10.56 0 0 1 3.11 7.52c0 5.86-4.77 10.63-10.67 10.63zm5.83-7.96c-.32-.16-1.89-.93-2.18-1.04-.29-.11-.51-.16-.72.16-.21.32-.83 1.04-1.01 1.25-.19.21-.37.24-.69.08-.32-.16-1.35-.5-2.57-1.59-.95-.85-1.59-1.9-1.78-2.22-.19-.32-.02-.49.14-.65.14-.14.32-.37.48-.56.16-.19.21-.32.32-.53.11-.21.05-.4-.03-.56-.08-.16-.72-1.74-.99-2.38-.26-.62-.52-.54-.72-.55h-.61c-.21 0-.56.08-.85.4-.29.32-1.12 1.09-1.12 2.66s1.15 3.09 1.31 3.3c.16.21 2.26 3.45 5.47 4.84.76.33 1.36.53 1.82.68.77.24 1.47.21 2.02.13.62-.09 1.89-.77 2.16-1.52.27-.75.27-1.39.19-1.52-.08-.13-.29-.21-.61-.37z"/></svg>' +
         '<span>' + DEV_PHONE + '</span>' +
       '</a>' +
     '</div>';
@@ -1480,22 +1479,25 @@ body.light .solo-dev-name{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 5
 
   function renderOnboardingHtml() {
     return '<div class="center-screen" style="padding:18px 14px">' +
-      '<div class="auth-card" style="text-align:center;max-width:440px;width:100%">' +
-        '<div style="width:80px;height:80px;border-radius:22px;background:#ffffff;padding:6px;margin:0 auto 10px;box-shadow:0 10px 24px rgba(16,185,129,.22);border:2px solid rgba(16,185,129,.35);display:flex;align-items:center;justify-content:center">' +
-          '<img src="mavro-logo.png" alt="MAVRO SOLO" style="width:100%;height:100%;object-fit:contain;border-radius:15px"/>' +
+      '<div class="auth-card" style="text-align:center;max-width:420px;width:100%;padding:20px 18px;border-radius:24px;box-sizing:border-box">' +
+        '<div style="width:72px;height:72px;border-radius:20px;background:#ffffff;padding:5px;margin:0 auto 10px;box-shadow:0 8px 22px rgba(16,185,129,.22);border:2px solid rgba(16,185,129,.35);display:flex;align-items:center;justify-content:center">' +
+          '<img src="mavro-logo.png" alt="MAVRO SOLO" style="width:100%;height:100%;object-fit:contain;border-radius:14px"/>' +
         '</div>' +
-        '<div class="solo-brand-title"><span class="b-mavro">MAVRO</span><span class="b-solo">SOLO</span></div>' +
-        '<div class="sub" style="margin-bottom:14px">نظام الكاشير وإدارة المتجر المستقل بالكامل — يعمل أوفلاين 100%</div>' +
+        '<div dir="ltr" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-bottom:6px">' +
+          '<span style="font-size:21px;font-weight:900;letter-spacing:.6px;color:var(--txt)">MAVRO</span>' +
+          '<span style="font-size:13px;font-weight:900;letter-spacing:.8px;padding:3px 9px;border-radius:9px;background:linear-gradient(135deg,#059669,#0d9488);color:#fff">SOLO</span>' +
+        '</div>' +
+        '<div class="muted" style="font-size:12px;font-weight:800;margin-bottom:14px">إعداد المتجر — أوفلاين 100%</div>' +
         '<div style="text-align:right;display:flex;flex-direction:column;gap:10px">' +
-          '<div><label class="muted" style="display:block;margin-bottom:4px;font-size:12px;font-weight:800">اسم المحل / النشاط التجاري</label>' +
-          '<input id="soloObStore" value="" placeholder="اكتب اسم المحل أو النشاط" style="margin-bottom:0"/></div>' +
-          '<div><label class="muted" style="display:block;margin-bottom:4px;font-size:12px;font-weight:800">نوع النشاط (يحمّل أصناف وأقسام جاهزة تلقائياً)</label>' +
+          '<div><label class="muted" style="display:block;margin-bottom:4px;font-size:12px;font-weight:800">اسم المحل</label>' +
+          '<input id="soloObStore" value="" placeholder="اكتب اسم المحل..." style="margin-bottom:0"/></div>' +
+          '<div><label class="muted" style="display:block;margin-bottom:4px;font-size:12px;font-weight:800">نوع النشاط</label>' +
           '<select id="soloObAct" style="margin-bottom:0">' + ACTIVITIES.map(function (a) { return '<option value="' + esc(a) + '">' + esc(a) + '</option>'; }).join("") + '</select></div>' +
-          '<div><label class="muted" style="display:block;margin-bottom:4px;font-size:12px;font-weight:800">رقم هاتف المحل (يظهر على الفاتورة — اختياري)</label>' +
-          '<input id="soloObPhone" dir="ltr" value="" placeholder="رقم هاتف المحل" style="margin-bottom:0"/></div>' +
-          '<button type="button" class="btn" style="margin-top:6px;padding:13px" onclick="window.__MAVRO_SOLO_ENGINE__.finishOnboarding()">🚀 ابدأ البيع الآن</button>' +
+          '<div><label class="muted" style="display:block;margin-bottom:4px;font-size:12px;font-weight:800">هاتف المحل (اختياري)</label>' +
+          '<input id="soloObPhone" dir="ltr" value="" placeholder="رقم الهاتف" style="margin-bottom:0"/></div>' +
+          '<button type="button" class="btn" style="margin-top:6px;padding:13px;border-radius:14px" onclick="window.__MAVRO_SOLO_ENGINE__.finishOnboarding()">🚀 ابدأ الآن</button>' +
         '</div>' +
-        '<button type="button" style="margin-top:9px;width:100%;padding:11px 12px;border-radius:14px;background:var(--sub);border:1.5px solid var(--brd);color:var(--txt);font-weight:900;font-size:12.5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px" onclick="if(window._mavro&&window._mavro.checkApkUpdate)window._mavro.checkApkUpdate()">⚡ فحص وتحديث التطبيق الآن (v' + SOLO_VERSION + ')</button>' +
+        '<button type="button" style="margin-top:9px;width:100%;padding:10px 12px;border-radius:13px;background:var(--sub);border:1.5px solid var(--brd);color:var(--txt);font-weight:900;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px" onclick="if(window._mavro&&window._mavro.checkApkUpdate)window._mavro.checkApkUpdate()">⚡ فحص التحديث (v' + SOLO_VERSION + ')</button>' +
         renderLuxuryDevCardHtml() +
       '</div></div>';
   }
@@ -1505,40 +1507,34 @@ body.light .solo-dev-name{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 5
     var isClk = Boolean(DB.trial && DB.trial.clockTampered && !isRev);
     var hasExpiredKey = Boolean(DB.license && DB.license.key && !isLicensed() && !isRev && !isClk);
     var isFresh = !isRev && !isClk && !hasExpiredKey;
-    var borderCol = isFresh ? "rgba(16,185,129,.45)" : "rgba(225,29,72,.5)";
-    var pillTxt = isRev
-      ? "🚫 تم إيقاف الترخيص"
-      : (isClk ? "⏰ تنبيه ضبط الساعة" : (hasExpiredKey ? "🔐 تجديد الترخيص" : "🛡️ تفعيل الترخيص الإلزامي"));
-    var titleTxt = isRev
-      ? "تم إيقاف ترخيص هذا الجهاز"
-      : (isClk ? "تم رصد تعديل في ساعة الهاتف" : (hasExpiredKey ? "انتهت مدة ترخيص جهازك" : "يرجى تفعيل ترخيص الجهاز أولاً قبل الدخول إلى النظام"));
-    var descTxt = isRev
-      ? esc(DB.license.revokeReason)
-      : (isClk
-        ? "يرجى تفعيل (الوقت والتاريخ التلقائي) من إعدادات الهاتف ثم إعادة فتح التطبيق، أو تفعيل النسخة الدائمة:"
-        : (hasExpiredKey
-          ? "كافة بياناتك وفواتيرك محفوظة بأمان تام على هاتفك. أرسل بصمة جهازك بالأسفل لتجديد الترخيص:"
-          : "أرسل بصمة جهازك التالية عبر واتساب للحصول على كود التفعيل، ثم الصق الكود أو اضغط فحص التفعيل عن بُعد:"));
+    var accentCol = isFresh ? "#059669" : "#e11d48";
+    var badgeBg = isFresh ? "rgba(16,185,129,.12)" : "rgba(225,29,72,.10)";
+    var badgeBrd = isFresh ? "rgba(16,185,129,.35)" : "rgba(225,29,72,.32)";
+    var statusTxt = isRev
+      ? ("🚫 تم إيقاف الترخيص" + (DB.license.revokeReason ? " — " + esc(DB.license.revokeReason) : ""))
+      : (isClk ? "⏰ اضبط الوقت والتاريخ التلقائي للهاتف" : (hasExpiredKey ? "🔐 تجديد الترخيص — بياناتك محفوظة بأمان" : "🛡️ تفعيل ترخيص الجهاز"));
     var waText = encodeURIComponent("مرحباً مهندس عمر، أرغب في تفعيل تطبيق MAVRO SOLO." + (DB.settings.storeName ? "\nاسم المحل: " + DB.settings.storeName : "") + "\nبصمة الهاتف: " + DB.hwid);
     return '<div class="center-screen" style="padding:16px 14px">' +
-      '<div class="auth-card" style="text-align:center;border:2px solid ' + borderCol + ';max-width:440px;width:100%;padding:18px 16px">' +
-        '<div style="width:76px;height:76px;border-radius:21px;background:#ffffff;padding:6px;margin:0 auto 10px;box-shadow:0 10px 24px rgba(16,185,129,.22);border:2px solid rgba(16,185,129,.35);display:flex;align-items:center;justify-content:center"><img src="mavro-logo.png" alt="MAVRO SOLO" style="width:100%;height:100%;object-fit:contain;border-radius:14px"/></div>' +
-        '<div class="solo-brand-title"><span class="b-mavro">MAVRO</span><span class="b-solo">SOLO</span></div>' +
-        '<div class="solo-notice-card' + (isFresh ? '' : ' is-danger') + '">' +
-          '<div class="solo-notice-pill">' + pillTxt + '</div>' +
-          '<div class="solo-notice-title">' + titleTxt + '</div>' +
-          '<div class="solo-notice-desc">' + descTxt + '</div>' +
+      '<div class="auth-card" style="text-align:center;border:1.5px solid ' + badgeBrd + ';max-width:420px;width:100%;padding:20px 16px;border-radius:24px;box-sizing:border-box">' +
+        '<div style="width:68px;height:68px;border-radius:19px;background:#ffffff;padding:5px;margin:0 auto 10px;box-shadow:0 8px 20px rgba(16,185,129,.22);border:2px solid rgba(16,185,129,.35);display:flex;align-items:center;justify-content:center">' +
+          '<img src="mavro-logo.png" alt="MAVRO SOLO" style="width:100%;height:100%;object-fit:contain;border-radius:13px"/>' +
         '</div>' +
-        '<div style="font-size:11.5px;font-weight:800;margin-bottom:5px" class="muted">🔑 بصمة جهاز الموبايل (Hardware ID)</div>' +
-        '<div class="solo-hwid-box" dir="ltr">' + esc(DB.hwid) + '</div>' +
-        '<div style="display:flex;gap:8px;margin-bottom:10px">' +
-          '<button type="button" class="btn-sm" style="flex:1;padding:11px;background:var(--sub);border:1.5px solid var(--brd);color:var(--txt);font-weight:900;border-radius:13px" onclick="window.__MAVRO_SOLO_ENGINE__.copyHwid()">📋 نسخ البصمة</button>' +
-          '<a class="btn-sm" style="flex:1;padding:11px;background:linear-gradient(135deg,#10b981,#059669);color:#fff;text-decoration:none;font-weight:900;text-align:center;border-radius:13px;box-shadow:0 4px 12px rgba(5,150,105,.25)" href="https://wa.me/2' + DEV_PHONE + '?text=' + waText + '" target="_blank">💬 تفعيل واتساب</a>' +
+        '<div dir="ltr" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-bottom:10px">' +
+          '<span style="font-size:20px;font-weight:900;letter-spacing:.6px;color:var(--txt)">MAVRO</span>' +
+          '<span style="font-size:12.5px;font-weight:900;letter-spacing:.8px;padding:3px 9px;border-radius:9px;background:linear-gradient(135deg,#059669,#0d9488);color:#fff">SOLO</span>' +
         '</div>' +
-        '<button type="button" class="btn btn-blue" style="margin-bottom:10px;border-radius:14px" onclick="window.__MAVRO_SOLO_ENGINE__.checkRemote()">📡 فحص التفعيل عن بُعد (تلقائي)</button>' +
-        '<textarea id="soloLockKey" class="solo-key-input" rows="2" dir="ltr" placeholder="أو الصق كود التفعيل هنا (MAVRO....)"></textarea>' +
-        '<button type="button" class="btn" style="margin-top:9px;border-radius:14px" onclick="window.__MAVRO_SOLO_ENGINE__.applyKey(\'soloLockKey\')">✅ تفعيل بالكود الآن</button>' +
-        '<button type="button" style="margin-top:9px;width:100%;padding:11px 12px;border-radius:14px;background:var(--sub);border:1.5px solid var(--brd);color:var(--txt);font-weight:900;font-size:12.5px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px" onclick="if(window._mavro&&window._mavro.checkApkUpdate)window._mavro.checkApkUpdate()">⚡ فحص وتحديث التطبيق الآن (v' + SOLO_VERSION + ')</button>' +
+        '<div style="padding:8px 12px;border-radius:12px;background:' + badgeBg + ';border:1px solid ' + badgeBrd + ';color:' + accentCol + ';font-size:12.5px;font-weight:900;margin-bottom:12px">' + statusTxt + '</div>' +
+        '<div style="padding:11px 12px;border-radius:13px;background:var(--sub);border:1.5px solid var(--brd);font-family:monospace;font-size:15px;font-weight:900;letter-spacing:.8px;color:var(--txt);margin-bottom:10px;user-select:all" dir="ltr">' + esc(DB.hwid) + '</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">' +
+          '<button type="button" class="btn-sm" style="width:100%;padding:11px 8px;background:var(--sub);border:1.5px solid var(--brd);color:var(--txt);font-weight:900;font-size:12.5px;border-radius:13px;justify-content:center" onclick="window.__MAVRO_SOLO_ENGINE__.copyHwid()">📋 نسخ البصمة</button>' +
+          '<a class="btn-sm" style="width:100%;padding:11px 8px;background:linear-gradient(135deg,#10b981,#059669);color:#fff;text-decoration:none;font-weight:900;font-size:12.5px;border-radius:13px;justify-content:center;box-shadow:0 4px 12px rgba(5,150,105,.25);box-sizing:border-box" href="https://wa.me/2' + DEV_PHONE + '?text=' + waText + '" target="_blank">💬 تفعيل واتساب</a>' +
+        '</div>' +
+        '<textarea id="soloLockKey" rows="2" dir="ltr" placeholder="الصق كود التفعيل هنا..." style="width:100%;box-sizing:border-box;padding:11px 12px;border-radius:13px;border:1.5px solid var(--brd);background:var(--sub);color:var(--txt);font-family:monospace;font-size:12.5px;font-weight:700;resize:none;outline:none;display:block;margin:0 0 9px 0"></textarea>' +
+        '<button type="button" class="btn" style="width:100%;padding:12px;border-radius:14px;font-weight:900;margin:0 0 9px 0" onclick="window.__MAVRO_SOLO_ENGINE__.applyKey(\'soloLockKey\')">✅ تفعيل بالكود</button>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+          '<button type="button" class="btn-sm btn-blue" style="width:100%;padding:10px 8px;border-radius:13px;font-weight:900;font-size:12px;justify-content:center" onclick="window.__MAVRO_SOLO_ENGINE__.checkRemote()">📡 فحص تلقائي</button>' +
+          '<button type="button" class="btn-sm" style="width:100%;padding:10px 8px;border-radius:13px;background:var(--sub);border:1.5px solid var(--brd);color:var(--txt);font-weight:900;font-size:12px;justify-content:center" onclick="if(window._mavro&&window._mavro.checkApkUpdate)window._mavro.checkApkUpdate()">⚡ تحديث v' + SOLO_VERSION + '</button>' +
+        '</div>' +
         renderLuxuryDevCardHtml() +
       '</div></div>';
   }
@@ -8535,7 +8531,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
   try { sessionStorage.removeItem("mavro_solo_ota_booting"); } catch(e){}
 
   // In-App Live OTA Update Engine (zero Chrome, zero external warnings, 1-second internal update)
-  var MAVRO_SOLO_OTA_VERSION = "2.0.19";
+  var MAVRO_SOLO_OTA_VERSION = "2.0.20";
   async function checkApkUpdate(manual) {
     if (_otaBusy) {
       if (manual) toast("🔍 جاري التحقق من تحديثات MAVRO SOLO...");
