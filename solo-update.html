@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '2.0.31';
+  var BUNDLED_VER = '2.0.32';
   window.__MAVRO_SOLO_OTA_MARKER__ = 'MAVRO_SOLO_STANDALONE_ONLY';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
@@ -296,7 +296,7 @@ body.light .solo-dev-name{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 5
 (function () {
   "use strict";
 
-  var SOLO_VERSION = "2.0.31";
+  var SOLO_VERSION = "2.0.32";
   var BEACON_BASE = "https://mavro-beacon.dh85023.workers.dev";
   var PUBLIC_KEY_SPKI_B64 = "MCowBQYDK2VwAyEAaGfjzqREZBpNLnIGiq4ipjbLYdW/tr6je3gGBDkYwRA=";
   var TRIAL_DAYS = 0;
@@ -1100,8 +1100,8 @@ body.light .solo-dev-name{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 5
   var _SOLO_ACT_HINT_AR = {
     supermarket: "منتج سوبر ماركت", grocery: "منتج بقالة", pharmacy: "دواء صيدلية",
     cosmetics: "مستحضرات تجميل", clothing: "ملابس", shoes: "أحذية",
-    electronics: "إلكترونيات", mobile: "موبايل إكسسوارات", autoparts: "قطع غيار سيارات",
-    hardware: "عدد وأدوات سباكة كهرباء", homeware: "أدوات منزلية", stationery: "أدوات مكتبية قرطاسية",
+    electronics: "إلكترونيات", mobile: "موبايل إكسسوارات", autoparts: "سيارات",
+    hardware: "أدوات", homeware: "أواني مطبخ", stationery: "مكتبة",
     restaurant: "وجبة مطعم", cafe: "مشروب كافيه", bakery: "مخبوزات حلويات",
     butcher: "لحوم دواجن", perfume: "عطر زجاجة", optics: "نظارة طبية شمسية",
     watches: "ساعة يد", toys: "ألعاب أطفال", petshop: "مستلزمات حيوانات أليفة",
@@ -1172,7 +1172,23 @@ body.light .solo-dev-name{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 5
       } catch (e) {}
     }
 
-    // Tier 3: Openverse real product photography CDN URL (activity-scoped, zero key needed)
+    // Tier 3: Wikimedia Commons direct image files (activity-scoped, CORS origin=*)
+    try {
+      var cUrl = "https://commons.wikimedia.org/w/api.php?action=query&generator=search&gsrnamespace=6&gsrsearch=" +
+        encodeURIComponent(scopedQuery) + "&gsrlimit=4&prop=imageinfo&iiprop=url&iiurlwidth=260&format=json&origin=*";
+      var rC = await _origFetch(cUrl);
+      if (rC && rC.ok) {
+        var dC = await rC.json();
+        var cPages = (dC && dC.query && dC.query.pages) ? Object.values(dC.query.pages) : [];
+        for (var ci = 0; ci < cPages.length; ci++) {
+          var cii = cPages[ci] && cPages[ci].imageinfo && cPages[ci].imageinfo[0];
+          var cThumb = cii && (cii.thumburl || cii.url);
+          if (cThumb && /^https:\/\//i.test(cThumb) && !/\.(svg|pdf|ogv|webm|djvu)(\?|$)/i.test(cThumb) && cThumb.length < 500) return cThumb;
+        }
+      }
+    } catch (e) {}
+
+    // Tier 4: Openverse real product photography CDN URL (activity-scoped, zero key needed)
     try {
       var oQuery = scopedQuery + (isArabic ? " منتج" : " product white background");
       var oUrl = "https://api.openverse.org/v1/images/?q=" + encodeURIComponent(oQuery) + "&page_size=3";
@@ -9420,7 +9436,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     }
     return 0;
   }
-  var MAVRO_SOLO_OTA_VERSION = "2.0.31";
+  var MAVRO_SOLO_OTA_VERSION = "2.0.32";
   async function checkApkUpdate(manual) {
     if (_otaBusy) {
       if (manual) toast("🔍 جاري التحقق من تحديثات MAVRO SOLO...");
