@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '2.0.48';
+  var BUNDLED_VER = '2.0.50';
   window.__MAVRO_SOLO_OTA_MARKER__ = 'MAVRO_SOLO_STANDALONE_ONLY';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
@@ -296,7 +296,7 @@ body.light .solo-dev-name{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 5
 (function () {
   "use strict";
 
-  var SOLO_VERSION = "2.0.48";
+  var SOLO_VERSION = "2.0.49";
   var BEACON_BASE = "https://mavro-beacon.dh85023.workers.dev";
   var PUBLIC_KEY_SPKI_B64 = "MCowBQYDK2VwAyEAaGfjzqREZBpNLnIGiq4ipjbLYdW/tr6je3gGBDkYwRA=";
   var TRIAL_DAYS = 0;
@@ -1890,7 +1890,34 @@ body.light .solo-dev-name{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 5
     }
 
     if (p === "/api/delivery") {
-      if (method === "GET") return okRes({ orders: DB.deliveryOrders, drivers: DB.deliveryDrivers });
+      if (method === "GET") {
+        if (qs.get("action") === "drivers") return okRes({ drivers: DB.deliveryDrivers });
+        var qid = String(qs.get("id") || "").trim();
+        if (qid) {
+          var fOrd = DB.deliveryOrders.find(function (x) { return String(x.id) === qid || (x.orderNumber && String(x.orderNumber) === qid); });
+          if (!fOrd) return errRes("الطلب غير موجود", 404);
+          return okRes({ order: fOrd });
+        }
+        var qCust = String(qs.get("customer") || "").trim();
+        var qTot = qs.get("total");
+        if (qCust || qTot) {
+          var cands = qCust ? DB.deliveryOrders.filter(function (x) { return String(x.customerName || "").indexOf(qCust) !== -1; }) : DB.deliveryOrders.slice();
+          var targetT = qTot ? Number(qTot) : NaN;
+          var bestO = null;
+          if (cands.length) {
+            if (!isNaN(targetT) && targetT > 0) {
+              bestO = cands.find(function (o) { return Math.abs(Number(o.total || 0) - targetT) < 0.5; })
+                || cands.find(function (o) { return Math.abs(Number(o.total || 0) - targetT) < 2; })
+                || cands[0];
+            } else {
+              bestO = cands[0];
+            }
+          }
+          if (!bestO) return errRes("لم يتم العثور على فاتورة الطلب", 404);
+          return okRes({ order: bestO });
+        }
+        return okRes({ orders: DB.deliveryOrders, drivers: DB.deliveryDrivers });
+      }
       if (method === "POST") {
         if (body.action === "add_driver" || body.driverName) {
           var dn = String(body.driverName || body.name || "").trim();
@@ -4173,6 +4200,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         if (tabName === "inventory" && state.invView === "trash" && window._mavro && window._mavro.loadTrash) window._mavro.loadTrash();
         if (tabName === "manage" && state.manageSub === "banks" && window._mavro && window._mavro.loadBankAccounts) window._mavro.loadBankAccounts();
         if (tabName === "manage" && state.manageSub === "storefront" && window._mavro && window._mavro.loadStorefrontOrders) window._mavro.loadStorefrontOrders();
+        if (tabName === "manage" && window._mavro && window._mavro.loadTrash) window._mavro.loadTrash(true);
         if (tabName === "pos" && (!state.customers || !state.customers.length)) {
           api("/api/customers?_t=" + Date.now()).then(function(cr){
             if (cr && cr.ok && Array.isArray(cr.data)) { state.customers = cr.data; if (state.tab === "pos" && !isUserTyping()) render(); }
@@ -4598,7 +4626,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     stopCam: function(){ stopCamera(); render(); },
     openRelink: function(){ state.relinkModal = true; state.pairErr = ""; render(); },
     closeModals: function(){ stopCamera(); _mavro.stopInlineBarcodeScan(); if (window._mavroOtpTimer) { clearInterval(window._mavroOtpTimer); window._mavroOtpTimer = null; } state.receiptModal = null; state.relinkModal = false; state.advanceModal = null; state.empHistoryModal = null; state.editModal = null; state.otpModal = null; state.auditDetailModal = null; state.partialReturnModal = null; state.deliveryReceiptModal = null; state.delPartialReturnModal = null; render(); },
-    openAuditDetail: function(id){ var found = state.audits.find(function(x){ return String(x.id) === String(id); }); if (!found) return; var fullTxt = String(found.action || "") + " " + String(found.details || ""); var delM = fullTxt.match(/\[DEL_ID:([^\]]+)\]/); if (delM && delM[1] && _mavro.openDeliveryReceiptById) { _mavro.openDeliveryReceiptById(delM[1].trim()); return; } var invM = fullTxt.match(/(?:INV|SOLO|MOB)-[A-Z0-9-]+/i); if (invM && invM[0] && _mavro.openReceiptByNumber) { _mavro.openReceiptByNumber(invM[0].toUpperCase()); return; } state.auditDetailModal = found; render(); },
+    openAuditDetail: function(id){ var found = state.audits.find(function(x){ return String(x.id) === String(id); }); if (!found) return; var fullTxt = String(found.action || "") + " " + String(found.details || ""); var delM = fullTxt.match(/\[DEL_ID:([^\]]+)\]/); if (delM && delM[1] && _mavro.openDeliveryReceiptById) { _mavro.openDeliveryReceiptById(delM[1].trim(), found); return; } var invM = fullTxt.match(/(?:INV|SOLO|MOB)-[A-Z0-9-]+/i); if (invM && invM[0] && _mavro.openReceiptByNumber) { _mavro.openReceiptByNumber(invM[0].toUpperCase()); return; } state.auditDetailModal = found; render(); },
     markModalDirty: function(){ if (state.editModal) state.editModal.dirtyInputs = true; },
     openResetPw: function(id, username, fullName){ state.editModal = { kind: "resetPassword", item: { id: id, username: username, fullName: fullName || username } }; render(); },
     startOtpCountdown: function(){
@@ -4967,6 +4995,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       else if (s === "banks") { window._mavro.loadBankAccounts(); }
       else if (s === "storefront") { window._mavro.loadStorefrontOrders(); }
       else if (s === "purchases" || s === "suppliers") { window._mavro.loadPurchasesData(); }
+      else if (s === "trash") { window._mavro.loadTrash(false); }
       render();
     },
     loadPurchasesData: async function(){
@@ -5642,31 +5671,73 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       state.deliveryReceiptModal = ord;
       render();
     },
-    openDeliveryReceiptById: async function(id){
-      var local = (state.deliveryOrders || []).find(function(x){ return String(x.id) === String(id); });
+    openDeliveryReceiptById: async function(id, fallbackAudit){
+      var sid = String(id || "").trim();
+      var local = (state.deliveryOrders || []).find(function(x){ return String(x.id) === sid || (x.orderNumber && String(x.orderNumber) === sid); });
       if (local) { _mavro.openDeliveryReceipt(local); return; }
-      _mavro.openDeliveryReceiptFromAudit(id, "", 0);
+      _mavro.openDeliveryReceiptFromAudit(sid, "", 0, fallbackAudit || null);
     },
-    openDeliveryReceiptFromAudit: async function(delId, custName, totalAmt){
+    openDeliveryReceiptFromAudit: async function(delId, custName, totalAmt, fallbackAudit){
       state.auditDetailModal = null;
       state.receiptModal = null;
       state.partialReturnModal = null;
       state.deliveryReceiptModal = { loading: true, customerName: custName || "" };
       render();
+      function pickFromList(list){
+        if (!Array.isArray(list) || !list.length) return null;
+        var sid = String(delId || "").trim();
+        if (sid) {
+          var byId = list.find(function(x){ return x && (String(x.id) === sid || (x.orderNumber && String(x.orderNumber) === sid)); });
+          if (byId) return byId;
+        }
+        var cn = String(custName || "").trim();
+        var tt = Number(totalAmt || 0);
+        if (cn || tt > 0) {
+          var cands = cn ? list.filter(function(x){ return x && String(x.customerName || "").indexOf(cn) !== -1; }) : list;
+          if (!cands.length) cands = list;
+          if (tt > 0) {
+            return cands.find(function(x){ return Math.abs(Number(x.total || 0) - tt) < 0.5; })
+              || cands.find(function(x){ return Math.abs(Number(x.total || 0) - tt) < 2; })
+              || (cn ? cands[0] : null);
+          }
+          if (cn) return cands[0];
+        }
+        return null;
+      }
       try {
+        var foundOrd = null;
         var url = delId
           ? ("/api/delivery?id=" + encodeURIComponent(delId))
           : ("/api/delivery?customer=" + encodeURIComponent(custName || "") + "&total=" + encodeURIComponent(String(totalAmt || "")));
         var r = await api(url);
-        if (r.ok && r.data && r.data.order) {
-          state.deliveryReceiptModal = r.data.order;
+        if (r && r.ok && r.data) {
+          if (r.data.order) foundOrd = r.data.order;
+          else if (Array.isArray(r.data)) foundOrd = pickFromList(r.data);
+          else if (Array.isArray(r.data.orders)) foundOrd = pickFromList(r.data.orders);
+        }
+        if (!foundOrd) {
+          var rAll = await api("/api/delivery");
+          if (rAll && rAll.ok && rAll.data) {
+            var allList = Array.isArray(rAll.data) ? rAll.data : (Array.isArray(rAll.data.orders) ? rAll.data.orders : []);
+            if (allList.length) {
+              state.deliveryOrders = allList;
+              foundOrd = pickFromList(allList);
+            }
+          }
+        }
+        if (foundOrd) {
+          state.deliveryReceiptModal = foundOrd;
+        } else if (fallbackAudit) {
+          state.deliveryReceiptModal = null;
+          state.auditDetailModal = fallbackAudit;
         } else {
           state.deliveryReceiptModal = null;
           toast("تعذر العثور على فاتورة هذا الأوردر (ربما تم حذفه)");
         }
       } catch(e) {
         state.deliveryReceiptModal = null;
-        toast("تعذر تحميل فاتورة الأوردر");
+        if (fallbackAudit) state.auditDetailModal = fallbackAudit;
+        else toast("تعذر تحميل فاتورة الأوردر");
       }
       render();
     },
@@ -6879,7 +6950,8 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       if (r.ok && r.data && r.data.ok) {
         if (Array.isArray(r.data.items)) state.trashItems = r.data.items;
         toast(r.data.message || "تم الاسترجاع بنجاح");
-        loadTab("inventory", true);
+        loadTab(state.tab || "manage", true);
+        if (state.tab !== "invoices") loadTab("invoices", true);
         render();
       } else {
         toast((r.data && r.data.error) || "تعذر استرجاع العنصر");
@@ -8675,6 +8747,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         '<button class="pill '+(state.manageSub==="suppliers"?'active':'')+'" onclick="_mavro.setManageSub(\'suppliers\')">🚚 الموردين</button>' +
         '<button class="pill '+(state.manageSub==="drivers"?'active':'')+'" onclick="_mavro.setManageSub(\'drivers\')">🏍️ المناديب</button>' +
         '<button class="pill '+(state.manageSub==="categories"?'active':'')+'" onclick="_mavro.setManageSub(\'categories\')">🗂️ الأقسام</button>' +
+        '<button class="pill '+(state.manageSub==="trash"?'active':'')+'" onclick="_mavro.setManageSub(\'trash\')">🗑️ سلة المحذوفات'+((state.trashItems&&state.trashItems.length)?' ('+state.trashItems.length+')':'')+'</button>' +
         '</div>';
       if (state.manageSub === "printers"){
         var pCfg = loadMavroPrinterCfg();
@@ -8931,6 +9004,34 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
                 '<button type="button" class="btn-sm btn-rose" onclick="_mavro.deleteCustomer(\''+escJs(c.id)+'\',\''+escJs(c.name)+'\')">🗑️ حذف</button>' +
               '</div></div>';
           }).join("") : '<div class="muted" style="text-align:center;padding:16px">لا يوجد عملاء مسجلون بعد — أضف أول عميل من الأعلى</div>') + '</div></div>';
+      } else if (state.manageSub === "trash"){
+        var mtq = String(state.trashSearch || "").trim().toLowerCase();
+        var mtList = (state.trashItems || []).filter(function(it){
+          return !mtq || (String(it.title||"")+" "+String(it.typeLabel||"")+" "+String(it.details||"")+" "+String(it.deletedBy||"")).toLowerCase().indexOf(mtq) >= 0;
+        });
+        bodyHtml += '<div class="card" style="padding:12px">' +
+          '<div class="row" style="margin-bottom:10px;align-items:center">' +
+            '<strong style="font-size:14px">🗑️ سلة المحذوفات ('+(state.trashItems||[]).length+')</strong>' +
+            '<div class="row" style="gap:6px">' +
+              '<button type="button" class="btn-sm btn-blue" onclick="_mavro.loadTrash(false)">🔄 تحديث</button>' +
+              ((state.trashItems||[]).length ? '<button type="button" class="btn-sm btn-rose" onclick="_mavro.purgeAllTrash()">تفريغ السلة</button>' : '') +
+            '</div>' +
+          '</div>' +
+          '<input style="margin-bottom:0" value="'+esc(state.trashSearch||"")+'" oninput="_mavro.setTrashSearch(this.value)" placeholder="🔍 بحث في المحذوفات (فاتورة، صنف، عميل، إجراء)..."/>' +
+        '</div>';
+        bodyHtml += (mtList.length ? mtList.map(function(it){
+          return '<div class="card">' +
+            '<div class="row" style="margin-bottom:5px;gap:6px;flex-wrap:wrap">' +
+              '<span class="badge b-rose">'+esc(it.typeLabel||"محذوف")+'</span>' +
+              '<span class="muted" style="font-size:11.5px">'+esc(it.deletedBy||"")+(it.deletedAt ? ' • '+dt(it.deletedAt) : '')+'</span>' +
+            '</div>' +
+            '<div style="font-weight:900;font-size:14px;margin-bottom:4px">'+esc(it.title||"عنصر محذوف")+'</div>' +
+            (it.details ? '<div class="muted" style="font-size:12px;margin-bottom:8px;line-height:1.5">'+esc(it.details)+'</div>' : '') +
+            '<div class="row" style="justify-content:flex-start;gap:8px;margin-top:6px">' +
+              '<button type="button" class="btn-sm" style="background:linear-gradient(135deg,#059669,#047857);color:#fff;flex:1" onclick="_mavro.restoreTrashItem(''+escJs(it.id)+'')">♻️ استرجاع الآن</button>' +
+              '<button type="button" class="btn-sm btn-rose" onclick="_mavro.purgeTrashItem(''+escJs(it.id)+'',''+escJs(it.title||"")+'')">🗑️ حذف نهائي</button>' +
+            '</div></div>';
+        }).join("") : '<div class="card muted" style="text-align:center;padding:28px">🗑️ سلة المحذوفات فارغة حالياً — أي فاتورة أو صنف أو سجل يتم حذفه من الكمبيوتر أو الموبايل سيظهر هنا فوراً</div>');
       }
     }
 
