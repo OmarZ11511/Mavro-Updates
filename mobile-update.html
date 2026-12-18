@@ -380,7 +380,195 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.205";
+const MAVRO_APP_VERSION = "48.8.207";
+const MAVRO_NATIVE_APK_URL = "https://github.com/OmarZ11511/Mavro-Updates/raw/main/MAVRO-Manager-RELEASE.apk";
+
+function getMavroPrinterPlugin(){
+  try {
+    return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MavroPrinter) ? window.Capacitor.Plugins.MavroPrinter : null;
+  } catch(e){ return null; }
+}
+function isCapacitorNativeApp(){
+  try {
+    if (!window.Capacitor) return false;
+    if (typeof window.Capacitor.isNativePlatform === "function") return !!window.Capacitor.isNativePlatform();
+    return !!(window.Capacitor.Plugins && (window.Capacitor.Plugins.MavroSecureStorage || window.Capacitor.Plugins.MavroSecureClient || window.Capacitor.Plugins.App));
+  } catch(e){ return false; }
+}
+function needsNativePrintApkUpdate(){
+  return isCapacitorNativeApp() && !getMavroPrinterPlugin();
+}
+function loadMavroPrinterCfg(){
+  var def = { mode: "system", wifiIp: "", wifiPort: 9100, paperWidthMm: 80, autoCut: true, btAddress: "", btName: "" };
+  try {
+    var raw = localStorage.getItem("mavro_mobile_printer_cfg");
+    if (!raw) return def;
+    var parsed = JSON.parse(raw);
+    if (!parsed || typeof parsed !== "object") return def;
+    return {
+      mode: (parsed.mode === "wifi" || parsed.mode === "bluetooth" || parsed.mode === "system") ? parsed.mode : "system",
+      wifiIp: String(parsed.wifiIp || "").trim(),
+      wifiPort: Math.max(1, Math.min(65535, Number(parsed.wifiPort || 9100) || 9100)),
+      paperWidthMm: Number(parsed.paperWidthMm) === 58 ? 58 : 80,
+      autoCut: parsed.autoCut !== false,
+      btAddress: String(parsed.btAddress || "").trim(),
+      btName: String(parsed.btName || "").trim()
+    };
+  } catch(e){ return def; }
+}
+function saveMavroPrinterCfg(cfg){
+  try { localStorage.setItem("mavro_mobile_printer_cfg", JSON.stringify(cfg)); } catch(e){}
+}
+function buildPrintableReceiptHtml(inv){
+  var cur = (state.settings && state.settings.currency) || "ج.م";
+  var stName = (state.settings && state.settings.storeName) || "MAVRO SYSTEM";
+  var stAddr = (state.settings && state.settings.address) || "";
+  var stTax = (state.settings && state.settings.taxId) || "";
+  var stLogo = (state.settings && state.settings.logoData) || "";
+  var its = Array.isArray(inv.items) ? inv.items : [];
+  var pm = String(inv.paymentMethod || "cash");
+  var payLbl = pm === "instapay" ? "إنستاباي" : (pm === "vodafone" || pm === "vodafone_cash") ? "فودافون كاش" : pm === "card" ? "فيزا / كارت" : pm === "credit" ? "آجل" : (pm === "mixed" || pm === "split") ? "دفع مختلط" : "نقدي (كاش)";
+  var sub = (inv.subtotal != null && Number(inv.subtotal) > 0) ? Number(inv.subtotal) : (Number(inv.total || 0) + Number(inv.discount || 0) - Number(inv.tax || 0));
+  var rowsHtml = its.map(function(it){
+    var q = Number(it.qty || 0);
+    var p = Number(it.price || 0);
+    return '<tr><td style="text-align:right;font-weight:700">' + esc(it.name || "صنف") + '</td><td style="text-align:center">' + esc(q) + '</td><td style="text-align:center">' + num(p) + '</td><td style="text-align:left;font-weight:800">' + num(p * q) + '</td></tr>';
+  }).join("");
+  return '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><style>' +
+    'body{font-family:Arial,Tahoma,sans-serif;direction:rtl;color:#0f172a;background:#fff;margin:0;padding:18px;font-size:13px}' +
+    '.box{max-width:560px;margin:0 auto;border:1.5px solid #cbd5e1;border-radius:12px;padding:18px}' +
+    '.hdr{text-align:center;border-bottom:2px dashed #64748b;padding-bottom:10px;margin-bottom:12px}' +
+    '.hdr img{max-height:54px;margin-bottom:6px}' +
+    '.hdr h1{margin:0;font-size:20px;font-weight:900}' +
+    '.meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:6px;font-size:12px;color:#334155;margin-bottom:12px;padding-bottom:8px;border-bottom:1px dashed #94a3b8}' +
+    'table{width:100%;border-collapse:collapse;margin-bottom:12px}' +
+    'th{background:#f1f5f9;border-bottom:2px solid #0f172a;padding:7px 5px;font-size:12px;font-weight:900}' +
+    'td{border-bottom:1px dashed #cbd5e1;padding:7px 5px;font-size:12.5px}' +
+    '.tot{border-top:2px solid #0f172a;padding-top:10px;font-size:13px}' +
+    '.tot-row{display:flex;justify-content:space-between;margin:4px 0}' +
+    '.grand{font-size:17px;font-weight:900;background:#f1f5f9;padding:8px 10px;border-radius:8px;margin-top:6px}' +
+    '.ftr{text-align:center;margin-top:14px;padding-top:8px;border-top:1px dashed #94a3b8;font-size:11.5px;color:#475569}' +
+    '</style></head><body><div class="box">' +
+    '<div class="hdr">' +
+      (stLogo ? '<img src="' + stLogo + '" alt="Logo"/>' : '') +
+      '<h1>' + esc(stName) + '</h1>' +
+      (stAddr ? '<div style="margin-top:3px;color:#475569">' + esc(stAddr) + '</div>' : '') +
+      (stTax ? '<div style="margin-top:2px;color:#64748b;font-size:11.5px">الرقم الضريبي: ' + esc(stTax) + '</div>' : '') +
+    '</div>' +
+    '<div class="meta">' +
+      '<div><strong>فاتورة:</strong> ' + esc(inv.invoiceNumber || "—") + '</div>' +
+      '<div><strong>التاريخ:</strong> ' + esc(dt(inv.createdAt || new Date().toISOString())) + '</div>' +
+      '<div><strong>الدفع:</strong> ' + esc(payLbl) + '</div>' +
+      '<div><strong>الكاشير:</strong> ' + esc(cleanUser(inv.cashierName, "مدير النظام")) + '</div>' +
+    '</div>' +
+    '<table><thead><tr><th style="text-align:right">الصنف</th><th style="text-align:center">الكمية</th><th style="text-align:center">السعر</th><th style="text-align:left">الإجمالي</th></tr></thead><tbody>' +
+    (rowsHtml || '<tr><td colspan="4" style="text-align:center">لا توجد أصناف</td></tr>') +
+    '</tbody></table>' +
+    '<div class="tot">' +
+      '<div class="tot-row"><span>المجموع الفرعي</span><strong>' + num(sub) + ' ' + esc(cur) + '</strong></div>' +
+      (Number(inv.discount || 0) > 0 ? '<div class="tot-row"><span>الخصم</span><strong>-' + num(inv.discount) + ' ' + esc(cur) + '</strong></div>' : '') +
+      (Number(inv.tax || 0) > 0 ? '<div class="tot-row"><span>الضريبة</span><strong>' + num(inv.tax) + ' ' + esc(cur) + '</strong></div>' : '') +
+      '<div class="tot-row grand"><span>الإجمالي المطلوب</span><span>' + num(inv.total || 0) + ' ' + esc(cur) + '</span></div>' +
+    '</div>' +
+    '<div class="ftr">شكراً لتسوقكم معنا • MAVRO SYSTEM</div>' +
+    '</div></body></html>';
+}
+function renderThermalReceiptBase64(inv, paperWidthMm){
+  var W = Number(paperWidthMm) === 58 ? 384 : 576;
+  var pad = W === 384 ? 12 : 18;
+  var cur = (state.settings && state.settings.currency) || "ج.م";
+  var stName = (state.settings && state.settings.storeName) || "MAVRO SYSTEM";
+  var stAddr = (state.settings && state.settings.address) || "";
+  var its = Array.isArray(inv.items) ? inv.items : [];
+  var pm = String(inv.paymentMethod || "cash");
+  var payLbl = pm === "instapay" ? "إنستاباي" : (pm === "vodafone" || pm === "vodafone_cash") ? "فودافون كاش" : pm === "card" ? "فيزا / كارت" : pm === "credit" ? "آجل" : (pm === "mixed" || pm === "split") ? "دفع مختلط" : "نقدي";
+  var fTitle = W === 384 ? 26 : 34;
+  var fMed = W === 384 ? 18 : 23;
+  var fSm = W === 384 ? 16 : 20;
+  var rowH = W === 384 ? 34 : 42;
+  var estH = 260 + (stAddr ? 30 : 0) + Math.max(1, its.length) * (rowH + 10) + 170;
+  var canvas = document.createElement("canvas");
+  canvas.width = W;
+  canvas.height = Math.max(360, estH);
+  var ctx = canvas.getContext("2d");
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, W, canvas.height);
+  ctx.fillStyle = "#000000";
+  ctx.direction = "rtl";
+  var y = pad + fTitle;
+  ctx.textAlign = "center";
+  ctx.font = "900 " + fTitle + "px Arial, Tahoma, sans-serif";
+  ctx.fillText(stName, W / 2, y);
+  y += 10;
+  if (stAddr) {
+    y += fSm + 4;
+    ctx.font = "700 " + fSm + "px Arial, Tahoma, sans-serif";
+    ctx.fillText(stAddr.slice(0, 42), W / 2, y);
+  }
+  y += 16;
+  ctx.strokeStyle = "#000000";
+  ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W - pad, y); ctx.stroke();
+  y += fSm + 10;
+  ctx.textAlign = "right";
+  ctx.font = "800 " + fSm + "px Arial, Tahoma, sans-serif";
+  ctx.fillText("فاتورة: " + String(inv.invoiceNumber || "—"), W - pad, y);
+  ctx.textAlign = "left";
+  ctx.fillText("الدفع: " + payLbl, pad, y);
+  y += fSm + 8;
+  ctx.textAlign = "right";
+  ctx.font = "700 " + (fSm - 1) + "px Arial, Tahoma, sans-serif";
+  ctx.fillText(dt(inv.createdAt || new Date().toISOString()), W - pad, y);
+  y += 14;
+  ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W - pad, y); ctx.stroke();
+  y += fSm + 10;
+  ctx.font = "900 " + fSm + "px Arial, Tahoma, sans-serif";
+  ctx.textAlign = "right"; ctx.fillText("الصنف", W - pad, y);
+  ctx.textAlign = "center"; ctx.fillText("ك", Math.round(W * 0.34), y);
+  ctx.textAlign = "left"; ctx.fillText("الإجمالي", pad, y);
+  y += 10;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W - pad, y); ctx.stroke();
+  ctx.font = "700 " + fMed + "px Arial, Tahoma, sans-serif";
+  for (var i = 0; i < its.length; i++) {
+    var it = its[i];
+    y += rowH;
+    var nm = String(it.name || "صنف");
+    if (nm.length > (W === 384 ? 17 : 24)) nm = nm.slice(0, (W === 384 ? 16 : 23)) + "…";
+    ctx.textAlign = "right"; ctx.fillText(nm, W - pad, y);
+    ctx.textAlign = "center"; ctx.fillText(String(it.qty || 1), Math.round(W * 0.34), y);
+    ctx.textAlign = "left"; ctx.fillText(num(Number(it.price || 0) * Number(it.qty || 0)), pad, y);
+  }
+  y += 16;
+  ctx.lineWidth = 2.5;
+  ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W - pad, y); ctx.stroke();
+  if (Number(inv.discount || 0) > 0) {
+    y += fMed + 8;
+    ctx.font = "700 " + fSm + "px Arial, Tahoma, sans-serif";
+    ctx.textAlign = "right"; ctx.fillText("الخصم", W - pad, y);
+    ctx.textAlign = "left"; ctx.fillText("-" + num(inv.discount) + " " + cur, pad, y);
+  }
+  y += fTitle + 8;
+  ctx.font = "900 " + (fMed + 5) + "px Arial, Tahoma, sans-serif";
+  ctx.textAlign = "right"; ctx.fillText("الإجمالي", W - pad, y);
+  ctx.textAlign = "left"; ctx.fillText(num(inv.total || 0) + " " + cur, pad, y);
+  y += 22;
+  ctx.lineWidth = 1.5;
+  ctx.beginPath(); ctx.moveTo(pad, y); ctx.lineTo(W - pad, y); ctx.stroke();
+  y += fSm + 12;
+  ctx.textAlign = "center";
+  ctx.font = "700 " + fSm + "px Arial, Tahoma, sans-serif";
+  ctx.fillText("شكراً لتسوقكم معنا • MAVRO SYSTEM", W / 2, y);
+  var finalH = Math.min(canvas.height, y + 24);
+  var outCanvas = document.createElement("canvas");
+  outCanvas.width = W;
+  outCanvas.height = finalH;
+  var octx = outCanvas.getContext("2d");
+  octx.fillStyle = "#ffffff";
+  octx.fillRect(0, 0, W, finalH);
+  octx.drawImage(canvas, 0, 0, W, finalH, 0, 0, W, finalH);
+  return outCanvas.toDataURL("image/png");
+}
   // Device pairToken, ownerSession, and tlsPin are NEVER stored in plaintext localStorage!
   var _mavroWebCryptoKey = null;
   function _openVaultIdb(){
@@ -1332,6 +1520,11 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 
   async function api(path, opts){
     var isReadGet = !opts || !opts.method || String(opts.method).toUpperCase() === "GET";
+    if (opts && opts._fastPos && (state.offline || (typeof navigator !== "undefined" && navigator.onLine === false)) && !(opts._fromQueue) && isQueueableWrite(path, opts)) {
+      var qFast = enqueueOfflineWrite(path, opts);
+      setTimeout(function(){ try { flushOfflineQueue(true); } catch(e){} }, 1500);
+      return { ok: true, queued: true, queueCount: qFast, status: 202, data: { ok: true, queued: true } };
+    }
     // Parallel Fast-Connect Race: on read requests when no activeUrl is locked yet and both LAN & Remote exist, race them so fastest wins in milliseconds!
     if (isReadGet && !activeUrl && state.lanUrl && state.baseUrl && state.lanUrl !== state.baseUrl) {
       try {
@@ -1371,7 +1564,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var u = candidates[i];
       if (!u) continue;
       try {
-        var reqTms = (opts && opts.timeoutMs) ? opts.timeoutMs : (isLan(u) ? 4000 : 15000);
+        var reqTms = (opts && opts.timeoutMs) ? opts.timeoutMs : (opts && opts._fastPos ? (isLan(u) ? 2500 : 4500) : (isLan(u) ? 4000 : 15000));
         var res = await fetchJsonTry(u, path, opts, reqTms);
         if ((res.data && res.data.error === "bad_json") || res.status === 530 || res.status === 502 || res.status === 503 || res.status === 504) {
           lastResp = { ok: false, status: res.status || 502, data: { error: "bad_json", badJson: true } };
@@ -1437,6 +1630,15 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         lastResp = res;
       } catch(e){}
       if (activeUrl === u) activeUrl = "";
+    }
+    // For fast POS checkout, do NOT block the cashier for 20s on Cloud Beacon discovery; queue locally immediately and sync in background!
+    if (opts && opts._fastPos && !(opts._fromQueue) && isQueueableWrite(path, opts)) {
+      var isDeadFast = !lastResp || !lastResp.status || lastResp.status < 100 || (lastResp.data && lastResp.data.badJson);
+      if (isDeadFast) {
+        var qFast2 = enqueueOfflineWrite(path, opts);
+        setTimeout(function(){ try { discoverFromCloudBeacon(true).then(function(){ flushOfflineQueue(true); }).catch(function(){}); } catch(e){} }, 500);
+        return { ok: true, queued: true, queueCount: qFast2, status: 202, data: { ok: true, queued: true } };
+      }
     }
     // Auto-discover fresh global tunnel URL from Cloud Beacon — ZERO QR re-scan ever!
     var freshUrl = await discoverFromCloudBeacon(true);
@@ -4063,7 +4265,8 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           method: "POST",
           headers: { "Content-Type": "application/json", "x-mavro-op-id": opId },
           body: JSON.stringify(payload),
-          _mutationId: opId
+          _mutationId: opId,
+          _fastPos: true
         });
         if (!r.ok || (r.data && r.data.error)) {
           toast((r.data && r.data.error) || "⛔ تعذر إتمام الفاتورة — تأكد من البيانات والمحاولة مرة أخرى");
@@ -4149,6 +4352,145 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     posCloseReceipt: function(){
       state.posReceipt = null;
       render();
+    },
+    openNativeApkDownload: function(){
+      try {
+        window.open(MAVRO_NATIVE_APK_URL + "?_t=" + Date.now(), "_blank");
+      } catch(e){
+        try { window.location.href = MAVRO_NATIVE_APK_URL; } catch(e2){}
+      }
+      toast("⬇️ جاري تحميل التحديث — بعد التحميل اضغط «تحديث» بدون مسح أي بيانات");
+    },
+    dismissNativeApkBanner: function(){
+      state.nativeApkBannerDismissed = true;
+      render();
+    },
+    closePrinterUpgradeModal: function(){
+      state.printerUpgradeModal = false;
+      render();
+    },
+    openPrintersTab: function(){
+      state.posReceipt = null;
+      state.receiptModal = null;
+      state.printerUpgradeModal = false;
+      state.tab = "manage";
+      state.manageSub = "printers";
+      render();
+    },
+    setPrinterMode: function(mode){
+      var cfg = loadMavroPrinterCfg();
+      cfg.mode = (mode === "wifi" || mode === "bluetooth" || mode === "system") ? mode : "system";
+      saveMavroPrinterCfg(cfg);
+      toast("✅ تم اختيار وضع الطباعة الافتراضي");
+      render();
+    },
+    setPrinterField: function(field, val){
+      var cfg = loadMavroPrinterCfg();
+      if (field === "wifiIp") cfg.wifiIp = String(val || "").trim();
+      else if (field === "wifiPort") cfg.wifiPort = Math.max(1, Math.min(65535, Number(val || 9100) || 9100));
+      else if (field === "paperWidthMm") cfg.paperWidthMm = Number(val) === 58 ? 58 : 80;
+      else if (field === "autoCut") cfg.autoCut = !!val;
+      saveMavroPrinterCfg(cfg);
+      if (field === "paperWidthMm" || field === "autoCut") render();
+    },
+    refreshBluetoothPrinters: async function(){
+      var pl = getMavroPrinterPlugin();
+      if (!pl) {
+        if (isCapacitorNativeApp()) { state.printerUpgradeModal = true; render(); return; }
+        return toast("⚠️ الطباعة بالبلوتوث متاحة داخل تطبيق الأندرويد فقط");
+      }
+      state.btLoading = true;
+      render();
+      try {
+        var res = await pl.listBluetoothPrinters();
+        state.btDevices = (res && Array.isArray(res.devices)) ? res.devices : [];
+        if (!state.btDevices.length) toast("ℹ️ لا توجد طابعات بلوتوث مقترنة — اضغط «إعدادات بلوتوث الهاتف» لإقران طابعتك أولاً");
+        else toast("✅ تم العثور على " + state.btDevices.length + " جهاز بلوتوث مقترن");
+      } catch(e){
+        showCenterAlert((e && e.message) || "تعذر قراءة أجهزة البلوتوث — تأكد من تشغيل البلوتوث");
+      } finally {
+        state.btLoading = false;
+        render();
+      }
+    },
+    openBluetoothSettings: async function(){
+      var pl = getMavroPrinterPlugin();
+      if (!pl) {
+        if (isCapacitorNativeApp()) { state.printerUpgradeModal = true; render(); return; }
+        return toast("⚠️ افتح إعدادات البلوتوث في هاتفك لإقران الطابعة");
+      }
+      try { await pl.openBluetoothSettings(); } catch(e){ toast("⚠️ افتح إعدادات البلوتوث من هاتفك"); }
+    },
+    selectBluetoothPrinter: function(addr, name){
+      var cfg = loadMavroPrinterCfg();
+      cfg.btAddress = String(addr || "").trim();
+      cfg.btName = String(name || "طابعة بلوتوث").trim();
+      cfg.mode = "bluetooth";
+      saveMavroPrinterCfg(cfg);
+      toast("✅ تم حفظ طابعة البلوتوث: " + cfg.btName);
+      render();
+    },
+    testDirectPrinter: async function(){
+      var sampleInv = {
+        invoiceNumber: "TEST-1001",
+        createdAt: new Date().toISOString(),
+        paymentMethod: "cash",
+        cashierName: (state.user && (state.user.name || state.user.username)) || "مدير النظام",
+        subtotal: 150,
+        discount: 0,
+        tax: 0,
+        total: 150,
+        items: [
+          { name: "اختبار الطباعة المباشرة — ماڤرو", qty: 1, price: 150 }
+        ]
+      };
+      await _mavro.printInvoiceDirect(sampleInv);
+    },
+    printInvoiceDirect: async function(invOrSrc){
+      var inv = invOrSrc === "pos" ? state.posReceipt : invOrSrc === "receipt" ? state.receiptModal : invOrSrc;
+      if (!inv) return toast("⚠️ لا توجد فاتورة محددة للطباعة");
+      var pl = getMavroPrinterPlugin();
+      if (!pl) {
+        if (isCapacitorNativeApp()) {
+          state.printerUpgradeModal = true;
+          render();
+          return;
+        }
+        try {
+          var w = window.open("", "_blank");
+          if (w) { w.document.write(buildPrintableReceiptHtml(inv)); w.document.close(); w.print(); }
+          else window.print();
+        } catch(e){ toast("⚠️ تعذر فتح نافذة الطباعة"); }
+        return;
+      }
+      var cfg = loadMavroPrinterCfg();
+      try {
+        if (cfg.mode === "wifi") {
+          if (!cfg.wifiIp) {
+            showCenterAlert("يرجى إدخال عنوان IP لطابعة الواي فاي الحرارية من تبويب «الإدارة ← 🖨️ الطابعات» أولاً");
+            return;
+          }
+          toast("📡 جاري إرسال الفاتورة لطابعة الواي فاي (" + cfg.wifiIp + ")...");
+          var imgWifi = renderThermalReceiptBase64(inv, cfg.paperWidthMm);
+          await pl.printWifiEscPos({ ip: cfg.wifiIp, port: cfg.wifiPort || 9100, imageBase64: imgWifi, paperWidthMm: cfg.paperWidthMm, cut: cfg.autoCut, feedLines: 4, copies: 1 });
+          toast("✅ تمت الطباعة بنجاح على طابعة الواي فاي");
+        } else if (cfg.mode === "bluetooth") {
+          if (!cfg.btAddress) {
+            showCenterAlert("يرجى اختيار طابعة البلوتوث من تبويب «الإدارة ← 🖨️ الطابعات» أولاً");
+            return;
+          }
+          toast("🔵 جاري الطباعة على طابعة البلوتوث (" + (cfg.btName || cfg.btAddress) + ")...");
+          var imgBt = renderThermalReceiptBase64(inv, cfg.paperWidthMm);
+          await pl.printBluetoothEscPos({ address: cfg.btAddress, imageBase64: imgBt, paperWidthMm: cfg.paperWidthMm, cut: cfg.autoCut, feedLines: 4, copies: 1 });
+          toast("✅ تمت الطباعة بنجاح على طابعة البلوتوث");
+        } else {
+          toast("🖨️ جاري فتح شاشة الطباعة (واي فاي / ماكينة التصوير)...");
+          var html = buildPrintableReceiptHtml(inv);
+          await pl.printHtml({ html: html, jobName: "MAVRO-" + String(inv.invoiceNumber || "Receipt") });
+        }
+      } catch(e){
+        showCenterAlert((e && e.message) || "تعذر إتمام الطباعة — تأكد من تشغيل الطابعة واتصالها");
+      }
     },
     startInlineBarcodeScan: async function(){
       _mavro.stopInlineBarcodeScan();
@@ -4879,7 +5221,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         '</div>';
       }
     } else if (state.tab === "manage"){
-      bodyHtml += '<div class="card" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 14px"><div><div style="font-weight:900;font-size:13px">🚀 تحديثات تطبيق المدير</div><div class="muted" style="font-size:12px">الإصدار الحالي: v'+MAVRO_APP_VERSION+'</div></div><button type="button" class="btn-sm btn-blue" style="padding:8px 13px;font-weight:900" onclick="_mavro.checkApkUpdate()">⚡ فحص التحديث</button></div>';
+      bodyHtml += '<div class="card" style="padding:12px 14px"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px"><div><div style="font-weight:900;font-size:13px">🚀 تحديثات تطبيق المدير</div><div class="muted" style="font-size:12px">الإصدار الحالي: v'+MAVRO_APP_VERSION+(getMavroPrinterPlugin()?' • <span style="color:#059669;font-weight:800">🖨️ محرك الطباعة 3 في 1 مفعّل</span>':'')+'</div></div><button type="button" class="btn-sm btn-blue" style="padding:8px 13px;font-weight:900" onclick="_mavro.checkApkUpdate()">⚡ فحص التحديث</button></div>' + (needsNativePrintApkUpdate() ? '<button type="button" onclick="_mavro.openNativeApkDownload()" style="margin-top:9px;width:100%;padding:9px 12px;border-radius:11px;border:none;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;font-weight:900;font-size:12.5px;cursor:pointer">⬇️ تحديث التطبيق الآن لتفعيل الطباعة المباشرة (واي فاي + بلوتوث)</button>' : '') + '</div>';
       bodyHtml +=
         '<div class="card" style="border-color:rgba(217,119,6,.45);background:rgba(217,119,6,.10);margin-bottom:12px">' +
           '<div class="row" style="gap:8px;align-items:center">' +
@@ -4889,6 +5231,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         '</div>';
       bodyHtml += '<div class="pills">' +
         '<button class="pill '+(state.manageSub==="employees"?'active':'')+'" onclick="_mavro.setManageSub(\'employees\')">👷 الموظفين</button>' +
+        '<button class="pill '+(state.manageSub==="printers"?'active':'')+'" onclick="_mavro.setManageSub(\'printers\')">🖨️ الطابعات</button>' +
         '<button class="pill '+(state.manageSub==="banks"?'active':'')+'" onclick="_mavro.setManageSub(\'banks\')">🏦 البنوك والمحافظ</button>' +
         '<button class="pill '+(state.manageSub==="storefront"?'active':'')+'" onclick="_mavro.setManageSub(\'storefront\')">🛍️ طلبات المتجر</button>' +
         '<button class="pill '+(state.manageSub==="accounts"?'active':'')+'" onclick="_mavro.setManageSub(\'accounts\')">🔑 حسابات الدخول</button>' +
@@ -4898,7 +5241,61 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         '<button class="pill '+(state.manageSub==="drivers"?'active':'')+'" onclick="_mavro.setManageSub(\'drivers\')">🏍️ المناديب</button>' +
         '<button class="pill '+(state.manageSub==="categories"?'active':'')+'" onclick="_mavro.setManageSub(\'categories\')">🗂️ الأقسام</button>' +
         '</div>';
-      if (state.manageSub === "banks"){
+      if (state.manageSub === "printers"){
+        var pCfg = loadMavroPrinterCfg();
+        var hasNat = !!getMavroPrinterPlugin();
+        var btDevs = Array.isArray(state.btDevices) ? state.btDevices : [];
+        bodyHtml += '<div class="card" style="background:'+(hasNat?'linear-gradient(135deg,#059669,#0d9488)':'linear-gradient(135deg,#2563eb,#4f46e5)')+';color:#fff;border:none">' +
+          '<div style="font-weight:900;font-size:14px">'+(hasNat?'✅ محرك الطباعة المباشرة 3 في 1 مفعّل':'⬇️ يلزم تحديث ملف التطبيق لتفعيل الطباعة المباشرة')+'</div>' +
+          '<div style="font-size:12px;opacity:.93;margin-top:4px;line-height:1.5">'+(hasNat?'يمكنك الطباعة مباشرة على ماكينات التصوير وطابعات الواي فاي (A4/A5) أو طابعات الكاشير الحرارية (واي فاي 9100 أو بلوتوث).':'اضغط بالأسفل لتحميل التحديث وتثبيته فوق النسخة الحالية في 3 ثوانٍ دون فقدان أي بيانات.')+'</div>' +
+          (hasNat ? '' : '<button type="button" onclick="_mavro.openNativeApkDownload()" style="margin-top:9px;width:100%;padding:9px;border-radius:11px;border:none;background:#fff;color:#1d4ed8;font-weight:900;font-size:13px;cursor:pointer">⬇️ تحميل وتحديث التطبيق الآن</button>') +
+        '</div>';
+        bodyHtml += '<div class="card"><strong>🖨️ اختر نوع الطباعة الافتراضي</strong>' +
+          '<div style="display:grid;grid-template-columns:1fr;gap:8px;margin-top:10px">' +
+            '<button type="button" onclick="_mavro.setPrinterMode(\'system\')" style="text-align:right;padding:11px 12px;border-radius:13px;border:2px solid '+(pCfg.mode==="system"?'#2563eb':'var(--brd)')+';background:'+(pCfg.mode==="system"?'rgba(37,99,235,.12)':'var(--sub)')+';color:var(--txt);cursor:pointer">' +
+              '<div style="font-weight:900;font-size:13px">🖨️ طابعة واي فاي / ماكينة تصوير (نظام أندرويد A4/A5)</div>' +
+              '<div class="muted" style="font-size:11.5px;margin-top:2px">تطبع مباشرة على أي طابعة أو ماكينة تصوير على نفس شبكة الواي فاي أو حفظ PDF</div>' +
+            '</button>' +
+            '<button type="button" onclick="_mavro.setPrinterMode(\'wifi\')" style="text-align:right;padding:11px 12px;border-radius:13px;border:2px solid '+(pCfg.mode==="wifi"?'#2563eb':'var(--brd)')+';background:'+(pCfg.mode==="wifi"?'rgba(37,99,235,.12)':'var(--sub)')+';color:var(--txt);cursor:pointer">' +
+              '<div style="font-weight:900;font-size:13px">📡 طابعة كاشير حرارية واي فاي (TCP Port 9100)</div>' +
+              '<div class="muted" style="font-size:11.5px;margin-top:2px">طباعة ريسيت فورية 80mm / 58mm بدون أي تطبيقات خارجية أو صلاحيات إضافية</div>' +
+            '</button>' +
+            '<button type="button" onclick="_mavro.setPrinterMode(\'bluetooth\')" style="text-align:right;padding:11px 12px;border-radius:13px;border:2px solid '+(pCfg.mode==="bluetooth"?'#2563eb':'var(--brd)')+';background:'+(pCfg.mode==="bluetooth"?'rgba(37,99,235,.12)':'var(--sub)')+';color:var(--txt);cursor:pointer">' +
+              '<div style="font-weight:900;font-size:13px">🔵 طابعة كاشير حرارية بلوتوث (SPP)</div>' +
+              '<div class="muted" style="font-size:11.5px;margin-top:2px">طباعة ريسيت مباشرة من الهاتف على طابعات البلوتوث المحمولة والثابتة</div>' +
+            '</button>' +
+          '</div></div>';
+        if (pCfg.mode === "wifi" || pCfg.mode === "bluetooth") {
+          bodyHtml += '<div class="card"><strong>📏 إعدادات ورق الريسيت الحراري</strong>' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:9px">' +
+              '<button type="button" class="btn-sm '+(pCfg.paperWidthMm===80?'btn-blue':'')+'" style="padding:9px;'+(pCfg.paperWidthMm!==80?'background:var(--sub);color:var(--txt);border:1px solid var(--brd)':'')+'" onclick="_mavro.setPrinterField(\'paperWidthMm\',80)">ورق 80mm (كبير)</button>' +
+              '<button type="button" class="btn-sm '+(pCfg.paperWidthMm===58?'btn-blue':'')+'" style="padding:9px;'+(pCfg.paperWidthMm!==58?'background:var(--sub);color:var(--txt);border:1px solid var(--brd)':'')+'" onclick="_mavro.setPrinterField(\'paperWidthMm\',58)">ورق 58mm (محمول)</button>' +
+            '</div>' +
+            '<label style="display:flex;align-items:center;justify-content:space-between;margin-top:10px;font-size:12.5px;font-weight:800;cursor:pointer"><span>✂️ قص الورق تلقائياً بعد الطباعة</span><input type="checkbox" '+(pCfg.autoCut?'checked':'')+' onchange="_mavro.setPrinterField(\'autoCut\',this.checked)" style="width:18px;height:18px"/></label>' +
+          '</div>';
+        }
+        if (pCfg.mode === "wifi") {
+          bodyHtml += '<div class="card"><strong>📡 إعدادات طابعة الكاشير الواي فاي (IP)</strong>' +
+            '<div style="display:grid;grid-template-columns:2fr 1fr;gap:8px;margin-top:9px">' +
+              '<input type="text" dir="ltr" value="'+esc(pCfg.wifiIp)+'" oninput="_mavro.setPrinterField(\'wifiIp\',this.value)" placeholder="192.168.1.200" style="margin:0;text-align:left"/>' +
+              '<input type="number" dir="ltr" value="'+esc(pCfg.wifiPort)+'" oninput="_mavro.setPrinterField(\'wifiPort\',this.value)" placeholder="9100" style="margin:0;text-align:center"/>' +
+            '</div>' +
+            '<div class="muted" style="font-size:11.5px;margin-top:6px">تأكد أن الموبايل والطابعة على نفس الراوتر (المنفذ الافتراضي 9100).</div>' +
+          '</div>';
+        } else if (pCfg.mode === "bluetooth") {
+          bodyHtml += '<div class="card"><div class="row"><strong>🔵 طابعة البلوتوث المختارة</strong><span class="badge '+(pCfg.btAddress?'b-green':'b-amber')+'">'+(pCfg.btAddress?esc(pCfg.btName||pCfg.btAddress):'غير محددة')+'</span></div>' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px">' +
+              '<button type="button" class="btn-sm btn-blue" style="padding:9px;font-weight:900" onclick="_mavro.refreshBluetoothPrinters()">'+(state.btLoading?'⏳ جاري البحث...':'🔄 الطابعات المقترنة')+'</button>' +
+              '<button type="button" class="btn-sm" style="padding:9px;background:var(--sub);color:var(--txt);border:1px solid var(--brd);font-weight:800" onclick="_mavro.openBluetoothSettings()">⚙️ إعدادات بلوتوث الهاتف</button>' +
+            '</div>' +
+            (btDevs.length ? '<div style="margin-top:10px;display:flex;flex-direction:column;gap:6px">' + btDevs.map(function(d){
+              var sel = pCfg.btAddress && pCfg.btAddress === d.address;
+              return '<button type="button" onclick="_mavro.selectBluetoothPrinter(\''+escJs(d.address)+'\',\''+escJs(d.name)+'\')" style="display:flex;align-items:center;justify-content:space-between;padding:9px 11px;border-radius:11px;border:1.5px solid '+(sel?'#059669':'var(--brd)')+';background:'+(sel?'rgba(5,150,105,.12)':'var(--sub)')+';color:var(--txt);cursor:pointer;text-align:right"><div><div style="font-weight:900;font-size:12.5px">'+(d.likelyPrinter?'🖨️ ':'🔵 ')+esc(d.name)+'</div><div class="muted" dir="ltr" style="font-size:11px;text-align:right">'+esc(d.address)+'</div></div><span class="badge '+(sel?'b-green':'b-blue')+'">'+(sel?'مختارة ✓':'اختيار')+'</span></button>';
+            }).join("") + '</div>' : '') +
+          '</div>';
+        }
+        bodyHtml += '<button type="button" class="btn" style="background:linear-gradient(135deg,#059669,#0d9488);margin-top:4px" onclick="_mavro.testDirectPrinter()">🧪 طباعة فاتورة تجريبية الآن</button>';
+      } else if (state.manageSub === "banks"){
         var bAccs = Array.isArray(state.bankAccounts) ? state.bankAccounts : [];
         var bTxs = Array.isArray(state.bankTxs) ? state.bankTxs : [];
         var bTotal = bAccs.reduce(function(s,a){ return s + Number(a.balance || 0); }, 0);
@@ -5541,7 +5938,8 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               '<span>الإجمالي المطلوب</span><span style="color:#1d4ed8;white-space:nowrap">'+num(rm.total)+' ج.م</span>' +
             '</div>' +
           '</div>' +
-          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:7px">' +
+          '<button type="button" class="btn" style="width:100%;margin-top:7px;padding:9px 8px;font-size:13px;border-radius:11px;background:linear-gradient(135deg,#059669,#0d9488);font-weight:900" onclick="_mavro.printInvoiceDirect(\'receipt\')">🖨️ طباعة مباشرة (واي فاي / بلوتوث / تصوير)</button>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">' +
             '<button type="button" class="btn btn-blue" style="padding:8px 6px;font-size:12.5px;border-radius:11px" onclick="_mavro.shareReceipt()">📤 مشاركة كصورة</button>' +
             '<button type="button" class="btn" style="padding:8px 6px;font-size:12.5px;border-radius:11px;background:linear-gradient(135deg,#334155,#1e293b)" onclick="_mavro.downloadReceipt()">💾 حفظ كصورة</button>' +
           '</div>' +
@@ -5587,6 +5985,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         '</div>' +
       '</div>' +
       (state.apkUpdate ? '<div style="margin:10px 12px 0;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,#059669,#0d9488);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 4px 12px rgba(5,150,105,.25)"><div style="font-size:12px;font-weight:900;line-height:1.4">🚀 يتوفر تحديث فوري لتطبيق ماڤرو (v'+esc(state.apkUpdate.version)+')</div><div style="display:flex;align-items:center;gap:6px;flex-shrink:0"><button type="button" onclick="_mavro.applyOtaUpdate()" style="padding:7px 12px;border-radius:10px;background:#fff;border:none;color:#065f46;font-weight:900;font-size:12.5px;cursor:pointer;white-space:nowrap">'+(state.apkUpdate.applying ? '⏳ جاري التحديث...' : '⚡ تحديث الآن')+'</button><button type="button" onclick="_mavro.dismissApkUpdate()" style="padding:5px 8px;border-radius:9px;background:rgba(255,255,255,.2);border:none;color:#fff;font-weight:900;cursor:pointer">✕</button></div></div>' : '') +
+      (needsNativePrintApkUpdate() && !state.nativeApkBannerDismissed ? '<div style="margin:10px 12px 0;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 4px 14px rgba(37,99,235,.28)"><div style="font-size:12px;font-weight:900;line-height:1.45">🖨️ يتوفر إصدار جديد للتطبيق يدعم الطباعة المباشرة (واي فاي + بلوتوث + ماكينات التصوير)</div><div style="display:flex;align-items:center;gap:6px;flex-shrink:0"><button type="button" onclick="_mavro.openNativeApkDownload()" style="padding:7px 11px;border-radius:10px;background:#fff;border:none;color:#1d4ed8;font-weight:900;font-size:12px;cursor:pointer;white-space:nowrap">⬇️ تحديث الآن</button><button type="button" onclick="_mavro.dismissNativeApkBanner()" style="padding:5px 8px;border-radius:9px;background:rgba(255,255,255,.2);border:none;color:#fff;font-weight:900;cursor:pointer">✕</button></div></div>' : '') +
       (state.liveAlert ? '<div class="card" style="background:linear-gradient(135deg,#be123c,#e11d48);color:#fff;border:none;margin:10px 12px 0;padding:12px 14px"><div class="row" style="gap:8px;align-items:flex-start"><div style="min-width:0;flex:1"><div style="font-weight:900;font-size:13.5px;line-height:1.45">🔔 تنبيه رقابة فوري: '+esc(state.liveAlert.action)+'</div><div style="font-size:12.5px;margin-top:5px;opacity:.95">👤 تم بواسطة: <strong>'+esc(state.liveAlert.user)+'</strong> • 🕒 '+esc(state.liveAlert.time)+'</div></div><button type="button" class="btn-sm" style="background:rgba(255,255,255,.2);color:#fff;flex-shrink:0" onclick="_mavro.dismissAlert()">✕</button></div><div class="row" style="margin-top:9px;gap:6px"><button type="button" onclick="_mavro.openLiveAlertDetail()" style="flex:1;padding:8px 10px;border-radius:11px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.38);color:#fff;font-weight:900;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">📋 التفاصيل الكاملة</button>' + (/نواقص/.test(String(state.liveAlert.action||"")) ? '<button type="button" onclick="_mavro.dismissAlert();_mavro.setInvView(\'low\')" style="flex:1;padding:8px 10px;border-radius:11px;background:#fff;border:none;color:#be123c;font-weight:900;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">📦 فتح النواقص</button>' : '') + '</div></div>' : '') +
 
       '<div class="wrap">' + failedBannerHtml + bodyHtml + '</div>' +
@@ -5692,13 +6091,17 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           }).join('') +
         '</div>' +
         '<div class="row" style="font-size:16px;font-weight:900;color:#059669;margin-bottom:12px"><span>الإجمالي</span><span>'+num(Number(inv.total||0))+' '+esc(cur)+'</span></div>' +
+        '<button type="button" class="btn-sm" style="width:100%;padding:11px;font-weight:900;background:linear-gradient(135deg,#059669,#0d9488);color:#fff;margin-bottom:8px;font-size:13.5px" onclick="_mavro.printInvoiceDirect(\'pos\')">🖨️ طباعة مباشرة من الموبايل</button>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
-          '<button type="button" class="btn-sm btn-blue" style="padding:10px;font-weight:900" onclick="_mavro.posPrintOnStore()">🖨️ طباعة في المحل</button>' +
+          '<button type="button" class="btn-sm btn-blue" style="padding:10px;font-weight:900" onclick="_mavro.posPrintOnStore()">🏪 طابعة المحل</button>' +
           '<button type="button" class="btn-sm" style="padding:10px;font-weight:900;background:#16a34a;color:#fff" onclick="_mavro.posShareWhatsapp()">📲 مشاركة واتساب</button>' +
         '</div>' +
-        '<button type="button" class="btn-sm" style="margin-top:8px;width:100%;padding:10px;background:var(--sub);color:var(--txt);border:1px solid var(--brd);font-weight:900" onclick="_mavro.posCloseReceipt()">🛒 بيع جديد</button>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px">' +
+          '<button type="button" class="btn-sm" style="padding:9px;background:var(--sub);color:var(--txt);border:1px solid var(--brd);font-weight:800" onclick="_mavro.openPrintersTab()">⚙️ إعدادات الطابعة</button>' +
+          '<button type="button" class="btn-sm" style="padding:9px;background:var(--sub);color:var(--txt);border:1px solid var(--brd);font-weight:900" onclick="_mavro.posCloseReceipt()">🛒 بيع جديد</button>' +
+        '</div>' +
       '</div></div>';
-    })() : '') + (state.barcodeScanTarget ? '<div class="modal-bg" style="z-index:12000" onclick="_mavro.stopBarcodeScan()"><div class="modal" onclick="event.stopPropagation()"><div class="row" style="margin-bottom:10px"><strong>📷 وجّه الكاميرا نحو الباركود</strong><button type="button" class="btn-sm btn-rose" onclick="_mavro.stopBarcodeScan()">✕ إغلاق</button></div><video id="bcScanVideo" autoplay playsinline style="width:100%;border-radius:14px;background:#000;max-height:48vh"></video></div></div>' : '');
+    })() : '') + (state.printerUpgradeModal ? '<div class="modal-bg" style="z-index:12500" onclick="_mavro.closePrinterUpgradeModal()"><div class="modal" style="max-width:360px;text-align:center" onclick="event.stopPropagation()"><div style="font-size:36px;margin-bottom:6px">🖨️</div><div style="font-size:15.5px;font-weight:900;margin-bottom:6px">تفعيل الطباعة المباشرة (3 في 1)</div><div class="muted" style="font-size:12.5px;line-height:1.6;margin-bottom:14px">للطباعة المباشرة على ماكينات التصوير وطابعات الواي فاي والبلوتوث، اضغط بالأسفل لتحميل التحديث وتثبيته فوق النسخة الحالية في 3 ثوانٍ — <strong>لن تُفقد أي بيانات</strong>.</div><button type="button" class="btn" style="background:linear-gradient(135deg,#2563eb,#4f46e5);margin-bottom:8px" onclick="_mavro.openNativeApkDownload()">⬇️ تحميل وتحديث التطبيق الآن</button><button type="button" class="btn-sm" style="width:100%;padding:9px;background:var(--sub);color:var(--txt);border:1px solid var(--brd);font-weight:800" onclick="_mavro.closePrinterUpgradeModal()">إغلاق</button></div></div>' : '') + (state.barcodeScanTarget ? '<div class="modal-bg" style="z-index:12000" onclick="_mavro.stopBarcodeScan()"><div class="modal" onclick="event.stopPropagation()"><div class="row" style="margin-bottom:10px"><strong>📷 وجّه الكاميرا نحو الباركود</strong><button type="button" class="btn-sm btn-rose" onclick="_mavro.stopBarcodeScan()">✕ إغلاق</button></div><video id="bcScanVideo" autoplay playsinline style="width:100%;border-radius:14px;background:#000;max-height:48vh"></video></div></div>' : '');
     try {
       var _newPills = document.querySelectorAll(".pills");
       for (var _pj = 0; _pj < _newPills.length; _pj++) {
@@ -5730,6 +6133,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     if (now - lastBackHandledAt < 180) return;
     lastBackHandledAt = now;
     if (__centerAlertOpen) { closeCenterAlert(); return; }
+    if (state.printerUpgradeModal) { state.printerUpgradeModal = false; render(); return; }
     if (state.scanning) { stopCamera(); render(); return; }
     if (state.barcodeScanTarget) { _mavro.stopBarcodeScan(); return; }
     if (state.posQtyModal) { state.posQtyModal = null; render(); return; }
