@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '2.0.50';
+  var BUNDLED_VER = '2.0.59';
   window.__MAVRO_SOLO_OTA_MARKER__ = 'MAVRO_SOLO_STANDALONE_ONLY';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
@@ -65,9 +65,9 @@
       }
     }
     if (document.readyState === 'loading') {
-      document.addEventListener('DOMContentLoaded', swapOta, { once: true });
+      document.addEventListener('DOMContentLoaded', function(){ setTimeout(swapOta, 0); }, { once: true });
     } else {
-      swapOta();
+      setTimeout(swapOta, 0);
     }
   } catch (e) {}
 })();
@@ -75,7 +75,7 @@
 <meta charset="utf-8"/>
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover"/>
 <meta name="theme-color" content="#eef2f7"/>
-<link rel="icon" href="mavro-logo.png"/><title>MAVRO SOLO — كاشير مستقل</title>
+<link rel="icon" href="data:image/webp;base64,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"/><title>MAVRO SOLO — كاشير مستقل</title>
 <style>
   :root{--bg:#16181D;--card:#1F2229;--sub:#252932;--txt:#ECEEF2;--mut:#A0A7B4;--brd:#2F3542;--inp:#282C35;--accent:#5B9BD5;--cyan:#5B9BD5;--red:#fb7185}
   body.light{--bg:#eef2f7;--card:#ffffff;--sub:#f8fafc;--txt:#0f172a;--mut:#475569;--brd:#cbd5e1;--inp:#ffffff;--accent:#1d4ed8;--cyan:#0369a1;--red:#dc2626}
@@ -287,16 +287,31 @@ body.light .card,body.light .subcard,body.light .modal,body.light .modal-box{col
 .solo-dev-name{font-size:23px;font-weight:900;line-height:1.25;letter-spacing:-.2px;background:linear-gradient(135deg,#93c5fd 0%,#34d399 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;color:#93c5fd}
 body.light .solo-dev-name{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 55%,#047857 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;color:#0f172a}
 
+
+/* MAVRO SOLO Official MS Brand Identity (Royal Navy #041A5B + Royal Blue #0048FF + Electric Cyan #00B4FF) */
+.brand{color:#ffffff;letter-spacing:.4px}
+body.light .brand{color:#041A5B}
+.brand span{background:linear-gradient(135deg,#0084FF,#00D0FF);-webkit-background-clip:text;-webkit-text-fill-color:transparent;background-clip:text}
+.btn-blue{background:linear-gradient(135deg,#0048FF,#00A2FF)!important}
+.live-dot{background:#00C2FF!important;box-shadow:0 0 0 3px rgba(0,194,255,.22)!important}
+
+input[type="date"],input[type="month"],input[type="datetime-local"]{cursor:pointer}
+input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer}
+.mgmt-hub{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.mgmt-tile{border:none;border-radius:16px;padding:11px 6px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;text-align:center;color:#fff;cursor:pointer;box-shadow:0 6px 14px rgba(15,23,42,.16);transition:transform .12s ease}
+.mgmt-tile:active{transform:scale(.96)}
+.mgmt-tile-ic{width:38px;height:38px;border-radius:12px;background:rgba(255,255,255,.22);display:flex;align-items:center;justify-content:center;font-size:19px}
+.mgmt-tile-t{font-size:11.5px;font-weight:900;line-height:1.25;white-space:nowrap}
 </style>
 </head>
 <body class="light">
-<div id="app"><div class="center-screen"><div class="auth-card"><div style="width:112px;height:112px;border-radius:26px;background:#ffffff;padding:8px;margin:0 auto 14px;box-shadow:0 12px 28px rgba(29,78,216,.25);border:2px solid #93c5fd;display:flex;align-items:center;justify-content:center"><img src="mavro-logo.png" alt="MAVRO SYSTEM" style="width:100%;height:100%;object-fit:contain;border-radius:18px"/></div><div class="brand">MAVRO <span>SOLO</span></div><div class="sub">جاري تشغيل الكاشير المستقل...</div></div></div></div>
+<div id="app"><div class="center-screen"><div class="auth-card"><div style="width:112px;height:112px;border-radius:26px;background:transparent;padding:0;margin:0 auto 14px;filter:drop-shadow(0 12px 24px rgba(0,132,255,.35));display:flex;align-items:center;justify-content:center"><img src="data:image/webp;base64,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" alt="MAVRO SYSTEM" style="width:100%;height:100%;object-fit:contain;border-radius:18px"/></div><div class="brand">MAVRO <span>SOLO</span></div><div class="sub">جاري تشغيل الكاشير المستقل...</div></div></div></div>
 <script>
-/* MAVRO SOLO v2.0.48 — Complete Standalone Offline Engine (IndexedDB + Full Local API Router + Ed25519 Licensing + 14-Activity Starter Catalog) */
+/* MAVRO SOLO v2.0.53 — Complete Standalone Offline Engine (IndexedDB + Full Local API Router + Ed25519 Licensing + 14-Activity Starter Catalog) */
 (function () {
   "use strict";
 
-  var SOLO_VERSION = "2.0.49";
+  var SOLO_VERSION = "2.0.59";
   var BEACON_BASE = "https://mavro-beacon.dh85023.workers.dev";
   var PUBLIC_KEY_SPKI_B64 = "MCowBQYDK2VwAyEAaGfjzqREZBpNLnIGiq4ipjbLYdW/tr6je3gGBDkYwRA=";
   var TRIAL_DAYS = 0;
@@ -541,6 +556,8 @@ body.light .solo-dev-name{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 5
     deliveryDrivers: [],
     users: [{ id: "solo-owner", username: "owner", fullName: "مدير المتجر", role: "admin", active: true }],
     openShift: null,
+    wallets: [],
+    walletTxs: [],
     treasuryTx: [],
     audits: [],
     trash: [],
@@ -571,6 +588,8 @@ body.light .solo-dev-name{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 5
       deliveryDrivers: DB.deliveryDrivers,
       users: DB.users,
       openShift: DB.openShift,
+      wallets: DB.wallets,
+      walletTxs: DB.walletTxs,
       treasuryTx: DB.treasuryTx,
       audits: DB.audits,
       trash: DB.trash,
@@ -1702,7 +1721,7 @@ body.light .solo-dev-name{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 5
           remSup.balance = money(Math.max(0, num(remSup.balance) + (remPur.type === "return" ? num(remPur.remainingAmount) : -num(remPur.remainingAmount))));
         }
         if (num(remPur.paidAmount) > 0) {
-          addTreasury(remPur.type === "return" ? "out" : "in", "مشتريات وموردين", "عكس حذف عملية مشتريات — " + (remSup ? remSup.name : "مورد"), money(remPur.paidAmount));
+          addTreasury(remPur.type === "return" ? "out" : "in", "مشتريات وموردين", "إلغاء حذف عملية مشتريات — " + (remSup ? remSup.name : "مورد"), money(remPur.paidAmount));
         }
         addAudit("حذف عملية مشتريات", (remSup ? remSup.name : "مورد") + " — " + money(remPur.total) + " ج.م");
         persist();
@@ -2009,23 +2028,204 @@ body.light .solo-dev-name{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 5
       }
     }
 
-    if (p === "/api/trash") {
-      if (method === "GET") return okRes({ items: DB.trash });
-      if (method === "POST") {
-        var tid = body.id;
-        var tidx = DB.trash.findIndex(function (x) { return x.id === tid; });
-        if (tidx !== -1) {
-          var item = DB.trash.splice(tidx, 1)[0];
-          if (item.type === "product" && item.payload) DB.products.unshift(item.payload);
-          persist();
+    if (p === "/api/wallets") {
+      if (!Array.isArray(DB.wallets)) DB.wallets = [];
+      if (!Array.isArray(DB.walletTxs)) DB.walletTxs = [];
+      function _calcWalletImpact(txType, amt, fee) {
+        var a = Math.max(0, money(amt));
+        var f = Math.max(0, money(fee));
+        if (txType === "send_transfer" || txType === "recharge_card" || txType === "utility_bill") {
+          return { walletDelta: -a, cashImpact: +(a + f), monthlyUsedDelta: txType === "send_transfer" ? a : 0 };
         }
-        return okRes({ ok: true });
+        if (txType === "receive_withdraw") {
+          return { walletDelta: +a, cashImpact: -(a - f), monthlyUsedDelta: a };
+        }
+        if (txType === "topup_wallet") {
+          return { walletDelta: +a, cashImpact: -a, monthlyUsedDelta: 0 };
+        }
+        if (txType === "settle_to_cash") {
+          return { walletDelta: -a, cashImpact: +a, monthlyUsedDelta: 0 };
+        }
+        return { walletDelta: -a, cashImpact: +(a + f), monthlyUsedDelta: 0 };
+      }
+      function _buildWalletSummary() {
+        var todayKey = nowIso().slice(0, 10);
+        var monthKey = todayKey.slice(0, 7);
+        var totalBalance = 0;
+        DB.wallets.forEach(function (w) { totalBalance += Number(w.balance || 0); });
+        var todayFeeProfit = 0, monthFeeProfit = 0, todayCashNet = 0, todayCount = 0, todayVolume = 0;
+        DB.walletTxs.forEach(function (t) {
+          if (t.status === "cancelled") return;
+          var d = String(t.createdAt || "").slice(0, 10);
+          var m = d.slice(0, 7);
+          if (m === monthKey) monthFeeProfit += Number(t.fee || 0);
+          if (d === todayKey) {
+            todayFeeProfit += Number(t.fee || 0);
+            todayCashNet += Number(t.cashImpact || 0);
+            todayCount++;
+            todayVolume += Number(t.amount || 0);
+          }
+        });
+        return {
+          totalBalance: money(totalBalance),
+          todayFeeProfit: money(todayFeeProfit),
+          monthFeeProfit: money(monthFeeProfit),
+          todayCashNet: money(todayCashNet),
+          todayCount: todayCount,
+          todayVolume: money(todayVolume)
+        };
+      }
+      if (method === "GET") {
+        return okRes({ ok: true, wallets: DB.wallets, transactions: DB.walletTxs.slice(0, 200), summary: _buildWalletSummary() });
+      }
+      if (method === "POST") {
+        if (body.action === "create_wallet") {
+          var wName = String(body.name || "").trim();
+          if (!wName) return errRes("يرجى كتابة اسم المحفظة أو الماكينة", 400);
+          var newW = {
+            id: uid("wal"),
+            name: wName,
+            provider: String(body.provider || "fawry"),
+            phoneOrAccount: String(body.phoneOrAccount || "").trim(),
+            balance: money(body.balance || 0),
+            monthlyLimit: money(body.monthlyLimit || 200000),
+            monthlyUsed: 0,
+            active: true,
+            createdAt: nowIso()
+          };
+          DB.wallets.unshift(newW);
+          addAudit("إضافة محفظة / ماكينة شحن", wName + " — رصيد افتتاحي: " + newW.balance + " ج.م");
+          persist();
+          return okRes({ ok: true, wallet: newW, wallets: DB.wallets, summary: _buildWalletSummary() }, 201);
+        }
+        if (body.action === "cancel_tx") {
+          var cId = String(body.txId || body.id || "");
+          var txIdx = DB.walletTxs.findIndex(function (x) { return String(x.id) === cId; });
+          if (txIdx === -1) return errRes("المعاملة غير موجودة", 404);
+          var targetTx = DB.walletTxs[txIdx];
+          if (targetTx.status === "cancelled") return errRes("المعاملة ملغاة بالفعل", 400);
+          var wObj = DB.wallets.find(function (w) { return String(w.id) === String(targetTx.walletId); });
+          if (wObj) {
+            wObj.balance = money(Number(wObj.balance || 0) - Number(targetTx.walletDelta || 0));
+            if (targetTx.monthlyUsedDelta) {
+              wObj.monthlyUsed = Math.max(0, money(Number(wObj.monthlyUsed || 0) - Number(targetTx.monthlyUsedDelta || 0)));
+            }
+          }
+          var ci = Number(targetTx.cashImpact || 0);
+          if (ci !== 0) {
+            addTreasury(ci > 0 ? "out" : "in", ci > 0 ? "صرف محافظ وفوري" : "تحصيل محافظ وفوري", "إلغاء معاملة: " + (targetTx.serviceLabel || "شحن") + " — " + (targetTx.walletName || ""), Math.abs(ci));
+          }
+          DB.walletTxs.splice(txIdx, 1);
+          addAudit("إلغاء معاملة محفظة / فوري", (targetTx.serviceLabel || "") + " (" + targetTx.amount + " ج.م)");
+          persist();
+          return okRes({ ok: true, wallets: DB.wallets, transactions: DB.walletTxs.slice(0, 200), summary: _buildWalletSummary() });
+        }
+        var selW = DB.wallets.find(function (w) { return String(w.id) === String(body.walletId || ""); });
+        if (!selW) return errRes("يرجى اختيار المحفظة أو الماكينة أولاً", 400);
+        var txType = String(body.txType || "send_transfer");
+        var amt = money(body.amount || 0);
+        var fee = money(body.fee || 0);
+        if (amt <= 0) return errRes("يرجى إدخال مبلغ صحيح أكبر من صفر", 400);
+        var imp = _calcWalletImpact(txType, amt, fee);
+        if (imp.walletDelta < 0 && Number(selW.balance || 0) + imp.walletDelta < -0.001) {
+          return errRes("رصيد «" + selW.name + "» غير كافٍ (المتاح: " + money(selW.balance) + " ج.م)", 400);
+        }
+        selW.balance = money(Number(selW.balance || 0) + imp.walletDelta);
+        if (imp.monthlyUsedDelta > 0) {
+          selW.monthlyUsed = money(Number(selW.monthlyUsed || 0) + imp.monthlyUsedDelta);
+        }
+        var svcLbl = String(body.serviceLabel || "معاملة شحن").trim();
+        var phone = String(body.customerPhone || "").trim();
+        var txRec = {
+          id: uid("wtx"),
+          walletId: selW.id,
+          walletName: selW.name,
+          txType: txType,
+          serviceLabel: svcLbl,
+          customerPhone: phone,
+          amount: amt,
+          fee: fee,
+          walletDelta: imp.walletDelta,
+          cashImpact: imp.cashImpact,
+          monthlyUsedDelta: imp.monthlyUsedDelta,
+          cashierName: "مدير المتجر",
+          status: "completed",
+          createdAt: nowIso()
+        };
+        DB.walletTxs.unshift(txRec);
+        if (DB.walletTxs.length > 300) DB.walletTxs.length = 300;
+        if (imp.cashImpact !== 0) {
+          addTreasury(
+            imp.cashImpact > 0 ? "in" : "out",
+            imp.cashImpact > 0 ? "تحصيل محافظ وفوري" : "صرف محافظ وفوري",
+            svcLbl + " — " + selW.name + (phone ? " (" + phone + ")" : "") + " — أساسي: " + amt + " ج.م" + (fee > 0 ? " • عمولة: " + fee + " ج.م" : ""),
+            Math.abs(imp.cashImpact)
+          );
+        }
+        addAudit("معاملة محفظة / فوري", svcLbl + " — " + selW.name + " بقيمة " + amt + " ج.م" + (fee > 0 ? " (عمولة " + fee + " ج.م)" : ""));
+        persist();
+        return okRes({ ok: true, transaction: txRec, wallet: selW, wallets: DB.wallets, transactions: DB.walletTxs.slice(0, 200), summary: _buildWalletSummary() }, 201);
       }
       if (method === "DELETE") {
-        if (qs.get("all") === "1") DB.trash = [];
-        else DB.trash = DB.trash.filter(function (x) { return x.id !== (qs.get("id") || body.id); });
+        var delTxId = qs.get("txId");
+        if (delTxId) {
+          var txi = DB.walletTxs.findIndex(function (x) { return String(x.id) === String(delTxId); });
+          if (txi === -1) return errRes("المعاملة غير موجودة", 404);
+          var tObj = DB.walletTxs[txi];
+          var ww = DB.wallets.find(function (w) { return String(w.id) === String(tObj.walletId); });
+          if (ww) {
+            ww.balance = money(Number(ww.balance || 0) - Number(tObj.walletDelta || 0));
+            if (tObj.monthlyUsedDelta) ww.monthlyUsed = Math.max(0, money(Number(ww.monthlyUsed || 0) - Number(tObj.monthlyUsedDelta || 0)));
+          }
+          var ci2 = Number(tObj.cashImpact || 0);
+          if (ci2 !== 0) {
+            addTreasury(ci2 > 0 ? "out" : "in", ci2 > 0 ? "صرف محافظ وفوري" : "تحصيل محافظ وفوري", "إلغاء معاملة: " + (tObj.serviceLabel || "شحن") + " — " + (tObj.walletName || ""), Math.abs(ci2));
+          }
+          DB.walletTxs.splice(txi, 1);
+          addAudit("إلغاء معاملة محفظة / فوري", (tObj.serviceLabel || "") + " (" + tObj.amount + " ج.م)");
+          persist();
+          return okRes({ ok: true, wallets: DB.wallets, transactions: DB.walletTxs.slice(0, 200), summary: _buildWalletSummary() });
+        }
+        var delWid = qs.get("id");
+        DB.wallets = DB.wallets.filter(function (w) { return String(w.id) !== String(delWid); });
+        addAudit("حذف محفظة / ماكينة", "حذف محفظة رقم " + delWid);
         persist();
-        return okRes({ ok: true });
+        return okRes({ ok: true, wallets: DB.wallets, summary: _buildWalletSummary() });
+      }
+    }
+
+    if (p === "/api/trash") {
+      if (method === "GET") return okRes({ ok: true, items: DB.trash });
+      if (method === "POST") {
+        if (body.action === "restore") {
+          var tid = body.id;
+          var tidx = DB.trash.findIndex(function (x) { return x.id === tid; });
+          if (tidx === -1) return errRes("العنصر غير موجود في سلة المحذوفات", 404);
+          var item = DB.trash.splice(tidx, 1)[0];
+          if (item.type === "product" && item.payload) DB.products.unshift(item.payload);
+          else if (item.type === "invoice" && item.payload) DB.invoices.unshift(item.payload);
+          else if (item.type === "customer" && item.payload) DB.customers.unshift(item.payload);
+          else if (item.type === "supplier" && item.payload) DB.suppliers.unshift(item.payload);
+          else if (item.type === "expense" && item.payload) DB.expenses.unshift(item.payload);
+          else if (item.type === "employee" && item.payload) DB.employees.unshift(item.payload);
+          persist();
+          return okRes({ ok: true, items: DB.trash, message: "تم استرجاع «" + (item.title || "العنصر") + "» بنجاح" });
+        }
+        var newTr = Object.assign({ id: uid("tr"), deletedAt: nowIso(), deletedBy: (DB.currentUser && (DB.currentUser.fullName || DB.currentUser.username)) || "المدير" }, body);
+        DB.trash.unshift(newTr);
+        persist();
+        return okRes({ ok: true, item: newTr, items: DB.trash });
+      }
+      if (method === "DELETE") {
+        if (qs.get("all") === "1") {
+          DB.trash = [];
+          persist();
+          return okRes({ ok: true, items: [] });
+        }
+        var delTid = qs.get("id");
+        DB.trash = DB.trash.filter(function (x) { return x.id !== delTid; });
+        persist();
+        return okRes({ ok: true, items: DB.trash });
       }
     }
 
@@ -2080,7 +2280,7 @@ body.light .solo-dev-name{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 5
     return '<div class="center-screen" style="padding:18px 14px">' +
       '<div class="auth-card" style="text-align:center;max-width:420px;width:100%;padding:20px 18px;border-radius:24px;box-sizing:border-box">' +
         '<div style="width:72px;height:72px;border-radius:20px;background:#ffffff;padding:5px;margin:0 auto 10px;box-shadow:0 8px 22px rgba(16,185,129,.22);border:2px solid rgba(16,185,129,.35);display:flex;align-items:center;justify-content:center">' +
-          '<img src="mavro-logo.png" alt="MAVRO SOLO" style="width:100%;height:100%;object-fit:contain;border-radius:14px"/>' +
+          '<img src="data:image/webp;base64,UklGRoQSAABXRUJQVlA4WAoAAAAQAAAAfwAAfwAAQUxQSNMBAAABkFxbexpJnyVvCxJpZuaOo4cz6A6BV8OQCc8EwDHwlkG/9BWjv952RDhy28iR5KrJeWb3ZH8Avch7NFRd2D04KogOdheqbfczEPkMKG0cP//CQunL8+ONEpANYMI5YPHRRzaVrDBKbOrjo0XAuf7IPLDzmGQMllgoJQuR5OMdwGf9LAXmG1Opsa6Aarudx/NA7wtzlG/+ZzQWWBb5/2YZec89+ZqpZarQE4mvJ3ssj8vfGSigwO+X4Xs4fo4bpFFCRt5AnnVfe5eWKKJkvIu8a99oaaG60aU89hgaLVSBex13cBj5FRstVfHXCFyHf9vSBxrFZPxQ8ln7stsMlFPg7bZFDlPBkh7JwhRcKy9bl+ktetmCx3qzNWu9uci5F7q8cA4es4wUVeQsfI5HDKoEPkKeVb4xqZL4rZJhrTmvO7sGHDHoEngE94qmi/GVq3xm0iXxc2UxNFq4wuIuteHuPqMykftnNGWMZ4fqHB6pc3ThPxf+cw5wpO/70Pe96Pt+9H1P+r4vfd+bvu9P3/eo7/vU973q+371fc/yvm9937u8718/9yCf+9DPvcjnfuRzT/K5L/ncm37uTz33KJ/7lM+9yud+5XPP6rnvcyf3Lp/7BwBWUDggihAAANBCAJ0BKoAAgAA+PRiJQ6IhoRcKTvwgA8S2AFiPdn9v3n8mfYnqr9c/sf6O/ef/a8qfVXlmc9f8H7yPhZ6xv0j7An6Z/77+2/4/2wPX15pP2v/aT3iv9V+1Xut/w32gfIL/R/9v1nnoVfsV6an7ifB7+2X7c+0b/6vYA9ADnn4e/HP9r+RXZoe/fa3LYfrPys5e+AR7E/yP5K5NT/Y/mVzT+IB+XHJAUAPz95+//Z/jfQH+Zf4X/u/5v4Bv5X/Tv9n/ff3r+MX2K/tJ7E367/90hxhoJjLvYo+eGrfbOktzP6YzoJhWp+oSEeF7O/hTWHq6tJL237lTVywoe9dmW6JnOn3dMn5IfHhPKyohDpeR/6p/o1mdIn7a9cxZBDqHL1FpwHrXKHzpEORAcM2qzACX0YoA6N669+EiD7JPniFnbnNHPYjsA3NGKhX7iA0jwJe63/CtlHsD4tpXVh0BpEVAWPzHrEyDtk15E9kedmfTbQCFtLb8URQoE9OuCQ7Ao3uT5bVlGKWWBwZQgoIJauMt9buDW3B6yuTkjI8wPPgRfkrRl6PRdUVCR9F2d5ODogWtYt6rrmiWuxOAYzHMGPgWBhkeOnhy8ItYlGO3UdwDPJXDAr7tYZoVyznpxIJ1zomBTeuIOx9Pz2fml1dWeLGRZ6sI1HoPBeY4Yc5GzUq1yOA3Dx8wZKMbJB9Dwq18fCCUkQldG4hgulpapUGIAAD+/7FH/+8rlOPue8IWXtsAChxQ6hCw1Dbx2C/vPBFQbvf4Eme3AXLw2tWfRM5Gq0AQJHGPenKL5aPaRO3qe+mW4tUL6IvGdr7gnKrq2/CfTJNl6O99ylyJRH4jAy/gclidVo74r3ozK8C65syDsbYNkj/GhxfDg179Mn/MgEXcoU8zwl/1keZr3cqXoOKHrdFmZtgKMMV+yNW+Ues8BZWrfvHiX1H3vtPsGOhSe4sAoOKLnhV/zTJrPxOmNJb9pqhB24J1lF4sC6vCx1vA4C81S1QLtH7i2xCNSpCBgSc+H9tzSo9a/KjK4CP32m8vJhF7l9DJ1beNn7Ya4V5z/PZ6cnDAiqFhvXZFE9bnteKwvT6e1Cn/wPDSHXelw9RXNHI2VjcBILUjKbOFyOW3F9BX+SZSHANvmT6wPDUF/578+PR9Goq6POXc51ckW38XsKfDQzquuhvJcMRjdPCW0hezWQXK1oyicvyW9oZcPD8aI8bCS+1kgXtkB89EM/u8kiQAsiwlnh5Nj0Je+6hng/BsiE4WD/C+HSURwNiwwABVRVr3Biv05lWgIcJ5QMfhhWgedC32KmnH6xSiGa+5HcMV4+iJBcySEI98X4ZbL8VYsNymKnJIvDWfxi/9I1C54k8LO+9+CSHMZIOaa+xAuAJ1yXnovaScd3dYtAeYGvyQcqqOHpsL//bPjhz8kYAyQemlIH5Xj73+IPLEAn9z1TURUSzUFLb9qEIPDQRVcDw6PBE0aqJswkVJt74742TR7tzWhhMf+TzFZwAvlIAm+p9e+pTZ9apHCAAALWSKNfD0yGxm3avlIqCtOX3WMKhPbXUZ/qmZs0NNI+I+4g8/dXSpnNN1E8H/FbsZv6/h+wgJ7+6jgUoe/8NXL8aJGOENK0YR+TPfdEzm9t/Za6LSp1KF7XYvncRisSnhUgyHeWXvjZl2/DkR3s1eTODr027m4C9vBY08g9pfcJ/c8cy+DqPPzl6ryDg+v0Qi5znI9RqmgLJHc2P5SlQcAU1D5OxS+FKegcPAZCQGOLss+0n8UqZ+0oSVcz3CKcQh73x+5n40TVmaEzwX9zdf/kFwbBmXsWLZAaLOFfOKouO2nO2oOx82RFcDbQJW1wkEnaMFirRu7T0drvaW4rJjJLOIYg1dY0ldyf8tmLZD3Po/clPuB/is7G+pOc4hxqa5HkHHPgJ9mfl4dtoxesQAf0vFeBJSR6W4pbqItWUREL45S/1U71K0xNgPFz7Q7prffDkq6ubN+R1X3rVfyXbbf0L7q5GkQ/QbwJBFwGSFtBNb/bAlGst1NO+KqSLcOOClIZBOMMupMvmunuNmRZ0e8wjPb59fv1l8FjZNc4Pe/QCk9vSfX8FxWnFs0cg2Fk0T9L++HjDxAYTWfxEK/Vc7sEPp8TWuJll+3fHXG2zYJChaHjZinunOGAgeGVvBwn4xqxLzVkq8QPXXvFqt//Ex9ZgmakhK5upm2yLwyDeak0iEwb7Mje6Croyv+OO3vkr9K7zcZJ7zWY/q94esPGfcTutEN5sMoQEnYSmJNjfmDje7/rpXk9o9cX94Qjp//6pcpvU+vRVfIQ9Wfh2zX2rvqziauUN5gVQ/5qB9QDLt9TU9CUIRUH8gKY2DG/EJQFUaYaTizeSbiH1rOQh+m1+JnuIE/yIbel3iXnsWq/SODDUhaqFvwycACl9G+E67tEMD+ngpv0sAh5ibiQFlLjFy53YKwBArHM8tub2FUrPeQ/tnov5/6s4AmosVcPPzOJBR/8DRg4rfmj7urdZEqn5ltPMRkmBA/FM4seRQ18by5obmte/nlOyscbEI3YHM2glwZ6PqQda/d4Ac/pjRmpFxcbnWu7TdquemG9jwLM3QQQ7OhFDqqD7gcCGBGZXfhSCi2Hp67xBmhslt/iFeXBopBN687NpVebj6oWorcM4tzAl9zLpA7DluDffKU6U0RqC09HH8HSMMeDfAj5NTcmPybxwC5GKMg5f7lPaff396DPheHCBeESgwK9VOxT2qEDQ94k7r03AVQFyMah4v1EQ5TPo4rfJFE0LoxAlqwwLkVjz/AdFCsfKsusRKdmcQbO+mE/y0v9RMatU/XZggif07Bq3psFKrZ2x8WrTg7eaO0sJkB8kPvTPHuZ/IiXT0jyskk3Ar59cIo4G0rVsdiepoHp/tiSm5nD8OCdW78IxSWjDJuZb/4B33dcgdAOrjVUG1PsJta5Z2z3v3NTLnRbcGPF6h4WZJUt7dODUeJH49vrSnWuk6LhbJOM6dND3aNVVc1TfjEvhvJ9yHi/qKeP4s3OgyNAYuaRjUejNu5pxaGpz4UW0YalTw7r6roGzLIXyOtImZen34Ekb6A4eFFEeYb58jdo2L6g2uhyUQtIryP06juq7hLf39SV7NRWwSH/Vk6/J/marSKKf1+YglRIZIkHOT0UoWxOJieDGnoKeH32QKs7yFufS3IkZ1xQDrp3H7tzq0aJKNHF/SjaLFR0x65VRE45N0q9leFZpG4VE7W1GDv35yTombetnifa/MS0vWsYjy0kPpV0fy4DrdbOvGIvOofJzl39jAvo8fdz9MG47asAI2HfRMWrDGbhooVgkP3mTNv0nB4s6r/3K+zuFRUzx3mexK57zRlTMmujFG582UpwSl27QVfVd1y3LLkfUIi/tFCNmemSGtVRaZId4UjXV0VLGsSedCDadeXkg0li5CWGBI/4VeC1sNMpuU36ZQnSrxWZuzjpPEnq1YCFKZoqAgh1AYFveIfUMbKwhHNnkqV5ClQqAGKv3M+iV6KPFUQhhuSnMZCAkG80Zx2GMT2knQQQz0VHrglvbxXYo9mJb/j3OBnYna7W5hCVLhIkIQDqk8HKsUtjmQhNSlpNv6FzfigV2NgYirjYtEST2iiE7/hiZnE1R10Hhf4GhsSX4HnV9gJUe3HfZqI0Z6mZF8nnOIo8fZ6WFuRhdTF9iXV3GAA3hf9ueSz6PJS14GQzVlzxraZ8prLneTWgLJM+I/mfxAQ/5RAGz/ggklbO1zOeCM2R/pWNvPJ/Wq9CrVWTMU6U/CjLxGf6Zh6EW2F0gGC3JqhrZ9AVIxJqJdtW0sE5gO15DSNLFzBL36Nc2exc7/qS5RinDx++sDzClYO6eEo+AsF3/b7BRRkMt0fEqv7/Gflm3P7YHzFfKFPn+HlOteDxX/cFu/gnUiwf87JPh2cjrP+NuzCydetDuak/Bh06HrzfOnk+aET2Gli766PJCeHjqjGf7dfG+dtLB9nP4dHzz3OmK5xVPlQTUbONNu/hSrS9P4kmQdRPEQVZ37ZRwfZ/WyCU+3d/4zSKAO4DzriHylqI4XM0GKHEhqkz6+E9/V+N9W9b7jp1JUMtAtvJc/AqHKkpLS41Qz+gvVy8yGNiIiPiWOnbsgeyxuGMQmsbQ2uhu4FL2qzoAHWclUxaQchh9G6AEgYdH7HGb8VI5v7GAYAdSGoEykqNwgmbxfIXzaVi4Er/2oTT3VLKPtPHLkJUVGbpGp782XPBTQMoO8GXQFGLJlSGkJ56XsNTZe7DSe/LylXFjes0cJKb11aEBfHfTqnEbD4ZDvhXLrTZyHCH2GAFoRW7eN8jI5D/b99gX4mHbPtwZ8Kd4/3xdbFJSjZrts1LllI7nWJLEUDLPUYJm7/x0OW2m4NtkHJMb9ECTMX9xcwgbxe6GBEpf3w2Afef85cAsvFRLK7Uv3lvgRtplhmdnpg1NplXuF83HvW4F0sHVzw6vmJsebKrldUv6RO/nSpVUpaYUS62FqPFpwbfvMjcYprBJLPHMJMfv8KRu4/V3QuxhpBOBrzw1v03uCQi22WdaR5GWj1iERq58VG2ml+mjPgywqtOdLqooz9TQU9n7TDvTjSbBsA06dr3yavjSGujUsTYwvKzOb7VcnmVr+zr/2/v/9MV+fpccARAGDkdBowegVwqvaybUv+nAl4YadNIibr0+PMmFz95zuQ9bFjMBmiwJXjyuwf3yjJg24/2vmlCMwUzNJq0i510qOmxDQiLc8zpcOLexbYeE4PTT1uzVSV3A1xM9TSvJ8PhgXzVsYd3v4jLMiC0TkPxMTGRYFiIZ2rOQo8JZ0FUV/LWkqYgmjVdLjZAcctz8ieDLlr5353EjW2+3KBj4SbpDqcf/ClrJS9hXd/aZ5lYU5kBjQEqOS7UtfADKEhUttfwBRGp5DQaHMHcnIpf00Tgnt/mXmJHabRQoPU53K0eBion2/8nVDzm+CEnUHyXyVlVCnNCLHv1GfqoH3sLMshjDG2bA9eQsqRL30hFmLTTF48ac4869mF7Vv+HDicWltX98AoGiVmRKWfoYKosmk4a3G05rMsk1DpXsuUo52xLTd+GWQh/jTm8zmVACpvB7ldGCucYX9Apx33ohGsyUwZ6uEjg/6w8T74XD+l0URYdChTphWRlDKRGwh3qNiZDk9OXw6N7bhVgdKBciqvZecsrUTwn8umq52slfpDW9gzXXmACyQPpDGzONUc70wFaxC88VJ2lwAzigAmocXwR6a0wZRmXDSZXUammLryEiwF5Emy7NtrOfV3AgdeW4P+aarwBw8cXYcEDrNao8Vf51QVTIdyq6e0n9YL0mBYFyWt1lnvUUy0GRqbKiD52dM+LBwmLVgtaI85X0wssY+lZw2i+mTRqP1xbR43rGU1mBajDmXb21msNzPUAkx2euhXlxvBmWego2Ww1I55+NG1mBtRQGH0pU4Bs1iAQ9apFd4o6UzsZN4NntBb3DecOYc/Yn6wRsDeo5GaJ9XiKAHI49WZx8VtGiLuBkBdeP7TFa8H92u6bAWHDLeQA/79OFd83uLmXdqPtsjVtarzdlDzhFNytz8gu4R6AsCYYfreM0ouSxwlyjJqCjIN/l4eFmonVqEEAVzT+U2xp3IEA8GYHDpImC2q5WfcrUEgKcQE33sswXKAAA=" alt="MAVRO SOLO" style="width:100%;height:100%;object-fit:contain;border-radius:14px"/>' +
         '</div>' +
         '<div dir="ltr" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-bottom:6px">' +
           '<span style="font-size:21px;font-weight:900;letter-spacing:.6px;color:var(--txt)">MAVRO</span>' +
@@ -2123,7 +2323,7 @@ body.light .solo-dev-name{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 5
     return '<div class="center-screen" style="padding:16px 14px">' +
       '<div class="auth-card" style="text-align:center;border:1.5px solid ' + badgeBrd + ';max-width:420px;width:100%;padding:20px 16px;border-radius:24px;box-sizing:border-box">' +
         '<div style="width:68px;height:68px;border-radius:19px;background:#ffffff;padding:5px;margin:0 auto 10px;box-shadow:0 8px 20px rgba(16,185,129,.22);border:2px solid rgba(16,185,129,.35);display:flex;align-items:center;justify-content:center">' +
-          '<img src="mavro-logo.png" alt="MAVRO SOLO" style="width:100%;height:100%;object-fit:contain;border-radius:13px"/>' +
+          '<img src="data:image/webp;base64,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" alt="MAVRO SOLO" style="width:100%;height:100%;object-fit:contain;border-radius:13px"/>' +
         '</div>' +
         '<div dir="ltr" style="display:inline-flex;align-items:center;justify-content:center;gap:6px;margin-bottom:10px">' +
           '<span style="font-size:20px;font-weight:900;letter-spacing:.6px;color:var(--txt)">MAVRO</span>' +
@@ -2218,6 +2418,8 @@ body.light .solo-dev-name{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 5
           }
         });
       }
+      if (!Array.isArray(DB.wallets)) DB.wallets = [];
+      if (!Array.isArray(DB.walletTxs)) DB.walletTxs = [];
       DB.hwid = await resolveHwid();
       if (DB.license.key) {
         DB.license.status = await verifySoloLicenseKey(DB.license.key, DB.hwid);
@@ -2559,7 +2761,8 @@ window.onerror = function(msg, src, line) {
     showFormerAuditUsers: false,
     auditType: "all",
     auditSearch: "",
-    manageSub: "employees", homeFeedFilter: "all", customCategories: [], hiddenCategories: [],
+    manageSub: "hub", homeFeedFilter: "all", customCategories: [], hiddenCategories: [],
+    fawryWallets: [], fawryTxs: [], fawrySummary: null, fawryAddOpen: false, fawryPreset: "transfer", fawryWalletId: "", fawryServiceLabel: "", fawryPhone: "", fawryAmount: "", fawryFee: "", fawryBusy: false,
     invView: "hub",
     selectedProds: {},
     trashItems: [],
@@ -2580,6 +2783,7 @@ window.onerror = function(msg, src, line) {
     labelOverrides: {},
     otpModal: null,
     auditDetailModal: null,
+    invoiceAuditModal: null,
     partialReturnModal: null,
     deliveryReceiptModal: null,
     delPartialReturnModal: null,
@@ -2601,7 +2805,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "2.0.48";
+const MAVRO_APP_VERSION = "2.0.59";
 const MAVRO_REQUIRED_NATIVE_CODE = 4808209;
 const MAVRO_NATIVE_APK_URL = "";
 
@@ -2839,7 +3043,7 @@ function buildPrintableReceiptHtml(inv){
   var stLogo = (state.settings && state.settings.logoData) || "";
   var its = Array.isArray(inv.items) ? inv.items : [];
   var pm = String(inv.paymentMethod || "cash");
-  var payLbl = pm === "instapay" ? "إنستاباي" : (pm === "vodafone" || pm === "vodafone_cash") ? "فودافون كاش" : pm === "card" ? "فيزا / كارت" : pm === "credit" ? "آجل" : (pm === "mixed" || pm === "split") ? "دفع مختلط" : "نقدي (كاش)";
+  var payLbl = inv._docType === "wallet" ? (pm || "محفظة / فوري") : pm === "instapay" ? "إنستاباي" : (pm === "vodafone" || pm === "vodafone_cash") ? "فودافون كاش" : pm === "card" ? "فيزا / كارت" : pm === "credit" ? "آجل" : (pm === "mixed" || pm === "split") ? "دفع مختلط" : "نقدي (كاش)";
   var sub = (inv.subtotal != null && Number(inv.subtotal) > 0) ? Number(inv.subtotal) : (Number(inv.total || 0) + Number(inv.discount || 0) - Number(inv.tax || 0));
   var rowsHtml = its.map(function(it){
     var q = Number(it.qty || 0);
@@ -2857,7 +3061,38 @@ function buildPrintableReceiptHtml(inv){
   var baseFont = isA4 ? "13px" : (isA5 ? "12px" : (isNarrow ? "10px" : "11.5px"));
   var titleFont = isA4 ? "20px" : (isA5 ? "18px" : (isNarrow ? "13.5px" : "16px"));
   var grandFont = isA4 ? "17px" : (isA5 ? "15.5px" : (isNarrow ? "12.5px" : "14.5px"));
-  var singleBox = '<div class="box">' +
+  var singleBox = inv._docType === "wallet" ? (function(){
+    var wSrv = inv._walletService || inv._walletTxLabel || (its[0] && its[0].name) || "معاملة شحن";
+    var wNam = inv._walletName || payLbl || "محفظة / فوري";
+    var wPhn = inv._walletPhone || "";
+    var wAmt = Number(inv._walletAmount != null ? inv._walletAmount : sub);
+    var wFee = Number(inv._walletFee != null ? inv._walletFee : (inv.tax || 0));
+    var wTot = Number(inv._walletTotal != null ? inv._walletTotal : (inv.total || 0));
+    var wCancelled = inv.status === "cancelled";
+    return '<div class="box">' +
+      '<div class="hdr">' +
+        (stLogo ? '<img src="' + stLogo + '" alt="Logo"/>' : '') +
+        '<h1>' + esc(stName) + '</h1>' +
+        (stAddr ? '<div style="margin-top:3px;color:#475569">' + esc(stAddr) + '</div>' : '') +
+        (stTax ? '<div style="margin-top:2px;color:#64748b;font-size:10.5px">الرقم الضريبي: ' + esc(stTax) + '</div>' : '') +
+        '<div style="margin-top:6px;display:inline-block;padding:3px 12px;border-radius:99px;font-weight:900;font-size:11px;border:1.5px solid ' + (wCancelled ? '#dc2626;color:#b91c1c;background:#fef2f2' : '#059669;color:#047857;background:#ecfdf5') + '">' + (wCancelled ? '❌ عملية ملغاة' : '✅ عملية ناجحة') + '</div>' +
+      '</div>' +
+      '<div style="border-bottom:1.5px dashed #64748b;padding-bottom:7px;margin-bottom:7px;line-height:1.75">' +
+        '<div class="tot-row"><span style="color:#475569">الخدمة:</span><strong style="text-align:left">' + esc(wSrv) + '</strong></div>' +
+        '<div class="tot-row"><span style="color:#475569">الوسيلة / الماكينة:</span><strong>' + esc(wNam) + '</strong></div>' +
+        (wPhn ? '<div class="tot-row"><span style="color:#475569">رقم العميل / العداد:</span><strong dir="ltr">' + esc(wPhn) + '</strong></div>' : '') +
+        '<div class="tot-row"><span style="color:#475569">رقم المرجع (Ref):</span><strong dir="ltr">' + esc(inv.invoiceNumber || "—") + '</strong></div>' +
+        '<div class="tot-row"><span style="color:#475569">التاريخ والوقت:</span><strong>' + esc(dt(inv.createdAt || new Date().toISOString())) + '</strong></div>' +
+        '<div class="tot-row"><span style="color:#475569">المسؤول:</span><strong>' + esc(cleanUser(inv.cashierName, "مدير المتجر")) + '</strong></div>' +
+      '</div>' +
+      '<div class="tot" style="border-top:none;padding-top:2px">' +
+        '<div class="tot-row"><span>قيمة الخدمة / الشحن</span><strong>' + num(wAmt) + ' ' + esc(cur) + '</strong></div>' +
+        (wFee > 0 ? '<div class="tot-row"><span>رسوم الخدمة</span><strong>' + num(wFee) + ' ' + esc(cur) + '</strong></div>' : '') +
+        '<div class="tot-row grand" style="border:2px solid #0f172a"><span>الإجمالي المدفوع</span><span>' + num(wTot) + ' ' + esc(cur) + '</span></div>' +
+      '</div>' +
+      '<div class="ftr" style="font-weight:800;color:#0f172a">يرجى الاحتفاظ بالإيصال للرجوع إليه عند الحاجة<div style="margin-top:3px;font-size:10px;font-weight:900">MAVRO SYSTEM • تصميم وتطوير - م. عمر الخولي - للتواصل: 01147201996</div></div>' +
+      '</div>';
+  })() : ('<div class="box">' +
     '<div class="hdr">' +
       (stLogo ? '<img src="' + stLogo + '" alt="Logo"/>' : '') +
       '<h1>' + esc(stName) + '</h1>' +
@@ -2865,10 +3100,10 @@ function buildPrintableReceiptHtml(inv){
       (stTax ? '<div style="margin-top:2px;color:#64748b;font-size:10.5px">الرقم الضريبي: ' + esc(stTax) + '</div>' : '') +
     '</div>' +
     '<div class="meta">' +
-      '<div><strong>فاتورة:</strong> ' + esc(inv.invoiceNumber || "—") + '</div>' +
+      '<div><strong>' + (inv._docType === "purchase" ? "فاتورة مشتريات:" : "فاتورة:") + '</strong> ' + esc(inv.invoiceNumber || "—") + '</div>' +
       '<div><strong>التاريخ:</strong> ' + esc(dt(inv.createdAt || new Date().toISOString())) + '</div>' +
       '<div><strong>الدفع:</strong> ' + esc(payLbl) + '</div>' +
-      '<div><strong>الكاشير:</strong> ' + esc(cleanUser(inv.cashierName, "مدير النظام")) + '</div>' +
+      '<div><strong>المسؤول:</strong> ' + esc(cleanUser(inv.cashierName, "مدير المتجر")) + '</div>' +
     '</div>' +
     '<table><thead><tr><th style="text-align:right">الصنف</th><th style="text-align:center">الكمية</th><th style="text-align:center">السعر</th><th style="text-align:left">الإجمالي</th></tr></thead><tbody>' +
     (rowsHtml || '<tr><td colspan="4" style="text-align:center">لا توجد أصناف</td></tr>') +
@@ -2880,7 +3115,7 @@ function buildPrintableReceiptHtml(inv){
       '<div class="tot-row grand"><span>الإجمالي المطلوب</span><span>' + num(inv.total || 0) + ' ' + esc(cur) + '</span></div>' +
     '</div>' +
     '<div class="ftr" style="font-weight:800;color:#0f172a">شكراً لتسوقكم معنا!<div style="margin-top:3px;font-size:10px;font-weight:900">MAVRO SYSTEM • تصميم وتطوير - م. عمر الخولي - للتواصل: 01147201996</div></div>' +
-    '</div>';
+    '</div>');
   var copiesCnt = Math.max(1, Math.min(5, Number(pCfg.copies || 1)));
   var allBoxes = "";
   for (var ci = 0; ci < copiesCnt; ci++) allBoxes += singleBox;
@@ -2918,6 +3153,53 @@ function renderThermalReceiptBase64(inv, paperWidthMm){
   var fMed = Math.max(15, Math.round(23 * scale));
   var fSm = Math.max(13, Math.round(20 * scale));
   var rowH = Math.max(28, Math.round(42 * scale));
+  if (inv._docType === "wallet") {
+    var wSrvT = inv._walletService || inv._walletTxLabel || (its[0] && its[0].name) || "معاملة شحن";
+    var wNamT = inv._walletName || inv.paymentMethod || "محفظة / فوري";
+    var wPhnT = inv._walletPhone || "";
+    var wAmtT = Number(inv._walletAmount != null ? inv._walletAmount : (inv.subtotal || 0));
+    var wFeeT = Number(inv._walletFee != null ? inv._walletFee : (inv.tax || 0));
+    var wTotT = Number(inv._walletTotal != null ? inv._walletTotal : (inv.total || 0));
+    var wRowsT = [["الخدمة:", String(wSrvT)], ["الوسيلة:", String(wNamT)]];
+    if (wPhnT) wRowsT.push(["رقم العميل:", String(wPhnT)]);
+    wRowsT.push(["المرجع (Ref):", String(inv.invoiceNumber || "—")]);
+    wRowsT.push(["التاريخ:", dt(inv.createdAt || new Date().toISOString())]);
+    wRowsT.push(["المسؤول:", cleanUser(inv.cashierName, "مدير المتجر")]);
+    var cvW = document.createElement("canvas"); cvW.width = W; cvW.height = 760;
+    var cxW = cvW.getContext("2d");
+    cxW.fillStyle = "#ffffff"; cxW.fillRect(0, 0, W, cvW.height);
+    cxW.fillStyle = "#000000"; cxW.direction = "rtl";
+    var yW = pad + fTitle;
+    cxW.textAlign = "center"; cxW.font = "900 " + fTitle + "px Arial, Tahoma, sans-serif";
+    cxW.fillText(stName, W / 2, yW); yW += 10;
+    if (stAddr) { yW += fSm + 4; cxW.font = "700 " + fSm + "px Arial, Tahoma, sans-serif"; cxW.fillText(stAddr.slice(0, 42), W / 2, yW); }
+    yW += fMed + 10; cxW.font = "900 " + fMed + "px Arial, Tahoma, sans-serif";
+    cxW.fillText(inv.status === "cancelled" ? "✕ عملية ملغاة" : "✓ عملية ناجحة — إيصال دفع إلكتروني", W / 2, yW);
+    yW += 14; cxW.strokeStyle = "#000000"; cxW.lineWidth = 2;
+    cxW.beginPath(); cxW.moveTo(pad, yW); cxW.lineTo(W - pad, yW); cxW.stroke();
+    cxW.font = "700 " + fSm + "px Arial, Tahoma, sans-serif";
+    for (var wiT = 0; wiT < wRowsT.length; wiT++) {
+      yW += rowH;
+      cxW.textAlign = "right"; cxW.fillText(wRowsT[wiT][0], W - pad, yW);
+      cxW.textAlign = "left"; cxW.fillText(wRowsT[wiT][1].slice(0, 28), pad, yW);
+    }
+    yW += 14; cxW.beginPath(); cxW.moveTo(pad, yW); cxW.lineTo(W - pad, yW); cxW.stroke();
+    yW += rowH; cxW.textAlign = "right"; cxW.fillText("قيمة الخدمة", W - pad, yW); cxW.textAlign = "left"; cxW.fillText(num(wAmtT) + " " + cur, pad, yW);
+    if (wFeeT > 0) { yW += rowH; cxW.textAlign = "right"; cxW.fillText("رسوم الخدمة", W - pad, yW); cxW.textAlign = "left"; cxW.fillText(num(wFeeT) + " " + cur, pad, yW); }
+    yW += fTitle + 10; cxW.font = "900 " + (fMed + 5) + "px Arial, Tahoma, sans-serif";
+    cxW.textAlign = "right"; cxW.fillText("الإجمالي المدفوع", W - pad, yW); cxW.textAlign = "left"; cxW.fillText(num(wTotT) + " " + cur, pad, yW);
+    yW += 20; cxW.lineWidth = 1.5; cxW.beginPath(); cxW.moveTo(pad, yW); cxW.lineTo(W - pad, yW); cxW.stroke();
+    yW += fSm + 12; cxW.textAlign = "center"; cxW.font = "700 " + fSm + "px Arial, Tahoma, sans-serif";
+    cxW.fillText("يرجى الاحتفاظ بالإيصال للرجوع إليه", W / 2, yW);
+    yW += Math.max(18, Math.round(24 * scale));
+    cxW.font = "900 " + Math.max(11, Math.round(16 * scale)) + "px Arial, Tahoma, sans-serif";
+    cxW.fillText("MAVRO SOLO • م. عمر الخولي - 01147201996", W / 2, yW, W - pad * 2);
+    var fHW = Math.min(cvW.height, yW + 24);
+    var outW = document.createElement("canvas"); outW.width = W; outW.height = fHW;
+    var oxW = outW.getContext("2d"); oxW.fillStyle = "#ffffff"; oxW.fillRect(0, 0, W, fHW);
+    oxW.drawImage(cvW, 0, 0, W, fHW, 0, 0, W, fHW);
+    return outW.toDataURL("image/png");
+  }
   var estH = 260 + (stAddr ? 30 : 0) + Math.max(1, its.length) * (rowH + 10) + 170;
   var canvas = document.createElement("canvas");
   canvas.width = W;
@@ -3156,10 +3438,10 @@ function renderThermalReceiptBase64(inv, paperWidthMm){
     else { state.dark = false; document.body.classList.add("light"); }
   } catch(e){}
 
-  function esc(s){ return String(s==null?"":s).replace(/[&<>"']/g,function(m){return({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"})[m];}); }
+  function esc(s){ return noReverse(s==null?"":s).replace(/[&<>"']/g,function(m){return({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"})[m];}); }
 function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace(/'/g,"\\'").replace(/\r|\n/g," ")); }
   function cleanUser(v, fb){ var c=String(v||"").replace(/\s*\([A-Za-z0-9._@\- ]+\)\s*$/g,"").trim(); return c||(fb||"مدير النظام"); }
-  function roleLbl(n){ return /مدير النظام|admin|مبرمج/i.test(String(n||'')) ? 'المسؤول (صلاحيات كاملة)' : 'المسؤول'; }
+  function roleLbl(n){ return 'المسؤول'; }
   function num(v){
     var n = Number(String(v == null ? 0 : v).replace(/,/g, ""));
     if (!isFinite(n)) n = 0;
@@ -3172,7 +3454,43 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     var sign = (neg && r2 > 0) ? "-" : "";
     return sign + ip.toLocaleString("en-US") + dec;
   }
-  function dt(d){ try{ return new Date(d).toLocaleString("ar-EG-u-nu-latn",{day:"numeric",month:"short",hour:"2-digit",minute:"2-digit"}); }catch(e){ return d||""; } }
+  var _AR_MONTHS = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
+  function dt(d){
+    if(!d) return "";
+    try{
+      var x = new Date(d);
+      if(!isFinite(x.getTime())) return String(d);
+      var h24 = x.getHours();
+      var ampm = h24 >= 12 ? "م" : "ص";
+      var h12 = (h24 % 12 === 0) ? 12 : (h24 % 12);
+      var hh = h12 < 10 ? ("0" + h12) : String(h12);
+      var mm = x.getMinutes() < 10 ? ("0" + x.getMinutes()) : String(x.getMinutes());
+      return "\u200F" + x.getDate() + " " + _AR_MONTHS[x.getMonth()] + " " + x.getFullYear() + " — " + hh + ":" + mm + " " + ampm;
+    }catch(e){ return String(d||""); }
+  }
+  function noReverse(v){
+    var str = String(v == null ? "" : v);
+    if(!str) return "";
+    return str
+      .replace(/\s*\[wtx_[a-zA-Z0-9_-]+\]/g, "")
+      .replace(/عكس\s*و\s*إلغاء/g, "إلغاء")
+      .replace(/عكس\s*والغاء/g, "إلغاء")
+      .replace(/عكس\s*وإلغاء/g, "إلغاء")
+      .replace(/إلغاء\s*وعكس/g, "إلغاء")
+      .replace(/(^|[\s:()[\]—\-|،؛/«»"'])عكس(?=$|[\s:()[\]—\-|،؛/«»"'])/g, "$1إلغاء")
+      .replace(/\s{2,}/g, " ")
+      .trim();
+  }
+  try{
+    document.addEventListener("click", function(ev){
+      var t = ev && ev.target;
+      if(!t) return;
+      var inp = (t.tagName === "INPUT") ? t : (t.closest ? t.closest("input") : null);
+      if(inp && (inp.type === "date" || inp.type === "month" || inp.type === "datetime-local") && !inp.disabled && !inp.readOnly){
+        try{ if(typeof inp.showPicker === "function") inp.showPicker(); }catch(e){}
+      }
+    });
+  }catch(e){}
   var EYE_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" style="flex-shrink:0"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/></svg>';
   function auditIcon(act){
     var s = String(act || "");
@@ -3417,7 +3735,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var noBtn = document.createElement("button");
       noBtn.type = "button";
       noBtn.textContent = "إلغاء";
-      noBtn.style.cssText = "padding:11px 16px;border-radius:14px;font-size:13.5px;font-weight:800;cursor:pointer;" + (isLight ? "background:#f1f5f9;color:#334155;border:1px solid #cbd5e1" : "background:#1e293b;color:#e2e8f0;border:1px solid rgba(148,163,184,0.28)");
+      noBtn.style.cssText = "flex:1;padding:11px 14px;border-radius:14px;font-size:13.5px;font-weight:800;cursor:pointer;" + (isLight ? "background:#f1f5f9;color:#334155;border:1px solid #cbd5e1" : "background:#1e293b;color:#e2e8f0;border:1px solid rgba(148,163,184,0.28)");
       row.appendChild(okBtn); row.appendChild(noBtn); card.appendChild(row);
       ov.appendChild(card);
       document.body.appendChild(ov);
@@ -4200,8 +4518,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         if (tabName === "inventory" && state.invView === "trash" && window._mavro && window._mavro.loadTrash) window._mavro.loadTrash();
         if (tabName === "manage" && state.manageSub === "banks" && window._mavro && window._mavro.loadBankAccounts) window._mavro.loadBankAccounts();
         if (tabName === "manage" && state.manageSub === "storefront" && window._mavro && window._mavro.loadStorefrontOrders) window._mavro.loadStorefrontOrders();
-        if (tabName === "manage" && window._mavro && window._mavro.loadTrash) window._mavro.loadTrash(true);
-        if (tabName === "pos" && (!state.customers || !state.customers.length)) {
+                if (tabName === "pos" && (!state.customers || !state.customers.length)) {
           api("/api/customers?_t=" + Date.now()).then(function(cr){
             if (cr && cr.ok && Array.isArray(cr.data)) { state.customers = cr.data; if (state.tab === "pos" && !isUserTyping()) render(); }
           }).catch(function(){});
@@ -4990,13 +5307,193 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     toggleLow: function(){ state.lowOnly=!state.lowOnly; loadTab("inventory", true); },
     setHomeFeedFilter: function(f){ state.homeFeedFilter=f; render(); },
     setManageSub: function(s){
-      state.manageSub=s;
+      state.manageSub = s || "hub";
       if (s === "categories") { window._mavro.loadCategories(); }
-      else if (s === "banks") { window._mavro.loadBankAccounts(); }
-      else if (s === "storefront") { window._mavro.loadStorefrontOrders(); }
+      else if (s === "wallets") { window._mavro.loadFawryWallets(); }
       else if (s === "purchases" || s === "suppliers") { window._mavro.loadPurchasesData(); }
-      else if (s === "trash") { window._mavro.loadTrash(false); }
       render();
+    },
+    loadFawryWallets: async function(){
+      try {
+        var r = await api("/api/wallets?_t=" + Date.now());
+        if (r && r.ok && r.data) {
+          state.fawryWallets = Array.isArray(r.data.wallets) ? r.data.wallets : [];
+          state.fawryTxs = Array.isArray(r.data.transactions) ? r.data.transactions : [];
+          state.fawrySummary = r.data.summary || null;
+          if (!state.fawryWalletId && state.fawryWallets.length) state.fawryWalletId = state.fawryWallets[0].id;
+        }
+      } catch(e){}
+      render();
+    },
+    toggleFawryAdd: function(){ state.fawryAddOpen = !state.fawryAddOpen; render(); },
+    setFawryField: function(k, v){ state[k] = v; if (k === "fawryPreset") render(); },
+    createFawryWallet: async function(ev){
+      if (ev && ev.preventDefault) ev.preventDefault();
+      var nm = (document.getElementById("fwNewName") && document.getElementById("fwNewName").value || "").trim();
+      var prov = (document.getElementById("fwNewProv") && document.getElementById("fwNewProv").value) || "fawry";
+      var ph = (document.getElementById("fwNewPhone") && document.getElementById("fwNewPhone").value || "").trim();
+      var bal = Number((document.getElementById("fwNewBal") && document.getElementById("fwNewBal").value) || 0);
+      var lim = Number((document.getElementById("fwNewLim") && document.getElementById("fwNewLim").value) || 200000);
+      if (!nm) return toast("⚠️ يرجى كتابة اسم المحفظة أو الماكينة");
+      var r = await api("/api/wallets", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "create_wallet", name: nm, provider: prov, phoneOrAccount: ph, balance: bal, monthlyLimit: lim }) });
+      if (r && r.ok) {
+        state.fawryAddOpen = false;
+        toast("✅ تمت إضافة المحفظة بنجاح");
+        await _mavro.loadFawryWallets();
+      } else {
+        toast((r && r.data && r.data.error) || "⚠️ تعذر إضافة المحفظة");
+      }
+    },
+    submitFawryTx: async function(ev){
+      if (ev && ev.preventDefault) ev.preventDefault();
+      if (state.fawryBusy) return;
+      var wid = state.fawryWalletId || (state.fawryWallets[0] && state.fawryWallets[0].id) || "";
+      if (!wid) return toast("⚠️ أضف محفظة أو ماكينة شحن أولاً");
+      var amt = Number(state.fawryAmount || 0);
+      var fee = Number(state.fawryFee || 0);
+      if (!(amt > 0)) return toast("⚠️ أدخل مبلغ المعاملة أولاً");
+      var presetMap = {
+        transfer: { txType: "send_transfer", lbl: "تحويل محفظة إلكترونية" },
+        withdraw: { txType: "receive_withdraw", lbl: "سحب كاش من محفظة" },
+        recharge: { txType: "recharge_card", lbl: "كارت شحن / شحن رصيد" },
+        electricity: { txType: "utility_bill", lbl: "شحن كارت كهرباء" },
+        utilities: { txType: "utility_bill", lbl: "فاتورة غاز / مياه / إنترنت" },
+        topup: { txType: "topup_wallet", lbl: "تغذية رصيد الماكينة" },
+        settle: { txType: "settle_to_cash", lbl: "تصفية رصيد للدرج" }
+      };
+      var pm = presetMap[state.fawryPreset || "transfer"] || presetMap.transfer;
+      state.fawryBusy = true; render();
+      try {
+        var r = await api("/api/wallets", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            walletId: wid,
+            txType: pm.txType,
+            serviceLabel: (state.fawryServiceLabel || "").trim() || pm.lbl,
+            customerPhone: (state.fawryPhone || "").trim(),
+            amount: amt,
+            fee: fee
+          })
+        });
+        if (r && r.ok) {
+          state.fawryServiceLabel = ""; state.fawryPhone = ""; state.fawryAmount = ""; state.fawryFee = "";
+          toast("✅ تم تنفيذ معاملة الشحن وتحديث الرصيد والخزينة");
+          await _mavro.loadFawryWallets();
+        } else {
+          toast((r && r.data && r.data.error) || "⚠️ تعذر تنفيذ المعاملة");
+        }
+      } finally {
+        state.fawryBusy = false; render();
+      }
+    },
+    cancelFawryTx: async function(id, label, amt){
+      var ok = await mavroConfirm("هل تريد إلغاء معاملة «" + noReverse(label || "الشحن") + "» بمبلغ " + (amt || "") + " ج.م واسترجاع الرصيد للمحفظة والخزينة؟", true);
+      if (!ok) return;
+      var r = await api("/api/wallets", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "cancel_tx", txId: id }) });
+      if (r && r.ok) {
+        toast("✅ تم إلغاء المعاملة واسترجاع الرصيد للمحفظة والخزينة");
+        await _mavro.loadFawryWallets();
+      } else {
+        toast((r && r.data && r.data.error) || "⚠️ تعذر إلغاء المعاملة");
+      }
+    },
+    deleteFawryWallet: async function(id, name){
+      var ok = await mavroConfirm("هل تريد حذف المحفظة «" + (name || "") + "»؟", true);
+      if (!ok) return;
+      var r = await api("/api/wallets?id=" + encodeURIComponent(id), { method: "DELETE" });
+      if (r && r.ok) {
+        toast("✅ تم حذف المحفظة");
+        await _mavro.loadFawryWallets();
+      }
+    },
+    openPurchaseReceipt: function(id){
+      var sid = String(id || "");
+      var p = (state.purchases || []).find(function(x){ return String(x.id) === sid; });
+      if (!p) return toast("⚠️ تعذر العثور على فاتورة المشتريات");
+      var supNm = (p.supplier && p.supplier.name) || p.supplierName || "مورد عام";
+      var tot = Number(p.total || 0);
+      var paid = Number(p.paid != null ? p.paid : (p.paidAmount != null ? p.paidAmount : tot));
+      var rem = Math.max(0, Number((tot - paid).toFixed(2)));
+      var its = Array.isArray(p.items) ? p.items.map(function(it){
+        return { name: (it.product && it.product.name) || it.name || "صنف", qty: Number(it.qty || 1), price: Number(it.cost || it.price || 0) };
+      }) : [];
+      state.deliveryReceiptModal = null; state.partialReturnModal = null;
+      state.receiptModal = {
+        id: p.id, _docType: "purchase",
+        invoiceNumber: "PUR-" + String(p.id || "").slice(-6).toUpperCase(),
+        status: "completed", paymentMethod: rem > 0 ? "credit" : "cash",
+        cashierName: "المورد: " + supNm, items: its,
+        subtotal: tot, discount: 0, tax: 0, total: tot, paid: paid, remaining: rem,
+        createdAt: p.createdAt || p.date || new Date().toISOString()
+      };
+      render();
+    },
+    openWalletReceipt: function(id){
+      var sid = String(id || "");
+      var t = (state.fawryTxs || []).find(function(x){ return String(x.id) === sid; });
+      if (!t) return toast("⚠️ تعذر العثور على معاملة الشحن");
+      var amt = Number(t.amount || 0);
+      var fee = Number(t.fee || 0);
+      var totDue = Math.abs(Number(t.cashImpact != null ? t.cashImpact : (amt + fee))) || (amt + fee);
+      var its = [{ name: noReverse(t.serviceLabel || t.txType || "معاملة شحن") + (t.customerPhone ? " (" + t.customerPhone + ")" : ""), qty: 1, price: amt }];
+      if (fee > 0) its.push({ name: "رسوم الخدمة / العمولة", qty: 1, price: fee });
+      state.deliveryReceiptModal = null; state.partialReturnModal = null;
+      state.receiptModal = {
+        id: t.id, _docType: "wallet", _walletTxId: t.id,
+        _walletTxLabel: noReverse(t.serviceLabel || t.txType || "معاملة شحن"),
+        _walletTxAmt: num(amt),
+        _walletService: noReverse(t.serviceLabel || t.txType || "معاملة شحن"),
+        _walletName: t.walletName || "محفظة / فوري",
+        _walletPhone: t.customerPhone || "",
+        _walletAmount: amt,
+        _walletFee: fee,
+        _walletTotal: totDue,
+        invoiceNumber: "WAL-" + String(t.id || "").slice(-6).toUpperCase(),
+        status: t.status === "cancelled" ? "cancelled" : "completed",
+        paymentMethod: t.walletName || "محفظة / فوري",
+        cashierName: t.cashierName || "مدير المتجر", items: its,
+        subtotal: amt, discount: 0, tax: fee, total: totDue,
+        createdAt: t.createdAt || new Date().toISOString()
+      };
+      render();
+    },
+    copyReceiptText: async function(){
+      var rm = state.receiptModal;
+      if (!rm) return;
+      var curLbl = (state.settings && state.settings.currency) || "ج.م";
+      if (rm._docType === "wallet") {
+        var wAmt = Number(rm._walletAmount != null ? rm._walletAmount : (rm.subtotal || 0));
+        var wFee = Number(rm._walletFee != null ? rm._walletFee : (rm.tax || 0));
+        var wTot = Number(rm._walletTotal != null ? rm._walletTotal : (rm.total || 0));
+        var wLines = [
+          "💳 إيصال دفع إلكتروني — " + (rm.status === "cancelled" ? "عملية ملغاة" : "عملية ناجحة"),
+          "الخدمة: " + (rm._walletService || rm._walletTxLabel || "معاملة شحن"),
+          "الوسيلة: " + (rm._walletName || rm.paymentMethod || "محفظة / فوري")
+        ];
+        if (rm._walletPhone) wLines.push("رقم العميل / العداد: " + rm._walletPhone);
+        wLines.push("رقم المرجع (Ref): " + (rm.invoiceNumber || "—"));
+        wLines.push("التاريخ والوقت: " + dt(rm.createdAt || new Date().toISOString()));
+        wLines.push("المسؤول: " + cleanUser(rm.cashierName, "مدير المتجر"));
+        wLines.push("قيمة الخدمة: " + num(wAmt) + " " + curLbl);
+        if (wFee > 0) wLines.push("رسوم الخدمة: " + num(wFee) + " " + curLbl);
+        wLines.push("الإجمالي المدفوع: " + num(wTot) + " " + curLbl);
+        try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(wLines.join("\n")); toast("✅ تم نسخ تفاصيل الإيصال"); return; } } catch(e){}
+        toast("📋 جاهز للنسخ والمشاركة");
+        return;
+      }
+      var hdr = rm._docType === "purchase" ? "📦 فاتورة مشتريات" : "🧾 فاتورة";
+      var lines = [hdr + " #" + (rm.invoiceNumber || ""), "التاريخ: " + dt(rm.createdAt || new Date().toISOString()), "المسؤول: " + (rm.cashierName || "مدير المتجر"), "---"];
+      (rm.items || []).forEach(function(it){ lines.push("• " + noReverse(it.name || "صنف") + " × " + (it.qty || 1) + " = " + num(Number(it.price||0)*Number(it.qty||1)) + " " + curLbl); });
+      lines.push("الإجمالي: " + num(rm.total) + " " + curLbl);
+      try { if (navigator.clipboard && navigator.clipboard.writeText) { await navigator.clipboard.writeText(lines.join("\n")); toast("✅ تم نسخ تفاصيل الفاتورة بنجاح"); return; } } catch(e){}
+      toast("📋 جاهز للنسخ والمشاركة");
+    },
+    cancelFawryTxFromModal: async function(txId){
+      var rm = state.receiptModal;
+      if (!txId) return;
+      state.receiptModal = null; render();
+      await _mavro.cancelFawryTx(txId, (rm && rm._walletTxLabel) || "", (rm && rm._walletTxAmt) || "");
     },
     loadPurchasesData: async function(){
       try {
@@ -5250,7 +5747,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       }
     },
     purDelete: async function(purId){
-      var ok = await mavroConfirm("هل أنت متأكد من حذف عملية المشتريات وعكس أثرها على المخزون وحساب المورد؟", true);
+      var ok = await mavroConfirm("هل أنت متأكد من حذف عملية المشتريات وإلغاء أثرها على المخزون وحساب المورد؟", true);
       if (!ok) return;
       try {
         var r = await api("/api/purchases?id=" + encodeURIComponent(purId), { method: "DELETE" });
@@ -5606,6 +6103,8 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       loadTab("home", true);
     },
     setInvSub: function(sub){
+      if (sub === "purchases") { try{ _mavro.loadPurchasesData(); }catch(e){} }
+      else if (sub === "wallets") { try{ _mavro.loadFawryWallets(); }catch(e){} }
       state.invSub = sub;
       render();
     },
@@ -5669,6 +6168,29 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       state.receiptModal = null;
       state.partialReturnModal = null;
       state.deliveryReceiptModal = ord;
+      render();
+    },
+    openInvoiceAudit: async function(kind, id){
+      var item = null;
+      if (kind === "delivery") {
+        item = (state.deliveryOrders || []).find(function(o){ return String(o.id) === String(id); }) || null;
+      } else {
+        item = (state.invoices || []).find(function(x){ return String(x.id) === String(id); }) || null;
+      }
+      if (!item) return;
+      state.invoiceAuditModal = { kind: kind, item: item, loading: true };
+      render();
+      try {
+        var fresh = await api("/api/audit", { method: "GET" });
+        if (Array.isArray(fresh)) state.auditLogs = fresh;
+      } catch(e){}
+      if (state.invoiceAuditModal) {
+        state.invoiceAuditModal.loading = false;
+        render();
+      }
+    },
+    closeInvoiceAudit: function(){
+      state.invoiceAuditModal = null;
       render();
     },
     openDeliveryReceiptById: async function(id, fallbackAudit){
@@ -5852,6 +6374,66 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var sTax = String((state.settings && state.settings.taxId) || "").trim();
       var extraHdrH = (sAddr ? 26 : 0) + (sTax ? 24 : 0);
       var payL = rm.paymentMethod === "instapay" ? "إنستاباي (InstaPay)" : (rm.paymentMethod === "vodafone" || rm.paymentMethod === "vodafone_cash") ? "فودافون كاش" : rm.paymentMethod === "card" ? "فيزا / كارت" : rm.paymentMethod === "credit" ? "آجل" : (rm.paymentMethod === "mixed" || rm.paymentMethod === "split") ? "دفع مختلط" : "نقدي (كاش)";
+      if (rm._docType === "wallet") {
+        var curW = (state.settings && state.settings.currency) || "ج.م";
+        var wSrvP = rm._walletService || rm._walletTxLabel || ((rm.items && rm.items[0] && rm.items[0].name) || "معاملة شحن");
+        var wNamP = rm._walletName || rm.paymentMethod || "محفظة / فوري";
+        var wPhnP = rm._walletPhone || "";
+        var wAmtP = Number(rm._walletAmount != null ? rm._walletAmount : (rm.subtotal || 0));
+        var wFeeP = Number(rm._walletFee != null ? rm._walletFee : (rm.tax || 0));
+        var wTotP = Number(rm._walletTotal != null ? rm._walletTotal : (rm.total || 0));
+        var Ww = 720;
+        var wRowsP = [["الخدمة:", String(wSrvP)], ["الوسيلة / الماكينة:", String(wNamP)]];
+        if (wPhnP) wRowsP.push(["رقم العميل / العداد:", String(wPhnP)]);
+        wRowsP.push(["رقم المرجع (Ref):", String(rm.invoiceNumber || "—")]);
+        wRowsP.push(["التاريخ والوقت:", dt(rm.createdAt || new Date().toISOString())]);
+        wRowsP.push(["المسؤول:", cleanUser(rm.cashierName, "مدير المتجر")]);
+        var Hw = 540 + extraHdrH + wRowsP.length * 42 + (wFeeP > 0 ? 40 : 0);
+        var cvP = document.createElement("canvas"); cvP.width = Ww; cvP.height = Hw;
+        var cxP = cvP.getContext("2d");
+        cxP.fillStyle = "#ffffff"; cxP.fillRect(0, 0, Ww, Hw);
+        cxP.strokeStyle = "#cbd5e1"; cxP.lineWidth = 4; cxP.strokeRect(8, 8, Ww - 16, Hw - 16);
+        drawMavroReceiptBrandHeader(cxP, Ww);
+        cxP.direction = "rtl"; cxP.textAlign = "center";
+        var yP = 138;
+        cxP.fillStyle = "#0f172a"; cxP.font = "bold 32px Arial"; cxP.fillText(sName, Ww / 2, yP);
+        if (sAddr) { yP += 26; cxP.fillStyle = "#475569"; cxP.font = "bold 17px Arial"; cxP.fillText(sAddr, Ww / 2, yP); }
+        if (sTax) { yP += 24; cxP.fillStyle = "#64748b"; cxP.font = "16px Arial"; cxP.fillText("الرقم الضريبي: " + sTax, Ww / 2, yP); }
+        yP += 18;
+        var isCanP = rm.status === "cancelled";
+        cxP.fillStyle = isCanP ? "#fee2e2" : "#dcfce7"; cxP.fillRect(Ww / 2 - 190, yP, 380, 40);
+        cxP.fillStyle = isCanP ? "#b91c1c" : "#047857"; cxP.font = "bold 21px Arial";
+        cxP.fillText(isCanP ? "❌ عملية ملغاة — إيصال دفع إلكتروني" : "✅ عملية ناجحة — إيصال دفع إلكتروني", Ww / 2, yP + 27);
+        yP += 60;
+        cxP.save(); cxP.setLineDash([8, 6]); cxP.strokeStyle = "#94a3b8"; cxP.lineWidth = 2;
+        cxP.beginPath(); cxP.moveTo(32, yP); cxP.lineTo(Ww - 32, yP); cxP.stroke(); cxP.restore();
+        yP += 36; cxP.font = "bold 21px Arial";
+        wRowsP.forEach(function(r){
+          cxP.textAlign = "right"; cxP.fillStyle = "#475569"; cxP.fillText(r[0], Ww - 36, yP);
+          cxP.textAlign = "left"; cxP.fillStyle = "#0f172a"; cxP.fillText(r[1], 36, yP);
+          yP += 40;
+        });
+        cxP.save(); cxP.setLineDash([8, 6]); cxP.strokeStyle = "#94a3b8"; cxP.lineWidth = 2;
+        cxP.beginPath(); cxP.moveTo(32, yP - 10); cxP.lineTo(Ww - 32, yP - 10); cxP.stroke(); cxP.restore();
+        yP += 26; cxP.font = "bold 21px Arial";
+        cxP.textAlign = "right"; cxP.fillStyle = "#334155"; cxP.fillText("قيمة الخدمة / الشحن", Ww - 36, yP);
+        cxP.textAlign = "left"; cxP.fillStyle = "#0f172a"; cxP.fillText(num(wAmtP) + " " + curW, 36, yP);
+        yP += 38;
+        if (wFeeP > 0) {
+          cxP.textAlign = "right"; cxP.fillStyle = "#334155"; cxP.fillText("رسوم الخدمة", Ww - 36, yP);
+          cxP.textAlign = "left"; cxP.fillStyle = "#0f172a"; cxP.fillText(num(wFeeP) + " " + curW, 36, yP);
+          yP += 38;
+        }
+        cxP.fillStyle = "#f1f5f9"; cxP.fillRect(32, yP - 24, Ww - 64, 54);
+        cxP.strokeStyle = "#0f172a"; cxP.lineWidth = 2.5; cxP.strokeRect(32, yP - 24, Ww - 64, 54);
+        cxP.font = "bold 25px Arial";
+        cxP.textAlign = "right"; cxP.fillStyle = "#0f172a"; cxP.fillText("الإجمالي المدفوع", Ww - 48, yP + 11);
+        cxP.textAlign = "left"; cxP.fillStyle = "#1d4ed8"; cxP.fillText(num(wTotP) + " " + curW, 48, yP + 11);
+        yP += 64;
+        cxP.textAlign = "center"; cxP.fillStyle = "#475569"; cxP.font = "bold 18px Arial";
+        cxP.fillText("يرجى الاحتفاظ بالإيصال للرجوع إليه عند الحاجة", Ww / 2, yP);
+        return cvP.toDataURL("image/png");
+      }
       var items = rm.items || [];
       var W = 720;
       var rowH = 54;
@@ -7950,7 +8532,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
   };
 
   function renderBindForm(titleText){
-    return '<div style="width:88px;height:88px;border-radius:22px;background:#ffffff;padding:6px;margin:0 auto 10px;box-shadow:0 10px 24px rgba(29,78,216,.25);border:2px solid #93c5fd;display:flex;align-items:center;justify-content:center"><img src="mavro-logo.png" alt="MAVRO SYSTEM" style="width:100%;height:100%;object-fit:contain;border-radius:16px"/></div>' +
+    return '<div style="width:92px;height:92px;border-radius:22px;background:transparent;padding:0;margin:0 auto 10px;filter:drop-shadow(0 10px 20px rgba(0,132,255,.32));display:flex;align-items:center;justify-content:center"><img src="data:image/webp;base64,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" alt="MAVRO SYSTEM" style="width:100%;height:100%;object-fit:contain;border-radius:16px"/></div>' +
       '<div class="brand">MAVRO <span>SOLO</span></div>' +
       '<div class="sub" style="margin-bottom:12px">'+esc(titleText)+'</div>' +
       '<div style="margin:10px 0">' +
@@ -8141,7 +8723,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     if (state.licenseExpired){
       root.innerHTML = toastHtml +
         '<div class="center-screen"><div class="auth-card" style="text-align:center;border:2px solid rgba(225,29,72,.55)">' +
-        '<div style="width:110px;height:110px;border-radius:24px;background:#ffffff;padding:8px;margin:0 auto 12px;box-shadow:0 12px 28px rgba(225,29,72,.22);border:2px solid #fda4af;display:flex;align-items:center;justify-content:center"><img src="mavro-logo.png" alt="MAVRO SYSTEM" style="width:100%;height:100%;object-fit:contain;border-radius:16px"/></div>' +
+        '<div style="width:110px;height:110px;border-radius:24px;background:#ffffff;padding:8px;margin:0 auto 12px;box-shadow:0 12px 28px rgba(225,29,72,.22);border:2px solid #fda4af;display:flex;align-items:center;justify-content:center"><img src="data:image/webp;base64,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" alt="MAVRO SYSTEM" style="width:100%;height:100%;object-fit:contain;border-radius:16px"/></div>' +
         '<div class="brand">MAVRO <span>SOLO</span></div>' +
         '<div style="font-size:16px;font-weight:900;color:var(--red);margin:10px 0 8px">🔒 انتهت صلاحية الترخيص</div>' +
         '<div class="err" style="margin-bottom:12px;line-height:1.7">'+esc(state.licenseMsg || "⛔ انتهت صلاحية التفعيل — البرنامج مغلق لحين التجديد. يُرجى تفعيل النظام على حاسوب المتجر أولاً.")+'</div>' +
@@ -8156,7 +8738,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     if (!state.user){
       root.innerHTML = toastHtml +
         '<div class="center-screen"><form class="auth-card" onsubmit="_mavro.submitLogin(event)">' +
-        '<div style="width:86px;height:86px;border-radius:22px;background:#ffffff;padding:6px;margin:0 auto 10px;box-shadow:0 10px 24px rgba(29,78,216,.25);border:2px solid #93c5fd;display:flex;align-items:center;justify-content:center"><img src="mavro-logo.png" alt="MAVRO SYSTEM" style="width:100%;height:100%;object-fit:contain;border-radius:16px"/></div>' +
+        '<div style="width:92px;height:92px;border-radius:22px;background:transparent;padding:0;margin:0 auto 10px;filter:drop-shadow(0 10px 20px rgba(0,132,255,.32));display:flex;align-items:center;justify-content:center"><img src="data:image/webp;base64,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" alt="MAVRO SYSTEM" style="width:100%;height:100%;object-fit:contain;border-radius:16px"/></div>' +
         '<div class="brand">MAVRO <span>SOLO</span></div>' +
         '<div class="sub" style="margin-bottom:12px">دخول المالك مرة واحدة (يبقى مفتوحاً دائماً)</div>' +
         (state.authErr ? '<div class="err">'+esc(state.authErr)+'</div>' : '') +
@@ -8246,7 +8828,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
                 '<div style="font-size:14.5px;font-weight:900;color:'+(isRet?'var(--red)':'var(--accent)')+';white-space:nowrap">'+num(inv.total)+' ج.م</div>' +
               '</div>' +
               '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;margin-top:7px">' +
-                '<span class="badge '+(isRet?'b-rose':'b-green')+'" style="font-size:11px;padding:2px 8px;white-space:nowrap">'+stTxt+'</span>' +
+                '<span class="badge '+(isRet?'b-rose':'b-green')+'" onclick="event.stopPropagation();_mavro.openInvoiceAudit(\'invoice\',\''+escJs(inv.id)+'\')" style="font-size:11px;padding:2px 8px;white-space:nowrap;cursor:pointer" title="اضغط لعرض مين قام بالحركة والمشرف والوقت">'+stTxt+' 🔍</span>' +
                 (inv._pendingSync?'<span class="badge b-amber" onclick="event.stopPropagation();_mavro.flushQueue()" style="font-size:11px;padding:2px 8px;white-space:nowrap;cursor:pointer">⏳ بانتظار المزامنة</span>':'') +
                 '<span class="badge b-blue" style="font-size:11px;padding:2px 8px;white-space:nowrap">👤 '+esc(cleanUser(inv.cashierName,'المسؤول'))+'</span>' +
               '</div>' +
@@ -8437,12 +9019,53 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     } else if (state.tab === "invoices"){
       var q = state.invSearch.trim().toLowerCase();
       var delOrds = state.deliveryOrders || [];
-      bodyHtml += '<button type="button" class="btn" style="background:linear-gradient(135deg,#d97706,#b45309);margin-bottom:10px;padding:11px" onclick="_mavro.openReturnOtp(false)">🔑 استخراج كود تصريح مؤقت (OTP - 15 دقيقة)</button>';
-      bodyHtml += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">' +
-        '<button type="button" class="btn-sm '+(state.invSub!=="delivery"?'btn-blue':'')+'" style="padding:10px 8px;font-size:12px;'+(state.invSub==="delivery"?'background:var(--card);color:var(--txt);border:1px solid var(--brd)':'')+'" onclick="_mavro.setInvSub(\'pos\')">🧾 فواتير الكاشير ('+invs.length+')</button>' +
-        '<button type="button" class="btn-sm '+(state.invSub==="delivery"?'btn-blue':'')+'" style="padding:10px 8px;font-size:12px;'+(state.invSub!=="delivery"?'background:var(--card);color:var(--txt);border:1px solid var(--brd)':'')+'" onclick="_mavro.setInvSub(\'delivery\')">🛵 فواتير الدليفري ('+delOrds.length+')</button>' +
+      var purList = Array.isArray(state.purchases) ? state.purchases : [];
+      var walTxList = Array.isArray(state.fawryTxs) ? state.fawryTxs : [];
+      var curInvSub = state.invSub || "pos";
+      bodyHtml += '<button type="button" class="btn" style="background:linear-gradient(135deg,#d97706,#b45309);margin-bottom:10px;padding:14px 16px;font-size:13.5px;border-radius:14px;box-shadow:0 6px 16px rgba(217,119,6,.28)" onclick="_mavro.openReturnOtp(false)">🔑 استخراج كود OTP مؤقت</button>';
+      bodyHtml += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">' +
+        '<button type="button" class="btn-sm '+(curInvSub==="pos"?'btn-blue':'')+'" style="padding:10px 8px;font-size:12px;'+(curInvSub!=="pos"?'background:var(--card);color:var(--txt);border:1px solid var(--brd)':'')+'" onclick="_mavro.setInvSub(\'pos\')">🧾 فواتير الكاشير ('+invs.length+')</button>' +
+        '<button type="button" class="btn-sm '+(curInvSub==="delivery"?'btn-blue':'')+'" style="padding:10px 8px;font-size:12px;'+(curInvSub!=="delivery"?'background:var(--card);color:var(--txt);border:1px solid var(--brd)':'')+'" onclick="_mavro.setInvSub(\'delivery\')">🛵 فواتير الدليفري ('+delOrds.length+')</button>' +
       '</div>';
-      if (state.invSub === "delivery") {
+      bodyHtml += '<div style="height:1px;background:var(--brd);margin:6px 0 8px;opacity:.65"></div>';
+      bodyHtml += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">' +
+        '<button type="button" class="btn-sm '+(curInvSub==="purchases"?'btn-blue':'')+'" style="padding:10px 8px;font-size:12px;'+(curInvSub!=="purchases"?'background:var(--card);color:var(--txt);border:1px solid var(--brd)':'')+'" onclick="_mavro.setInvSub(\'purchases\')">📦 فواتير المشتريات ('+purList.length+')</button>' +
+        '<button type="button" class="btn-sm '+(curInvSub==="wallets"?'btn-blue':'')+'" style="padding:10px 8px;font-size:12px;'+(curInvSub!=="wallets"?'background:var(--card);color:var(--txt);border:1px solid var(--brd)':'')+'" onclick="_mavro.setInvSub(\'wallets\')">💳 معاملات الشحن ('+walTxList.length+')</button>' +
+      '</div>';
+      if (curInvSub === "purchases") {
+        var listP = q ? purList.filter(function(p){
+          var supNm = (p.supplier && p.supplier.name) || p.supplierName || "";
+          var its = Array.isArray(p.items) ? p.items.map(function(it){ return (it.product && it.product.name) || it.name || ""; }).join(" ") : "";
+          return supNm.toLowerCase().indexOf(q)>=0 || its.toLowerCase().indexOf(q)>=0 || String(p.id||"").toLowerCase().indexOf(q)>=0;
+        }) : purList;
+        bodyHtml += '<input value="'+esc(state.invSearch)+'" oninput="_mavro.setInvSearch(this.value)" placeholder="🔍 بحث باسم المورد أو الصنف..."/>';
+        bodyHtml += listP.length ? listP.map(function(p){
+          var supNm = (p.supplier && p.supplier.name) || p.supplierName || "مورد عام";
+          var tot = Number(p.total || 0);
+          var paid = Number(p.paid != null ? p.paid : (p.paidAmount != null ? p.paidAmount : tot));
+          var rem = Math.max(0, Number((tot - paid).toFixed(2)));
+          var itemsSummary = Array.isArray(p.items) ? p.items.slice(0, 4).map(function(it){ return esc((it.product && it.product.name) || it.name || "صنف") + ' ×' + Number(it.qty || 0); }).join(' • ') : '';
+          return '<div class="card" onclick="_mavro.openPurchaseReceipt(\''+escJs(p.id)+'\')" style="cursor:pointer;padding:11px 12px">' +
+            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+              '<div style="min-width:0"><strong style="font-size:13.5px">📦 '+esc(supNm)+'</strong> <span class="badge '+(rem>0?'b-amber':'b-green')+'" style="font-size:10.5px">'+(rem>0?'متبقي '+num(rem)+' ج.م':'مدفوعة بالكامل')+'</span></div>' +
+              '<div style="font-size:14.5px;font-weight:900;color:var(--accent);white-space:nowrap">'+num(tot)+' ج.م</div>' +
+            '</div>' +
+            (itemsSummary ? '<div style="margin-top:6px;font-size:11.5px;background:var(--sub);padding:6px 8px;border-radius:9px">'+itemsSummary+'</div>' : '') +
+            '<div class="muted" style="margin-top:6px;font-size:11px">🕒 '+dt(p.createdAt || p.date)+' • مدفوع: '+num(paid)+' ج.م</div>' +
+          '</div>';
+        }).join("") : '<div class="card muted" style="text-align:center;padding:18px">لا توجد فواتير مشتريات مسجلة بعد</div>';
+      } else if (curInvSub === "wallets") {
+        var listW = q ? walTxList.filter(function(t){
+          return String(t.serviceLabel||"").toLowerCase().indexOf(q)>=0 || String(t.walletName||"").toLowerCase().indexOf(q)>=0 || String(t.customerPhone||"").indexOf(q)>=0;
+        }) : walTxList;
+        bodyHtml += '<input value="'+esc(state.invSearch)+'" oninput="_mavro.setInvSearch(this.value)" placeholder="🔍 بحث برقم العميل أو المحفظة أو الخدمة..."/>';
+        bodyHtml += listW.length ? listW.map(function(t){
+          return '<div class="card" onclick="_mavro.openWalletReceipt(\''+escJs(t.id)+'\')" style="cursor:pointer;padding:11px 12px"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">' +
+            '<div style="min-width:0"><strong style="font-size:13px">💳 '+esc(t.serviceLabel || t.txType)+'</strong><div class="muted" style="font-size:11px;margin-top:2px">'+esc(t.walletName || '')+' • '+dt(t.createdAt)+'</div>' +
+            (t.customerPhone ? '<div style="font-size:11.5px;color:var(--accent);font-weight:800;margin-top:2px" dir="ltr">'+esc(t.customerPhone)+'</div>' : '') +
+            '</div><div style="text-align:left;flex-shrink:0"><strong style="font-size:14px">'+num(t.amount)+' ج.م</strong>'+(Number(t.fee||0)>0?'<div style="font-size:11px;color:#059669;font-weight:800">ربح: +'+num(t.fee)+' ج.م</div>':'')+'</div></div></div>';
+        }).join("") : '<div class="card muted" style="text-align:center;padding:18px">لا توجد معاملات محافظ أو شحن مسجلة بعد</div>';
+      } else if (curInvSub === "delivery") {
         var delAsc = delOrds.slice().sort(function(a,b){ return new Date(a.createdAt||0).getTime() - new Date(b.createdAt||0).getTime(); });
         var delNumMap = {};
         delAsc.forEach(function(o, idx){ delNumMap[String(o.id)] = "DEL-" + (1001 + idx); });
@@ -8453,7 +9076,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           var stLbl = o.status === "returned" ? "مرتجع" : o.status === "settled" ? "مورّدة للدرج" : o.status === "delivered" ? "تم التوصيل" : o.status === "on_way" ? "في الطريق" : "أوردر دليفري";
           var stCls = o.status === "returned" ? "b-rose" : o.status === "settled" ? "b-blue" : o.status === "delivered" ? "b-green" : "b-amber";
           return '<div class="card row" onclick="_mavro.openDeliveryReceiptById(\''+escJs(o.id)+'\')" style="cursor:pointer">' +
-            '<div style="min-width:0;flex:1"><strong style="font-family:Arial;white-space:nowrap">'+esc(dCode)+'</strong> <span class="badge '+stCls+'" style="white-space:nowrap">'+stLbl+'</span>' +
+            '<div style="min-width:0;flex:1"><strong style="font-family:Arial;white-space:nowrap">'+esc(dCode)+'</strong> <span class="badge '+stCls+'" onclick="event.stopPropagation();_mavro.openInvoiceAudit(\'delivery\',\''+escJs(o.id)+'\')" style="white-space:nowrap;cursor:pointer" title="اضغط لعرض مين قام بالحركة والمشرف والوقت">'+stLbl+' 🔍</span>' +
             '<div class="muted" style="margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">🛵 دليفري • '+esc(o.customerName||'عميل')+' • '+dt(o.createdAt)+'</div></div>' +
             '<div style="font-weight:900;color:var(--accent);white-space:nowrap">'+num(o.total)+' ج.م</div></div>';
         }).join("") : '<div class="card muted" style="text-align:center;padding:18px">لا توجد فواتير دليفري مسجلة بعد</div>';
@@ -8466,7 +9089,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
               '<div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;min-width:0">' +
                 '<strong style="font-size:13.5px;white-space:nowrap">🧾 '+esc(inv.invoiceNumber)+'</strong>' +
-                '<span class="badge '+(isRet?'b-rose':'b-green')+'" style="font-size:11px;padding:2px 8px;white-space:nowrap">'+(isRet?'مرتجع':'مكتملة')+'</span>' +
+                '<span class="badge '+(isRet?'b-rose':'b-green')+'" onclick="event.stopPropagation();_mavro.openInvoiceAudit(\'invoice\',\''+escJs(inv.id)+'\')" style="font-size:11px;padding:2px 8px;white-space:nowrap;cursor:pointer" title="اضغط لعرض مين قام بالحركة والمشرف والوقت">'+(isRet?'مرتجع':'مكتملة')+' 🔍</span>' +
                 (inv._pendingSync?'<span class="badge b-amber" onclick="event.stopPropagation();_mavro.flushQueue()" style="font-size:11px;padding:2px 8px;white-space:nowrap;cursor:pointer">⏳ بانتظار المزامنة</span>':'') +
               '</div>' +
               '<div style="font-size:14.5px;font-weight:900;color:'+(isRet?'var(--red)':'var(--accent)')+';white-space:nowrap">'+num(inv.total)+' ج.م</div>' +
@@ -8728,28 +9351,80 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         '</div>';
       }
     } else if (state.tab === "manage"){
-      bodyHtml += (window.__MAVRO_SOLO_ENGINE__ ? window.__MAVRO_SOLO_ENGINE__.renderManageLicenseCardHtml() : "");
-      bodyHtml +=
-        '<div class="card" style="border-color:rgba(217,119,6,.45);background:rgba(217,119,6,.10);margin-bottom:12px">' +
-          '<div class="row" style="gap:8px;align-items:center">' +
-            '<div style="min-width:0"><strong style="font-size:13.5px;color:var(--amber)">🔑 استخراج كود تصريح مؤقت (OTP)</strong><div class="muted" style="font-size:12px;margin-top:2px">لأي إجراء حساس للمسؤول • استخدام واحد فقط • 15 دقيقة</div></div>' +
-            '<button type="button" class="btn-sm" style="background:linear-gradient(135deg,#d97706,#b45309);color:#fff;white-space:nowrap;padding:9px 12px;font-size:12px" onclick="_mavro.openReturnOtp(false)">🔑 استخراج OTP</button>' +
-          '</div>' +
-        '</div>';
-      bodyHtml += '<div class="pills">' +
-        '<button class="pill '+(state.manageSub==="employees"?'active':'')+'" onclick="_mavro.setManageSub(\'employees\')">👷 الموظفين</button>' +
-        '<button class="pill '+(state.manageSub==="printers"?'active':'')+'" onclick="_mavro.setManageSub(\'printers\')">🖨️ الطابعات</button>' +
-        '<button class="pill '+(state.manageSub==="banks"?'active':'')+'" onclick="_mavro.setManageSub(\'banks\')">🏦 البنوك والمحافظ</button>' +
-        '<button class="pill '+(state.manageSub==="storefront"?'active':'')+'" onclick="_mavro.setManageSub(\'storefront\')">🛍️ طلبات المتجر</button>' +
-        '<button class="pill '+(state.manageSub==="accounts"?'active':'')+'" onclick="_mavro.setManageSub(\'accounts\')">🔑 حسابات الدخول</button>' +
-        '<button class="pill '+(state.manageSub==="expenses"?'active':'')+'" onclick="_mavro.setManageSub(\'expenses\')">💸 المصروفات</button>' +
-        '<button class="pill '+(state.manageSub==="customers"?'active':'')+'" onclick="_mavro.setManageSub(\'customers\')">👥 العملاء</button>' +
-        '<button class="pill '+(state.manageSub==="suppliers"?'active':'')+'" onclick="_mavro.setManageSub(\'suppliers\')">🚚 الموردين</button>' +
-        '<button class="pill '+(state.manageSub==="drivers"?'active':'')+'" onclick="_mavro.setManageSub(\'drivers\')">🏍️ المناديب</button>' +
-        '<button class="pill '+(state.manageSub==="categories"?'active':'')+'" onclick="_mavro.setManageSub(\'categories\')">🗂️ الأقسام</button>' +
-        '<button class="pill '+(state.manageSub==="trash"?'active':'')+'" onclick="_mavro.setManageSub(\'trash\')">🗑️ سلة المحذوفات'+((state.trashItems&&state.trashItems.length)?' ('+state.trashItems.length+')':'')+'</button>' +
-        '</div>';
-      if (state.manageSub === "printers"){
+      var curMSub = (!state.manageSub || state.manageSub === "banks" || state.manageSub === "storefront") ? "hub" : state.manageSub;
+      if (curMSub === "hub") {
+        bodyHtml += (window.__MAVRO_SOLO_ENGINE__ ? window.__MAVRO_SOLO_ENGINE__.renderManageLicenseCardHtml() : "");
+        var hubItems = [
+          { id: "wallets", ic: "💳", t: "المحافظ والشحن", bg: "linear-gradient(135deg,#0284c7,#2563eb)" },
+          { id: "employees", ic: "👷", t: "الموظفين", bg: "linear-gradient(135deg,#7c3aed,#4f46e5)" },
+          { id: "printers", ic: "🖨️", t: "الطابعات", bg: "linear-gradient(135deg,#059669,#0d9488)" },
+          { id: "accounts", ic: "🔑", t: "حسابات الدخول", bg: "linear-gradient(135deg,#d97706,#ea580c)" },
+          { id: "expenses", ic: "💸", t: "المصروفات", bg: "linear-gradient(135deg,#e11d48,#be123c)" },
+          { id: "customers", ic: "👥", t: "العملاء", bg: "linear-gradient(135deg,#0891b2,#0284c7)" },
+          { id: "suppliers", ic: "🚚", t: "الموردين", bg: "linear-gradient(135deg,#16a34a,#15803d)" },
+          { id: "drivers", ic: "🏍️", t: "المناديب", bg: "linear-gradient(135deg,#9333ea,#7e22ce)" },
+          { id: "categories", ic: "🗂️", t: "الأقسام", bg: "linear-gradient(135deg,#334155,#1e293b)" }
+        ];
+        bodyHtml += '<div class="mgmt-hub">' + hubItems.map(function(hi){
+          return '<button type="button" class="mgmt-tile" style="background:'+hi.bg+'" onclick="_mavro.setManageSub(\''+hi.id+'\')"><div class="mgmt-tile-ic">'+hi.ic+'</div><div class="mgmt-tile-t">'+hi.t+'</div></button>';
+        }).join("") + '</div>';
+      } else {
+        var subTitles = { wallets: "💳 المحافظ والشحن (فوري)", employees: "👷 الموظفين", printers: "🖨️ الطابعات", accounts: "🔑 حسابات الدخول", expenses: "💸 المصروفات", customers: "👥 العملاء", suppliers: "🚚 الموردين", drivers: "🏍️ المناديب", categories: "🗂️ الأقسام" };
+        bodyHtml += '<div class="inv-back" style="margin-bottom:10px"><button type="button" class="btn-sm btn-blue" onclick="_mavro.setManageSub(\'hub\')">→ رجوع للإدارة</button><strong style="font-size:14px">'+(subTitles[curMSub] || "الإدارة")+'</strong></div>';
+      }
+      if (curMSub === "wallets") {
+        var fwList = Array.isArray(state.fawryWallets) ? state.fawryWallets : [];
+        var fwTxs = Array.isArray(state.fawryTxs) ? state.fawryTxs : [];
+        var fwSum = state.fawrySummary || { totalBalance: fwList.reduce(function(a,w){ return a + Number(w.balance||0); }, 0), todayFeeProfit: 0, todayCount: 0 };
+        bodyHtml += '<div class="card" style="background:linear-gradient(135deg,#0284c7,#1d4ed8);color:#fff;border:none">' +
+          '<div class="row" style="align-items:center">' +
+            '<div><div style="font-size:12px;opacity:.92">💳 المحافظ والشحن (فوري) — أوفلاين 100%</div><div style="font-size:21px;font-weight:900;margin-top:3px">'+num(fwSum.totalBalance)+' ج.م</div><div style="font-size:11.5px;opacity:.9;margin-top:2px">ربح عمولات اليوم: +'+num(fwSum.todayFeeProfit)+' ج.م • عمليات اليوم: '+(fwSum.todayCount||0)+'</div></div>' +
+            '<button type="button" onclick="_mavro.toggleFawryAdd()" style="padding:9px 14px;border-radius:999px;background:#ffffff;color:#1d4ed8;border:2px solid #bfdbfe;font-weight:900;font-size:12.5px;cursor:pointer;white-space:nowrap;box-shadow:0 4px 12px rgba(0,0,0,.18)">➕ إضافة محفظة</button>' +
+          '</div></div>';
+        if (state.fawryAddOpen) {
+          bodyHtml += '<form class="card" onsubmit="_mavro.createFawryWallet(event)"><strong>➕ إضافة محفظة أو ماكينة شحن جديدة</strong><div style="margin-top:8px">' +
+            '<input id="fwNewName" placeholder="اسم المحفظة / الماكينة (مثلاً: فوري 1، فودافون كاش)"/>' +
+            '<select id="fwNewProv" style="width:100%;padding:10px;border-radius:12px;border:1px solid var(--brd);background:var(--sub);color:var(--txt);margin-bottom:8px;font-family:inherit">' +
+              '<option value="fawry">فوري (Fawry)</option><option value="aman">أمان (Aman)</option><option value="vodafone_cash">فودافون كاش</option><option value="orange_cash">أورنج كاش</option><option value="etisalat_cash">اتصالات كاش</option><option value="instapay">إنستا باي</option>' +
+            '</select>' +
+            '<input id="fwNewPhone" placeholder="رقم المحفظة أو كود الماكينة (اختياري)"/>' +
+            '<div class="row" style="gap:8px"><input id="fwNewBal" type="number" step="0.01" placeholder="الرصيد الافتتاحي" style="flex:1"/><input id="fwNewLim" type="number" step="1" placeholder="الحد الشهري (مثلاً 200000)" style="flex:1"/></div>' +
+            '<div class="row" style="gap:8px"><button type="submit" class="btn" style="flex:1;margin:0">✅ حفظ المحفظة</button><button type="button" class="btn-sm" style="padding:11px 14px;background:var(--sub);color:var(--txt);border:1px solid var(--brd)" onclick="_mavro.toggleFawryAdd()">إلغاء</button></div>' +
+          '</div></form>';
+        }
+        if (fwList.length) {
+          var fwPresets = [
+            { id: "transfer", lbl: "📱 تحويل" }, { id: "withdraw", lbl: "💵 سحب كاش" }, { id: "recharge", lbl: "💳 شحن رصيد" },
+            { id: "electricity", lbl: "⚡ كهرباء" }, { id: "utilities", lbl: "🌐 فواتير" }, { id: "topup", lbl: "🏦 تغذية" }, { id: "settle", lbl: "💰 تصفية" }
+          ];
+          bodyHtml += '<form class="card" onsubmit="_mavro.submitFawryTx(event)"><strong>⚡ تنفيذ معاملة سريعة</strong>' +
+            '<div class="pills" style="margin:8px 0">' + fwPresets.map(function(pr){
+              return '<button type="button" class="pill '+((state.fawryPreset||"transfer")===pr.id?'active':'')+'" onclick="_mavro.setFawryField(\'fawryPreset\',\''+pr.id+'\')">'+pr.lbl+'</button>';
+            }).join("") + '</div>' +
+            '<select onchange="_mavro.setFawryField(\'fawryWalletId\',this.value)" style="width:100%;padding:10px;border-radius:12px;border:1px solid var(--brd);background:var(--sub);color:var(--txt);margin-bottom:8px;font-family:inherit">' +
+              fwList.map(function(w){ return '<option value="'+esc(w.id)+'"'+(String(state.fawryWalletId||fwList[0].id)===String(w.id)?' selected':'')+'>'+esc(w.name)+' ('+num(w.balance)+' ج.م)</option>'; }).join("") +
+            '</select>' +
+            '<input value="'+esc(state.fawryPhone||"")+'" oninput="_mavro.setFawryField(\'fawryPhone\',this.value)" placeholder="رقم العميل / العداد (اختياري)"/>' +
+            '<div class="row" style="gap:8px"><input type="number" step="0.01" value="'+esc(state.fawryAmount||"")+'" oninput="_mavro.setFawryField(\'fawryAmount\',this.value)" placeholder="المبلغ الأساسي" style="flex:1"/><input type="number" step="0.01" value="'+esc(state.fawryFee||"")+'" oninput="_mavro.setFawryField(\'fawryFee\',this.value)" placeholder="رسوم الخدمة / العمولة" style="flex:1"/></div>' +
+            '<input value="'+esc(state.fawryServiceLabel||"")+'" oninput="_mavro.setFawryField(\'fawryServiceLabel\',this.value)" placeholder="وصف مخصص للخدمة (اختياري)"/>' +
+            '<button type="submit" class="btn" '+(state.fawryBusy?'disabled':'')+'>'+(state.fawryBusy?'⏳ جاري التنفيذ...':'⚡ تنفيذ وتسجيل المعاملة')+'</button>' +
+          '</form>';
+        }
+        bodyHtml += '<div class="card"><strong>📱 الأرصدة المتاحة ('+fwList.length+')</strong><div style="margin-top:8px">' +
+          (fwList.length ? fwList.map(function(w){
+            return '<div class="subcard row" style="align-items:center"><div><strong>'+esc(w.name)+'</strong><div class="muted" style="font-size:11px">'+(w.phoneOrAccount?esc(w.phoneOrAccount)+' • ':'')+'المستخدم شهرياً: '+num(w.monthlyUsed||0)+' / '+num(w.monthlyLimit||200000)+'</div></div><div style="text-align:left"><strong style="color:var(--accent);font-size:14px">'+num(w.balance)+' ج.م</strong><div style="margin-top:3px"><button type="button" class="btn-sm btn-rose" style="padding:3px 8px;font-size:10.5px" onclick="_mavro.deleteFawryWallet(\''+escJs(w.id)+'\',\''+escJs(w.name)+'\')">حذف</button></div></div></div>';
+          }).join("") : '<div class="muted" style="text-align:center;padding:14px">اضغط «➕ إضافة محفظة» لإضافة أول محفظة أو ماكينة فوري</div>') +
+        '</div></div>';
+        bodyHtml += '<div class="card"><strong>📜 سجل المعاملات ('+fwTxs.length+')</strong><div style="margin-top:8px">' +
+          (fwTxs.length ? fwTxs.slice(0, 50).map(function(t){
+            return '<div class="subcard" style="padding:9px 10px"><div style="display:flex;align-items:flex-start;justify-content:space-between;gap:8px">' +
+              '<div style="min-width:0"><strong style="font-size:12.5px">'+esc(t.serviceLabel || t.txType)+'</strong><div class="muted" style="font-size:11px;margin-top:2px">'+esc(t.walletName||"")+' • '+dt(t.createdAt)+'</div>'+(t.customerPhone?'<div style="font-size:11px;color:var(--accent);font-weight:800" dir="ltr">'+esc(t.customerPhone)+'</div>':'')+'</div>' +
+              '<div style="text-align:left;flex-shrink:0"><strong style="font-size:13.5px">'+num(t.amount)+' ج.م</strong>'+(Number(t.fee||0)>0?'<div style="font-size:10.5px;color:#059669;font-weight:800">عمولة: +'+num(t.fee)+' ج.م</div>':'') +
+                '<div style="margin-top:4px;display:flex;gap:5px;justify-content:flex-end"><button type="button" class="btn-sm btn-blue" style="padding:4px 9px;font-size:11px" onclick="_mavro.openWalletReceipt(\''+escJs(t.id)+'\')">🖨️ الفاتورة</button><button type="button" class="btn-sm btn-rose" style="padding:4px 9px;font-size:11px" onclick="_mavro.cancelFawryTx(\''+escJs(t.id)+'\',\''+escJs(t.serviceLabel||"")+'\',\''+num(t.amount)+'\')">🗑️ إلغاء</button></div>' +
+              '</div></div></div>';
+          }).join("") : '<div class="muted" style="text-align:center;padding:14px">لا توجد معاملات شحن مسجلة بعد</div>') +
+        '</div></div>';
+      } else if (curMSub === "printers"){
         var pCfg = loadMavroPrinterCfg();
         var hasNat = !!getMavroPrinterPlugin();
         var btDevs = Array.isArray(state.btDevices) ? state.btDevices : [];
@@ -8815,58 +9490,6 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '</div>';
         }
         bodyHtml += '<button type="button" class="btn" style="background:linear-gradient(135deg,#059669,#0d9488);margin-top:4px" onclick="_mavro.testDirectPrinter()">🧪 طباعة فاتورة تجريبية الآن</button>';
-      } else if (state.manageSub === "banks"){
-        var bAccs = Array.isArray(state.bankAccounts) ? state.bankAccounts : [];
-        var bTxs = Array.isArray(state.bankTxs) ? state.bankTxs : [];
-        var bTotal = bAccs.reduce(function(s,a){ return s + Number(a.balance || 0); }, 0);
-        bodyHtml += '<div class="card" style="background:linear-gradient(135deg,#0f766e,#0d9488);color:#fff;border:none">' +
-          '<div class="row"><div><div style="font-size:12px;opacity:.9">🏦 إجمالي أرصدة البنوك والمحافظ</div><div style="font-size:20px;font-weight:900;margin-top:3px">'+num(bTotal)+' ج.م</div></div>' +
-          '<button type="button" class="btn-sm" style="background:rgba(255,255,255,.18);color:#fff;border:none" onclick="_mavro.loadBankAccounts()">🔄 تحديث</button></div></div>';
-        if (bAccs.length) {
-          bodyHtml += '<form class="card" onsubmit="_mavro.addBankTx(event)"><strong>💳 تسجيل إيداع / سحب سريع</strong><div style="margin-top:8px">' +
-            '<select id="mBankAccId" style="width:100%;padding:10px;border-radius:12px;border:1px solid var(--brd);background:var(--sub);color:var(--txt);margin-bottom:8px;font-family:inherit">' +
-              bAccs.map(function(a){ return '<option value="'+esc(a.id)+'">'+esc(a.name)+' ('+num(a.balance)+' ج.م)</option>'; }).join('') +
-            '</select>' +
-            '<div class="row" style="gap:8px;margin-bottom:8px">' +
-              '<select id="mBankTxType" style="flex:1;padding:10px;border-radius:12px;border:1px solid var(--brd);background:var(--sub);color:var(--txt);font-family:inherit"><option value="deposit">➕ إيداع</option><option value="withdraw">➖ سحب</option></select>' +
-              '<input id="mBankAmt" type="number" step="0.01" placeholder="المبلغ" style="flex:1;margin:0"/>' +
-            '</div>' +
-            '<input id="mBankNote" placeholder="البيان / ملاحظة (اختياري)"/>' +
-            '<button type="submit" class="btn">حفظ الحركة</button></div></form>';
-          bodyHtml += '<div class="card"><strong>🏦 الحسابات المسجلة ('+bAccs.length+')</strong><div style="margin-top:8px">' +
-            bAccs.map(function(a){
-              return '<div class="subcard row"><div><strong>'+esc(a.name)+'</strong><div class="muted">'+esc(a.type || 'محفظة / بنك')+(a.accountNumber ? (' • '+esc(a.accountNumber)) : '')+'</div></div><strong style="color:var(--accent);white-space:nowrap">'+num(a.balance)+' ج.م</strong></div>';
-            }).join('') + '</div></div>';
-        } else {
-          bodyHtml += '<div class="card muted" style="text-align:center;padding:18px">لا توجد حسابات بنكية أو محافظ مسجلة بعد — أضفها من تبويب الخزينة على الكمبيوتر ثم اضغط تحديث</div>';
-        }
-        if (bTxs.length) {
-          bodyHtml += '<div class="card"><strong>📋 أحدث الحركات ('+bTxs.length+')</strong><div style="margin-top:8px">' +
-            bTxs.slice(0, 20).map(function(t){
-              var isIn = t.type === "deposit" || t.type === "transfer_in";
-              return '<div class="subcard row"><div><strong>'+esc(t.note || (isIn ? 'إيداع' : 'سحب'))+'</strong><div class="muted">'+dt(t.createdAt)+'</div></div><strong style="color:'+(isIn?'#059669':'var(--red)')+';white-space:nowrap">'+(isIn?'+':'-')+num(t.amount)+' ج.م</strong></div>';
-            }).join('') + '</div></div>';
-        }
-      } else if (state.manageSub === "storefront"){
-        var sOrds = Array.isArray(state.storefrontOrders) ? state.storefrontOrders : [];
-        bodyHtml += '<div class="card row"><div><strong>🛍️ طلبات المتجر الإلكتروني ('+sOrds.length+')</strong><div class="muted">حول أي طلب لفاتورة كاشير وخصم مخزون بضغطة زر</div></div><button type="button" class="btn-sm btn-blue" onclick="_mavro.loadStorefrontOrders()">🔄 تحديث</button></div>';
-        bodyHtml += sOrds.length ? sOrds.map(function(o){
-          var isDone = o.status === "converted" || o.status === "completed";
-          var isCanc = o.status === "cancelled";
-          var stLbl = isDone ? "تم التحويل لفاتورة" : (isCanc ? "ملغي" : "طلب جديد");
-          var stCls = isDone ? "b-green" : (isCanc ? "b-rose" : "b-amber");
-          var itemsTxt = Array.isArray(o.items) ? o.items.map(function(it){ return esc(it.name)+' ×'+it.qty; }).join(' • ') : '';
-          return '<div class="card" style="padding:11px 12px">' +
-            '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
-              '<div><strong>🛍️ '+esc(o.orderCode || o.id)+'</strong> <span class="badge '+stCls+'">'+stLbl+'</span></div>' +
-              '<strong style="color:var(--accent);white-space:nowrap">'+num(o.total)+' ج.م</strong>' +
-            '</div>' +
-            '<div class="muted" style="margin-top:5px">👤 '+esc(o.customerName||'عميل')+(o.phone?(' • 📞 '+esc(o.phone)):'')+'</div>' +
-            (o.address ? '<div class="muted" style="margin-top:3px">📍 '+esc(o.address)+'</div>' : '') +
-            (itemsTxt ? '<div style="margin-top:6px;font-size:11.5px;background:var(--sub);padding:6px 8px;border-radius:9px">'+itemsTxt+'</div>' : '') +
-            (!isDone && !isCanc ? '<div class="row" style="gap:8px;margin-top:9px"><button type="button" class="btn-sm btn-green" style="flex:1;padding:8px" onclick="_mavro.convertStoreOrder(\''+escJs(o.id)+'\')">✅ تحويل لفاتورة كاشير</button><button type="button" class="btn-sm btn-rose" style="padding:8px 12px" onclick="_mavro.cancelStoreOrder(\''+escJs(o.id)+'\')">إلغاء</button></div>' : '') +
-          '</div>';
-        }).join('') : '<div class="card muted" style="text-align:center;padding:22px">لا توجد طلبات أونلاين من المتجر الإلكتروني حالياً</div>';
       } else if (state.manageSub === "employees"){
         bodyHtml += '<form class="card" onsubmit="_mavro.addEmployee(event)"><strong>➕ إضافة موظف جديد</strong><div style="margin-top:8px">' +
           '<input id="empName" placeholder="اسم الموظف بالكامل"/>' +
@@ -9004,34 +9627,6 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
                 '<button type="button" class="btn-sm btn-rose" onclick="_mavro.deleteCustomer(\''+escJs(c.id)+'\',\''+escJs(c.name)+'\')">🗑️ حذف</button>' +
               '</div></div>';
           }).join("") : '<div class="muted" style="text-align:center;padding:16px">لا يوجد عملاء مسجلون بعد — أضف أول عميل من الأعلى</div>') + '</div></div>';
-      } else if (state.manageSub === "trash"){
-        var mtq = String(state.trashSearch || "").trim().toLowerCase();
-        var mtList = (state.trashItems || []).filter(function(it){
-          return !mtq || (String(it.title||"")+" "+String(it.typeLabel||"")+" "+String(it.details||"")+" "+String(it.deletedBy||"")).toLowerCase().indexOf(mtq) >= 0;
-        });
-        bodyHtml += '<div class="card" style="padding:12px">' +
-          '<div class="row" style="margin-bottom:10px;align-items:center">' +
-            '<strong style="font-size:14px">🗑️ سلة المحذوفات ('+(state.trashItems||[]).length+')</strong>' +
-            '<div class="row" style="gap:6px">' +
-              '<button type="button" class="btn-sm btn-blue" onclick="_mavro.loadTrash(false)">🔄 تحديث</button>' +
-              ((state.trashItems||[]).length ? '<button type="button" class="btn-sm btn-rose" onclick="_mavro.purgeAllTrash()">تفريغ السلة</button>' : '') +
-            '</div>' +
-          '</div>' +
-          '<input style="margin-bottom:0" value="'+esc(state.trashSearch||"")+'" oninput="_mavro.setTrashSearch(this.value)" placeholder="🔍 بحث في المحذوفات (فاتورة، صنف، عميل، إجراء)..."/>' +
-        '</div>';
-        bodyHtml += (mtList.length ? mtList.map(function(it){
-          return '<div class="card">' +
-            '<div class="row" style="margin-bottom:5px;gap:6px;flex-wrap:wrap">' +
-              '<span class="badge b-rose">'+esc(it.typeLabel||"محذوف")+'</span>' +
-              '<span class="muted" style="font-size:11.5px">'+esc(it.deletedBy||"")+(it.deletedAt ? ' • '+dt(it.deletedAt) : '')+'</span>' +
-            '</div>' +
-            '<div style="font-weight:900;font-size:14px;margin-bottom:4px">'+esc(it.title||"عنصر محذوف")+'</div>' +
-            (it.details ? '<div class="muted" style="font-size:12px;margin-bottom:8px;line-height:1.5">'+esc(it.details)+'</div>' : '') +
-            '<div class="row" style="justify-content:flex-start;gap:8px;margin-top:6px">' +
-              '<button type="button" class="btn-sm" style="background:linear-gradient(135deg,#059669,#047857);color:#fff;flex:1" onclick="_mavro.restoreTrashItem(''+escJs(it.id)+'')">♻️ استرجاع الآن</button>' +
-              '<button type="button" class="btn-sm btn-rose" onclick="_mavro.purgeTrashItem(''+escJs(it.id)+'',''+escJs(it.title||"")+'')">🗑️ حذف نهائي</button>' +
-            '</div></div>';
-        }).join("") : '<div class="card muted" style="text-align:center;padding:28px">🗑️ سلة المحذوفات فارغة حالياً — أي فاتورة أو صنف أو سجل يتم حذفه من الكمبيوتر أو الموبايل سيظهر هنا فوراً</div>');
       }
     }
 
@@ -9355,6 +9950,69 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
                 : '') +
             '</div>') +
       '</div></div>';
+    } else if (state.invoiceAuditModal) {
+      var iam = state.invoiceAuditModal;
+      var iaItem = iam.item || {};
+      var iaKind = iam.kind || "invoice";
+      var iaNum = iaKind === "delivery" ? String(iaItem.orderNumber || iaItem.id || "") : String(iaItem.invoiceNumber || iaItem.id || "");
+      var iaId = String(iaItem.id || "");
+      var iaCur = (state.settings && state.settings.currency) || "ج.م";
+      var iaLogs = (Array.isArray(state.auditLogs) ? state.auditLogs : []).filter(function(a){
+        var det = String(a.details || "");
+        var act = String(a.action || "");
+        if (iaKind === "delivery") {
+          return (iaId && det.indexOf("[DEL_ID:" + iaId + "]") >= 0) || (iaNum && det.toUpperCase().indexOf(iaNum.toUpperCase()) >= 0);
+        }
+        return (iaNum && det.toUpperCase().indexOf(iaNum.toUpperCase()) >= 0) || (iaId && det.indexOf(iaId) >= 0) || (iaNum && act.toUpperCase().indexOf(iaNum.toUpperCase()) >= 0);
+      });
+      var iaExtractAppr = function(d){
+        var s = String(d || "");
+        var m1 = s.match(/موافقة من مدير النظام \(([^)]+)\)/);
+        if (m1 && m1[1]) return m1[1].trim();
+        var m2 = s.match(/بتصريح (?:المدير|المشرف)\s*\(([^)]+)\)/);
+        if (m2 && m2[1]) return m2[1].trim();
+        var m3 = s.match(/المشرف:\s*([^—\n]+)/);
+        if (m3 && m3[1]) return m3[1].trim();
+        if (/بتصريح المدير|موافقة.*مدير/.test(s)) return "مدير النظام";
+        return "";
+      };
+      var iaIsRet = iaItem.status === "returned";
+      var iaIsCan = iaItem.status === "cancelled";
+      var iaCreator = cleanUser(iaItem.cashierName || iaItem.driverName || iaItem.username, "مدير النظام");
+      modalHtml = '<div class="modal-bg" onclick="if(event.target===this)_mavro.closeInvoiceAudit()"><div class="modal" style="max-height:85vh;display:flex;flex-direction:column;gap:10px">' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;border-bottom:1px solid var(--brd);padding-bottom:8px">' +
+          '<div><div style="font-weight:900;font-size:14.5px;color:var(--accent)">🛡️ سجل حركات ومسؤول '+(iaKind==="delivery"?"الطلب":"الفاتورة")+' '+esc(iaNum)+'</div><div class="muted" style="font-size:11px">المنفّذ والمشرف والوقت لكل حركة بيع أو مرتجع أو تعديل</div></div>' +
+          '<button type="button" class="btn-sm btn-red" style="width:auto;padding:6px 12px" onclick="_mavro.closeInvoiceAudit()">✕</button>' +
+        '</div>' +
+        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;font-size:12px">' +
+          '<div class="subcard" style="padding:8px 10px"><div class="muted" style="font-size:10.5px">👤 القائم بالبيع</div><div style="font-weight:900;margin-top:2px">'+esc(iaCreator)+'</div></div>' +
+          '<div class="subcard" style="padding:8px 10px"><div class="muted" style="font-size:10.5px">🕒 وقت الإصدار</div><div style="font-weight:900;margin-top:2px;font-size:11px">'+dt(iaItem.createdAt)+'</div></div>' +
+          '<div class="subcard" style="padding:8px 10px"><div class="muted" style="font-size:10.5px">📌 الحالة</div><div style="font-weight:900;margin-top:2px;color:'+(iaIsRet||iaIsCan?'var(--red)':'var(--green)')+'">'+(iaIsRet?'مرتجع':iaIsCan?'ملغاة':'مكتملة')+'</div></div>' +
+          '<div class="subcard" style="padding:8px 10px"><div class="muted" style="font-size:10.5px">💰 الإجمالي</div><div style="font-weight:900;margin-top:2px;color:var(--accent)">'+num(iaItem.total)+' '+esc(iaCur)+'</div></div>' +
+        '</div>' +
+        '<div style="overflow-y:auto;display:flex;flex-direction:column;gap:8px">' +
+          '<div class="muted" style="font-size:11.5px;font-weight:800">📋 الحركات والتعديلات المسجلة ('+iaLogs.length+')'+(iam.loading?' — جاري التحديث...':'')+'</div>' +
+          (iaLogs.length ? iaLogs.map(function(row){
+            var act = String(row.action || "حركة");
+            var detClean = String(row.details || "").replace(/\s*\[DEL_ID:[^\]]+\]/g, "").trim();
+            var who = cleanUser(row.username, "مدير النظام");
+            var appr = iaExtractAppr(detClean) || who;
+            var isR = /مرتجع|إلغاء/.test(act);
+            var isE = /تعديل/.test(act);
+            return '<div class="subcard" style="padding:10px;border:1px solid '+(isR?'rgba(244,63,94,.45)':isE?'rgba(245,158,11,.45)':'var(--brd)')+';display:flex;flex-direction:column;gap:5px">' +
+              '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap">' +
+                '<span class="badge '+(isR?'b-rose':isE?'b-amber':'b-blue')+'" style="font-size:11px;padding:2px 8px">'+esc(act)+'</span>' +
+                '<span class="muted" style="font-size:11px;font-weight:700">🕒 '+dt(row.createdAt)+'</span>' +
+              '</div>' +
+              '<div style="font-size:12px;font-weight:800;display:flex;flex-wrap:wrap;gap:10px">' +
+                '<span>👤 المنفّذ: <strong style="color:var(--accent)">'+esc(who)+'</strong></span>' +
+                '<span>🛡️ المشرف: <strong style="color:var(--green)">'+esc(appr)+'</strong></span>' +
+              '</div>' +
+              (detClean ? '<div class="muted" style="font-size:11.5px;line-height:1.5;padding-top:4px;border-top:1px dashed var(--brd)">'+esc(detClean)+'</div>' : '') +
+            '</div>';
+          }).join("") : '<div class="subcard muted" style="text-align:center;padding:14px;font-size:12px">لا توجد حركات مرتجع أو تعديل إضافية مسجلة على هذه الفاتورة غير عملية الإصدار الأساسية.</div>') +
+        '</div>' +
+      '</div></div>';
     } else if (state.auditDetailModal) {
       var am = state.auditDetailModal;
       var amAct = String(am.action || "إجراء رقابي");
@@ -9471,8 +10129,9 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var isPos = mode === "pos";
       var itemsList = Array.isArray(rm.items) ? rm.items : [];
       var curLbl = (state.settings && state.settings.currency) || "ج.م";
-      var payLabel = rm.paymentMethod === "instapay" ? "إنستاباي" : (rm.paymentMethod === "vodafone" || rm.paymentMethod === "vodafone_cash") ? "فودافون كاش" : rm.paymentMethod === "card" ? "فيزا / كارت" : rm.paymentMethod === "credit" ? "آجل" : (rm.paymentMethod === "mixed" || rm.paymentMethod === "split") ? "دفع مختلط" : "نقدي (كاش)";
-      var canReturn = !isPos && rm.status !== "returned" && rm.status !== "cancelled";
+      var isSpecialDoc = (rm._docType === "purchase" || rm._docType === "wallet");
+      var payLabel = rm._docType === "wallet" ? esc(rm.paymentMethod || "محفظة / فوري") : rm.paymentMethod === "instapay" ? "إنستاباي" : (rm.paymentMethod === "vodafone" || rm.paymentMethod === "vodafone_cash") ? "فودافون كاش" : rm.paymentMethod === "card" ? "فيزا / كارت" : rm.paymentMethod === "credit" ? "آجل" : (rm.paymentMethod === "mixed" || rm.paymentMethod === "split") ? "دفع مختلط" : "نقدي (كاش)";
+      var canReturn = !isPos && !isSpecialDoc && rm.status !== "returned" && rm.status !== "cancelled";
       var closeAct = isPos ? "_mavro.posCloseReceipt()" : "_mavro.closeModals()";
       var printSrc = isPos ? "pos" : "receipt";
       var shareAct = isPos ? "_mavro.posShareWhatsapp()" : "_mavro.shareReceipt()";
@@ -9483,7 +10142,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         buildMavroBrandPillHtml() +
         '<div style="flex-shrink:0">' +
           '<div class="row" style="margin-bottom:7px;background:#0f172a;color:#ffffff;padding:8px 11px;border-radius:11px;align-items:center">' +
-            '<strong style="font-size:13px;color:#ffffff">' + (rm.status==="returned" ? "↩️ إيصال مرتجع" : "🧾 فاتورة مبيعات") + ' #' + esc(rm.invoiceNumber || "") + '</strong>' +
+            '<strong style="font-size:13px;color:#ffffff">' + (rm._docType==="purchase" ? "📦 فاتورة مشتريات" : rm._docType==="wallet" ? "💳 إيصال دفع إلكتروني" : rm.status==="returned" ? "↩️ إيصال مرتجع" : "🧾 فاتورة مبيعات") + ' #' + esc(rm.invoiceNumber || "") + '</strong>' +
             '<button type="button" class="btn-sm btn-rose" style="padding:4px 10px;font-size:12px" onclick="'+closeAct+'">✕ إغلاق</button>' +
           '</div>' +
           '<div style="text-align:center;border-bottom:1.5px dashed #94a3b8;padding-bottom:6px;margin-bottom:6px">' +
@@ -9492,12 +10151,37 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             (state.settings && state.settings.address ? '<div style="font-size:12px;color:#475569;font-weight:700;margin-top:2px">'+esc(state.settings.address)+'</div>' : '') +
             (state.settings && state.settings.taxId ? '<div style="font-size:12px;color:#64748b;font-weight:700;margin-top:1px">الرقم الضريبي: '+esc(state.settings.taxId)+'</div>' : '') +
           '</div>' +
-          '<div style="font-size:12px;color:#334155;border-bottom:1px dashed #94a3b8;padding-bottom:5px;margin-bottom:5px;line-height:1.5">' +
+          (rm._docType === "wallet" ? '' : ('<div style="font-size:12px;color:#334155;border-bottom:1px dashed #94a3b8;padding-bottom:5px;margin-bottom:5px;line-height:1.5">' +
             '<div class="row"><span>🕒 '+dt(rm.createdAt || new Date().toISOString())+'</span><span>💳 <strong style="color:#0f172a">'+payLabel+'</strong></span></div>' +
-            '<div class="row"><span>'+(function(){ var rp = getReturnPerformer("invoice", rm.invoiceNumber); return rp ? ('المسؤول: <strong style="color:#0f172a">'+esc(rp)+'</strong>') : (roleLbl(cleanUser(rm.cashierName,'مدير النظام'))+': <strong style="color:#0f172a">'+esc(cleanUser(rm.cashierName,'مدير النظام'))+'</strong>'); })()+'</span><span style="color:#64748b;font-weight:800">الأصناف: '+itemsList.length+'</span></div>' +
-          '</div>' +
+            '<div class="row"><span>'+(function(){ var rp = getReturnPerformer("invoice", rm.invoiceNumber); return rp ? ('المسؤول: <strong style="color:#0f172a">'+esc(rp)+'</strong>') : (roleLbl(cleanUser(rm.cashierName,'مدير المتجر'))+': <strong style="color:#0f172a">'+esc(cleanUser(rm.cashierName,'مدير المتجر'))+'</strong>'); })()+'</span><span style="color:#64748b;font-weight:800">الأصناف: '+itemsList.length+'</span></div>' +
+          '</div>')) +
         '</div>' +
-        '<div class="rcpt-scroll-wrap">' +
+        (rm._docType === "wallet" ? (function(){
+          var wSrvM = rm._walletService || rm._walletTxLabel || (itemsList[0] && itemsList[0].name) || "معاملة شحن";
+          var wNamM = rm._walletName || payLabel || "محفظة / فوري";
+          var wPhnM = rm._walletPhone || "";
+          var wAmtM = Number(rm._walletAmount != null ? rm._walletAmount : subVal);
+          var wFeeM = Number(rm._walletFee != null ? rm._walletFee : (rm.tax || 0));
+          var wTotM = Number(rm._walletTotal != null ? rm._walletTotal : (rm.total || 0));
+          var isCanM = rm.status === "cancelled";
+          return '<div class="rcpt-scroll-wrap"><div id="rcptScrollBox" class="rcpt-scroll" style="padding:4px 2px" onscroll="_mavro.syncRcptScroll()">' +
+            '<div style="text-align:center;margin:2px 0 8px"><span style="display:inline-block;padding:4px 14px;border-radius:99px;font-size:12px;font-weight:900;border:1.5px solid '+(isCanM?'#fca5a5;background:#fef2f2;color:#b91c1c':'#6ee7b7;background:#ecfdf5;color:#047857')+'">'+(isCanM?'❌ عملية ملغاة':'✅ عملية ناجحة')+'</span></div>' +
+            '<div style="border-top:1.5px dashed #94a3b8;border-bottom:1.5px dashed #94a3b8;padding:7px 2px;font-size:12px;line-height:1.75;color:#0f172a">' +
+              '<div class="row"><span style="color:#64748b;font-weight:700">الخدمة:</span><strong style="text-align:left">'+esc(wSrvM)+'</strong></div>' +
+              '<div class="row"><span style="color:#64748b;font-weight:700">الوسيلة / الماكينة:</span><strong>'+esc(wNamM)+'</strong></div>' +
+              (wPhnM ? '<div class="row"><span style="color:#64748b;font-weight:700">رقم العميل / العداد:</span><strong dir="ltr" style="color:#1d4ed8">'+esc(wPhnM)+'</strong></div>' : '') +
+              '<div class="row"><span style="color:#64748b;font-weight:700">رقم المرجع (Ref):</span><strong dir="ltr">'+esc(rm.invoiceNumber || "—")+'</strong></div>' +
+              '<div class="row"><span style="color:#64748b;font-weight:700">التاريخ والوقت:</span><strong>'+dt(rm.createdAt || new Date().toISOString())+'</strong></div>' +
+              '<div class="row"><span style="color:#64748b;font-weight:700">المسؤول:</span><strong>'+esc(cleanUser(rm.cashierName,'مدير المتجر'))+'</strong></div>' +
+            '</div>' +
+            '<div style="padding:7px 2px 2px;font-size:12px;color:#0f172a;line-height:1.7">' +
+              '<div class="row"><span style="color:#475569;font-weight:700">قيمة الخدمة / الشحن</span><strong>'+num(wAmtM)+' '+esc(curLbl)+'</strong></div>' +
+              (wFeeM > 0 ? '<div class="row"><span style="color:#475569;font-weight:700">رسوم الخدمة</span><strong>'+num(wFeeM)+' '+esc(curLbl)+'</strong></div>' : '') +
+              '<div class="row" style="font-size:13.5px;font-weight:900;margin-top:5px;padding:7px 10px;background:#f1f5f9;border-radius:9px;border:2px solid #0f172a"><span>الإجمالي المدفوع</span><span style="color:#1d4ed8;white-space:nowrap">'+num(wTotM)+' '+esc(curLbl)+'</span></div>' +
+              '<div style="text-align:center;font-size:11px;font-weight:700;color:#64748b;margin-top:6px">يرجى الاحتفاظ بالإيصال للرجوع إليه عند الحاجة</div>' +
+            '</div>' +
+          '</div></div><div style="flex-shrink:0">' ;
+        })() : ('<div class="rcpt-scroll-wrap">' +
           '<div id="rcptScrollBox" class="rcpt-scroll" onscroll="_mavro.syncRcptScroll()">' +
           (rm.loadingItems ? '<div style="text-align:center;padding:18px;font-size:12px;color:#475569;font-weight:700">⏳ جاري تحميل الأصناف...</div>' :
             '<table style="width:100%;table-layout:fixed;border-collapse:collapse;font-size:12px">' +
@@ -9526,7 +10210,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             '<div class="row" style="font-size:13px;font-weight:900;margin-top:4px;padding:6px 9px;background:#f1f5f9;border-radius:9px;border:1px solid #cbd5e1">' +
               '<span>الإجمالي المطلوب</span><span style="color:#1d4ed8;white-space:nowrap">'+num(rm.total)+' '+esc(curLbl)+'</span>' +
             '</div>' +
-          '</div>' +
+          '</div>')) +
           '<div style="display:flex;align-items:center;justify-content:center;gap:7px;margin:9px 0 6px">' +
             '<button type="button" class="btn" style="flex:1;margin:0;display:flex;align-items:center;justify-content:center;gap:6px;padding:13px 10px;font-size:13.5px;border-radius:14px;background:linear-gradient(135deg,#059669,#0d9488);font-weight:900;box-shadow:0 6px 16px rgba(5,150,105,.28)" onclick="_mavro.printInvoiceDirect(\''+printSrc+'\')">🖨️ طباعة مباشرة من الموبايل</button>' +
             '<select dir="ltr" aria-label="حجم الطباعة" onchange="_mavro.setQuickPaperSize(this.value)" style="width:auto;min-width:86px;margin:0;padding:11px 8px;border-radius:13px;background:#f0f9ff;color:#0c4a6e;border:2px solid #38bdf8;font-weight:900;font-size:12.5px;flex-shrink:0;text-align:center">' +
@@ -9543,6 +10227,12 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           (isPos ? ('<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">' +
             '<button type="button" class="btn" style="padding:8px 6px;font-size:12.5px;border-radius:11px;background:linear-gradient(135deg,#475569,#334155)" onclick="_mavro.openPrintersTab()">⚙️ إعدادات الطابعة</button>' +
             '<button type="button" class="btn" style="padding:8px 6px;font-size:12.5px;border-radius:11px;background:linear-gradient(135deg,#059669,#047857)" onclick="_mavro.posCloseReceipt()">🛒 بيع جديد</button>' +
+          '</div>') : rm._docType === "wallet" ? ('<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">' +
+            '<button type="button" class="btn" style="padding:8px 6px;font-size:12.5px;border-radius:11px;background:linear-gradient(135deg,#0284c7,#0369a1)" onclick="_mavro.copyReceiptText()">📋 نسخ التفاصيل</button>' +
+            (rm.status !== "cancelled" ? '<button type="button" class="btn btn-rose" style="padding:8px 6px;font-size:12.5px;border-radius:11px" onclick="_mavro.cancelFawryTxFromModal(\''+escJs(rm._walletTxId||rm.id)+'\')">🗑️ إلغاء المعاملة</button>' : '<button type="button" class="btn" style="padding:8px 6px;font-size:12.5px;border-radius:11px;background:linear-gradient(135deg,#475569,#334155)" onclick="_mavro.closeModals()">✕ إغلاق الفاتورة</button>') +
+          '</div>') : rm._docType === "purchase" ? ('<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">' +
+            '<button type="button" class="btn" style="padding:8px 6px;font-size:12.5px;border-radius:11px;background:linear-gradient(135deg,#0284c7,#0369a1)" onclick="_mavro.copyReceiptText()">📋 نسخ التفاصيل</button>' +
+            '<button type="button" class="btn" style="padding:8px 6px;font-size:12.5px;border-radius:11px;background:linear-gradient(135deg,#475569,#334155)" onclick="_mavro.closeModals()">✕ إغلاق الفاتورة</button>' +
           '</div>') : (canReturn ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:6px">' +
             '<button type="button" class="btn" style="padding:8px 6px;font-size:12.5px;border-radius:11px;background:linear-gradient(135deg,#d97706,#b45309)" onclick="_mavro.openPartialReturn()">📦 مرتجع جزئي</button>' +
             '<button type="button" class="btn btn-rose" style="padding:8px 6px;font-size:12.5px;border-radius:11px" onclick="_mavro.returnInv(\''+escJs(rm.id)+'\')">↩️ مرتجع كامل</button>' +
@@ -9573,7 +10263,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       '<div class="topbar">' +
         '<div class="topbar-r1">' +
           '<div class="row" style="gap:8px;justify-content:flex-start;flex:1;min-width:0">' +
-            '<img src="mavro-logo.png" alt="MAVRO SOLO" style="width:32px;height:32px;border-radius:9px;background:#fff;padding:2px;object-fit:contain;border:1px solid #cbd5e1;flex-shrink:0"/>' +
+            '<img src="data:image/webp;base64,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" alt="MAVRO SOLO" style="width:34px;height:34px;border-radius:9px;background:transparent;padding:0;object-fit:contain;filter:drop-shadow(0 2px 6px rgba(0,132,255,.32));flex-shrink:0"/>' +
             '<div style="min-width:0;flex:1">' +
               '<div style="display:flex;align-items:center;gap:5px;min-width:0"><span style="font-weight:900;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1;min-width:0">'+esc(storeName)+'</span></div>' +
               '<div id="mSyncStatusText" class="muted" style="font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span class="live-dot"></span>أوفلاين 100% • سولو</div>' +
@@ -10017,7 +10707,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     }
     return 0;
   }
-  var MAVRO_SOLO_OTA_VERSION = "2.0.48";
+  var MAVRO_SOLO_OTA_VERSION = "2.0.59";
   async function checkApkUpdate(manual) {
     if (_otaBusy) {
       if (manual) toast("🔍 جاري التحقق من تحديثات MAVRO SOLO...");
@@ -10055,8 +10745,10 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           if (res && res.ok) {
             var txt = await raceTimeout(res.text(), 12000);
             if (txt && txt.length >= 80000 && txt.indexOf("MAVRO_SOLO_STANDALONE_ONLY") !== -1 && txt.indexOf("MAVRO_SOLO_OTA_VERSION") !== -1 && txt.indexOf("</html>") !== -1) {
-              html = txt;
-              break;
+              var vm = txt.match(/MAVRO_SOLO_OTA_VERSION\s*=\s*['"]([^'"]+)['"]/);
+              var candVer = vm ? String(vm[1] || "").trim() : "";
+              if (!html) html = txt;
+              if (candVer && cmpMavroVer(candVer, MAVRO_SOLO_OTA_VERSION) > 0) { html = txt; break; }
             }
           }
         } catch(e){}
