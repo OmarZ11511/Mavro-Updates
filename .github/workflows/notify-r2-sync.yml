@@ -1,0 +1,20 @@
+name: "⚡ Notify MAVRO R2 Sync"
+
+on:
+  release:
+    types: [released, published, edited]
+
+jobs:
+  ping:
+    if: github.event.release.prerelease == false && github.event.release.draft == false
+    runs-on: ubuntu-latest
+    steps:
+      - name: Trigger Instant Cloudflare R2 Sync
+        env:
+          DISPATCH_TOKEN: ${{ secrets.MAVRO_SYSTEM_DISPATCH_TOKEN }}
+        run: |
+          curl -fsSL -X POST \
+            -H "Accept: application/vnd.github+json" \
+            -H "Authorization: Bearer ${DISPATCH_TOKEN}" \
+            https://api.github.com/repos/OmarZ11511/Mavro-System/dispatches \
+            -d '{"event_type":"mavro_release_promoted"}'
