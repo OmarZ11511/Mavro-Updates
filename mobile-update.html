@@ -533,7 +533,7 @@ window.onerror = function(msg, src, line) {
     showFormerAuditUsers: false,
     auditType: "all",
     auditSearch: "",
-    manageSub: "employees", homeFeedFilter: "all", customCategories: [], hiddenCategories: [],
+    manageSub: "", homeFeedFilter: "all", customCategories: [], hiddenCategories: [],
     invView: "hub",
     selectedProds: {},
     trashItems: [],
@@ -576,7 +576,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.259";
+const MAVRO_APP_VERSION = "48.8.260";
 const MAVRO_REQUIRED_NATIVE_CODE = 4808209;
 const MAVRO_NATIVE_APK_URL = "https://github.com/OmarZ11511/Mavro-Updates/raw/main/MAVRO-Manager-RELEASE.apk";
 
@@ -2838,7 +2838,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     setMode: function(m){ state.loginMode=m; state.authErr=""; render(); },
     toggleDark: function(){ state.dark=!state.dark; document.body.classList.toggle("light",!state.dark); try{localStorage.setItem("mavro_apk_dark",state.dark?"1":"0"); var m=document.querySelector('meta[name="theme-color"]'); if(m)m.setAttribute("content",state.dark?"#16181D":"#eef2f7"); document.documentElement.style.background=state.dark?"#16181D":"#eef2f7";}catch(e){} render(); },
     setTab: function(t){
-      try { var _plK = getMavroPrinterPlugin(); if (_plK && _plK.setKeepScreenOn) _plK.setKeepScreenOn({ enabled: t === "pos" }); } catch(e){} state.tab=t; if(t==="inventory"){ state.invView="hub"; state.lowOnly=false; state.prodSearch=""; } render(); loadTab(t, true); },
+      try { var _plK = getMavroPrinterPlugin(); if (_plK && _plK.setKeepScreenOn) _plK.setKeepScreenOn({ enabled: t === "pos" }); } catch(e){} state.tab=t; if(t==="inventory"){ state.invView="hub"; state.lowOnly=false; state.prodSearch=""; } if(t==="manage"){ state.manageSub=""; } render(); loadTab(t, true); },
     openLowStock: function(){ state.tab="inventory"; state.invView="low"; state.lowOnly=true; state.prodSearch=""; state.selectedProds={}; render(); loadTab("inventory", true); },
     openNearExpiry: function(){ state.tab="inventory"; state.invView="expiry"; state.lowOnly=false; state.prodSearch=""; state.selectedProds={}; render(); loadTab("inventory", true); },
     setInvView: function(v){ if (v === "purchases" && window._mavro && window._mavro.loadPurchasesData) window._mavro.loadPurchasesData(); state.invView=v; state.lowOnly=(v==="low"); state.prodSearch=""; state.selectedProds={}; render(); if(v==="trash"){ _mavro.loadTrash(false); } else { loadTab("inventory", true); if(v==="hub") _mavro.loadTrash(true); } },
@@ -6686,7 +6686,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     } else if (state.tab === "invoices"){
       var q = state.invSearch.trim().toLowerCase();
       var delOrds = state.deliveryOrders || [];
-      bodyHtml += '<button type="button" class="btn" style="background:linear-gradient(135deg,#d97706,#b45309);margin-bottom:10px;padding:11px" onclick="_mavro.openReturnOtp(false)">🔑 استخراج كود تصريح مؤقت (OTP - 15 دقيقة)</button>';
+      bodyHtml += '<button type="button" class="btn" style="background:linear-gradient(135deg,#d97706,#b45309);margin-bottom:10px;padding:14px 16px;font-size:13.5px;border-radius:14px;box-shadow:0 6px 16px rgba(217,119,6,.28)" onclick="_mavro.openReturnOtp(false)">🔑 استخراج كود OTP مؤقت</button>';
       bodyHtml += '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px">' +
         '<button type="button" class="btn-sm '+(state.invSub!=="delivery"?'btn-blue':'')+'" style="padding:10px 8px;font-size:12px;'+(state.invSub==="delivery"?'background:var(--card);color:var(--txt);border:1px solid var(--brd)':'')+'" onclick="_mavro.setInvSub(\'pos\')">🧾 فواتير الكاشير ('+invs.length+')</button>' +
         '<button type="button" class="btn-sm '+(state.invSub==="delivery"?'btn-blue':'')+'" style="padding:10px 8px;font-size:12px;'+(state.invSub!=="delivery"?'background:var(--card);color:var(--txt);border:1px solid var(--brd)':'')+'" onclick="_mavro.setInvSub(\'delivery\')">🛵 فواتير الدليفري ('+delOrds.length+')</button>' +
@@ -6977,25 +6977,34 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         '</div>';
       }
     } else if (state.tab === "manage"){
-      bodyHtml += '<div class="card" style="padding:11px 14px"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap"><div style="min-width:0"><div style="font-weight:900;font-size:13.5px;white-space:nowrap">🚀 تحديثات التطبيق</div><div class="muted" dir="ltr" style="font-size:11.5px;font-weight:800;text-align:right">v'+MAVRO_APP_VERSION+'</div></div><button type="button" class="btn-sm btn-blue" style="padding:9px 15px;font-weight:900;white-space:nowrap;flex-shrink:0" onclick="_mavro.checkApkUpdate()">⚡ فحص التحديث</button></div></div>';
-      bodyHtml +=
-        '<div class="card" style="border-color:rgba(217,119,6,.45);background:rgba(217,119,6,.10);margin-bottom:12px">' +
-          '<div class="row" style="gap:8px;align-items:center">' +
-            '<div style="min-width:0"><strong style="font-size:13.5px;color:var(--amber)">🔑 استخراج كود تصريح مؤقت (OTP)</strong><div class="muted" style="font-size:12px;margin-top:2px">لأي إجراء حساس للمسؤول • استخدام واحد فقط • 15 دقيقة</div></div>' +
-            '<button type="button" class="btn-sm" style="background:linear-gradient(135deg,#d97706,#b45309);color:#fff;white-space:nowrap;padding:9px 12px;font-size:12px" onclick="_mavro.openReturnOtp(false)">🔑 استخراج OTP</button>' +
-          '</div>' +
+      var manageHubItems = [
+        { id: "wallets",    icon: "💳", label: "المحافظ والشحن", bg: "linear-gradient(135deg,rgba(37,99,235,.18),rgba(79,70,229,.10))",  brd: "rgba(59,130,246,.38)", icBg: "linear-gradient(135deg,#2563eb,#4f46e5)" },
+        { id: "employees",  icon: "👷", label: "الموظفين",        bg: "linear-gradient(135deg,rgba(16,185,129,.18),rgba(13,148,136,.10))", brd: "rgba(16,185,129,.38)", icBg: "linear-gradient(135deg,#059669,#0d9488)" },
+        { id: "printers",   icon: "🖨️", label: "الطابعات",        bg: "linear-gradient(135deg,rgba(14,165,233,.18),rgba(2,132,199,.10))",  brd: "rgba(14,165,233,.38)", icBg: "linear-gradient(135deg,#0284c7,#0ea5e9)" },
+        { id: "accounts",   icon: "🔑", label: "حسابات الدخول",  bg: "linear-gradient(135deg,rgba(139,92,246,.18),rgba(109,40,217,.10))", brd: "rgba(139,92,246,.38)", icBg: "linear-gradient(135deg,#7c3aed,#6d28d9)" },
+        { id: "expenses",   icon: "💸", label: "المصروفات",       bg: "linear-gradient(135deg,rgba(244,63,94,.18),rgba(225,29,72,.10))",   brd: "rgba(244,63,94,.38)",  icBg: "linear-gradient(135deg,#e11d48,#be123c)" },
+        { id: "customers",  icon: "👥", label: "العملاء",         bg: "linear-gradient(135deg,rgba(245,158,11,.18),rgba(217,119,6,.10))",  brd: "rgba(245,158,11,.38)", icBg: "linear-gradient(135deg,#d97706,#b45309)" },
+        { id: "suppliers",  icon: "🚚", label: "الموردين",        bg: "linear-gradient(135deg,rgba(99,102,241,.18),rgba(67,56,202,.10))",  brd: "rgba(99,102,241,.38)", icBg: "linear-gradient(135deg,#4f46e5,#4338ca)" },
+        { id: "drivers",    icon: "🏍️", label: "المناديب",        bg: "linear-gradient(135deg,rgba(236,72,153,.18),rgba(219,39,119,.10))", brd: "rgba(236,72,153,.38)", icBg: "linear-gradient(135deg,#db2777,#be185d)" },
+        { id: "categories", icon: "🗂️", label: "الأقسام",         bg: "linear-gradient(135deg,rgba(20,184,166,.18),rgba(15,118,110,.10))", brd: "rgba(20,184,166,.38)", icBg: "linear-gradient(135deg,#0d9488,#0f766e)" }
+      ];
+      if (!state.manageSub) {
+        bodyHtml += '<div class="card" style="padding:10px 13px;margin-bottom:11px"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap"><div style="min-width:0"><div style="font-weight:900;font-size:13px;white-space:nowrap">🚀 تحديثات التطبيق</div><div class="muted" dir="ltr" style="font-size:11px;font-weight:800;text-align:right">v'+MAVRO_APP_VERSION+'</div></div><button type="button" class="btn-sm btn-blue" style="padding:8px 14px;font-weight:900;white-space:nowrap;flex-shrink:0" onclick="_mavro.checkApkUpdate()">⚡ فحص التحديث</button></div></div>';
+        bodyHtml += '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px">' +
+          manageHubItems.map(function(it){
+            return '<button type="button" onclick="_mavro.setManageSub(\''+it.id+'\')" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px 6px;border-radius:18px;border:1.5px solid '+it.brd+';background:'+it.bg+';color:var(--txt);cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.10);min-height:102px">' +
+              '<div style="width:44px;height:44px;border-radius:14px;background:'+it.icBg+';display:flex;align-items:center;justify-content:center;font-size:21px;box-shadow:0 6px 14px rgba(0,0,0,.22)">'+it.icon+'</div>' +
+              '<span style="font-weight:900;font-size:12px;line-height:1.25;text-align:center">'+it.label+'</span>' +
+            '</button>';
+          }).join('') +
         '</div>';
-      bodyHtml += '<div class="pills">' +
-        '<button class="pill '+(state.manageSub==="wallets"?'active':'')+'" onclick="_mavro.setManageSub(\'wallets\')">💳 المحافظ والشحن</button>' +
-        '<button class="pill '+(state.manageSub==="employees"?'active':'')+'" onclick="_mavro.setManageSub(\'employees\')">👷 الموظفين</button>' +
-        '<button class="pill '+(state.manageSub==="printers"?'active':'')+'" onclick="_mavro.setManageSub(\'printers\')">🖨️ الطابعات</button>' +
-        '<button class="pill '+(state.manageSub==="accounts"?'active':'')+'" onclick="_mavro.setManageSub(\'accounts\')">🔑 حسابات الدخول</button>' +
-        '<button class="pill '+(state.manageSub==="expenses"?'active':'')+'" onclick="_mavro.setManageSub(\'expenses\')">💸 المصروفات</button>' +
-        '<button class="pill '+(state.manageSub==="customers"?'active':'')+'" onclick="_mavro.setManageSub(\'customers\')">👥 العملاء</button>' +
-        '<button class="pill '+(state.manageSub==="suppliers"?'active':'')+'" onclick="_mavro.setManageSub(\'suppliers\')">🚚 الموردين</button>' +
-        '<button class="pill '+(state.manageSub==="drivers"?'active':'')+'" onclick="_mavro.setManageSub(\'drivers\')">🏍️ المناديب</button>' +
-        '<button class="pill '+(state.manageSub==="categories"?'active':'')+'" onclick="_mavro.setManageSub(\'categories\')">🗂️ الأقسام</button>' +
+      } else {
+        var curHubItem = manageHubItems.find(function(x){ return x.id === state.manageSub; }) || { icon: "⚙️", label: "الإدارة" };
+        bodyHtml += '<div class="card" style="padding:9px 12px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+          '<button type="button" class="btn-sm" style="background:var(--sub);color:var(--txt);border:1px solid var(--brd);padding:7px 12px;font-weight:900;font-size:12px" onclick="_mavro.setManageSub(\'\')">→ رجوع للإدارة</button>' +
+          '<div style="font-weight:900;font-size:13.5px">'+curHubItem.icon+' '+curHubItem.label+'</div>' +
         '</div>';
+      }
       if (state.manageSub === "printers"){
         var pCfg = loadMavroPrinterCfg();
         var hasNat = !!getMavroPrinterPlugin();
@@ -8341,29 +8350,45 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     }
     try {
       var sha = "";
-      try {
-        var cr = await _otaNativeGet("https://api.github.com/repos/OmarZ11511/Mavro-Updates/commits/main?_t=" + Date.now(), 6000);
-        if (cr && cr.ok) {
-          var cj = await cr.json();
-          if (cj && cj.sha) sha = String(cj.sha).trim();
-        }
-      } catch(e){}
+      var nowTs = Date.now();
+      var shouldFetchSha = manual || !window.__mavroLastShaTs || (nowTs - window.__mavroLastShaTs > 150000);
+      if (shouldFetchSha) {
+        window.__mavroLastShaTs = nowTs;
+        try {
+          var cr = await _otaNativeGet("https://api.github.com/repos/OmarZ11511/Mavro-Updates/commits/main?_t=" + nowTs, 6000);
+          if (cr && cr.ok) {
+            var cj = await cr.json();
+            if (cj && cj.sha) {
+              sha = String(cj.sha).trim();
+              window.__mavroCachedSha = sha;
+            }
+          }
+        } catch(e){}
+      } else if (window.__mavroCachedSha) {
+        sha = window.__mavroCachedSha;
+      }
       var urls = [];
       if (sha) {
-        urls.push("https://cdn.jsdelivr.net/gh/OmarZ11511/Mavro-Updates@" + sha + "/mobile-update.html");
         urls.push("https://raw.githubusercontent.com/OmarZ11511/Mavro-Updates/" + sha + "/mobile-update.html");
+        urls.push("https://cdn.jsdelivr.net/gh/OmarZ11511/Mavro-Updates@" + sha + "/mobile-update.html");
       }
-      urls.push("https://raw.githubusercontent.com/OmarZ11511/Mavro-Updates/main/mobile-update.html?_t=" + Date.now());
-      urls.push("https://cdn.jsdelivr.net/gh/OmarZ11511/Mavro-Updates@main/mobile-update.html?_t=" + Date.now());
+      urls.push("https://raw.githubusercontent.com/OmarZ11511/Mavro-Updates/main/mobile-update.html?_t=" + nowTs);
+      urls.push("https://cdn.jsdelivr.net/gh/OmarZ11511/Mavro-Updates@main/mobile-update.html?_t=" + nowTs);
       var html = "";
+      var bestVerFound = "";
       for (var ui = 0; ui < urls.length; ui++) {
         try {
           var res = await _otaNativeGet(urls[ui], 10000);
           if (res && res.ok) {
             var txt = await raceTimeout(res.text(), 10000);
             if (txt && txt.length >= 50000 && txt.indexOf("MAVRO_APP_VERSION") !== -1 && txt.indexOf("</html>") !== -1) {
-              html = txt;
-              break;
+              var vm = txt.match(/MAVRO_APP_VERSION\s*=\s*['"]([^'"]+)['"]/);
+              var candVer = vm ? String(vm[1] || "").trim() : "";
+              if (!html || (candVer && (!bestVerFound || cmpMavroVer(candVer, bestVerFound) > 0))) {
+                html = txt;
+                bestVerFound = candVer;
+              }
+              if (candVer && cmpMavroVer(candVer, MAVRO_APP_VERSION) > 0) break;
             }
           }
         } catch(e){}
@@ -8454,9 +8479,17 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
   }
   try {
     document.addEventListener("visibilitychange", function(){
-      if (document.visibilityState === "visible") setTimeout(function(){ checkApkUpdate(false); }, 1200);
+      if (document.visibilityState === "visible") setTimeout(function(){ checkApkUpdate(false); }, 800);
+    });
+    window.addEventListener("online", function(){
+      setTimeout(function(){ checkApkUpdate(false); }, 1000);
     });
   } catch(e){}
+  setInterval(function(){
+    if (typeof navigator === "undefined" || navigator.onLine !== false) {
+      checkApkUpdate(false);
+    }
+  }, 45000);
   setTimeout(function(){ checkApkUpdate(false); }, 600);
 })();
 
