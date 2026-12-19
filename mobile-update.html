@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.276';
+  var BUNDLED_VER = '48.8.277';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
     var otaVer = localStorage.getItem('mavro_ota_ver') || '';
@@ -287,7 +287,27 @@ body.light .card,body.light .subcard,body.light .modal,body.light .modal-box{col
 .solo-dev-name{font-size:23px;font-weight:900;line-height:1.25;letter-spacing:-.2px;background:linear-gradient(135deg,#93c5fd 0%,#34d399 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;color:#93c5fd}
 body.light .solo-dev-name{background:linear-gradient(135deg,#0f172a 0%,#1d4ed8 55%,#047857 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;color:#0f172a}
 
-input[type="date"],input[type="month"],input[type="datetime-local"]{cursor:pointer}input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer}</style>
+input[type="date"],input[type="month"],input[type="datetime-local"]{cursor:pointer}input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer}
+/* === Executive Dual-Theme High-Contrast POS Price, Stock & Badges (Dark + Light) === */
+.pos-stk-pill{display:inline-flex;align-items:center;justify-content:center;min-width:30px;padding:3px 9px;border-radius:9px;font-size:12.5px;font-weight:900;line-height:1.25;letter-spacing:-.1px;transition:all .15s ease}
+.pos-stk-pill.ok{background:rgba(16,185,129,.22);color:#6ee7b7;border:1px solid rgba(52,211,153,.50)}
+.pos-stk-pill.out{background:rgba(244,63,94,.24);color:#fda4af;border:1px solid rgba(251,113,133,.55)}
+body.light .pos-stk-pill.ok{background:#ecfdf5;color:#065f46;border:1px solid #34d399}
+body.light .pos-stk-pill.out{background:#fff1f2;color:#be123c;border:1px solid #fb7185}
+.pos-qty-btn{padding:3px 10px;border-radius:999px;font-size:12px;font-weight:900;line-height:1.3;cursor:pointer;background:rgba(148,163,184,.16);color:#e2e8f0;border:1px solid rgba(148,163,184,.38);transition:transform .12s ease}
+.pos-qty-btn:active{transform:scale(.95)}
+body.light .pos-qty-btn{background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1}
+.pos-qty-btn.active{background:linear-gradient(135deg,#059669,#10b981) !important;color:#ffffff !important;border:1px solid rgba(110,231,183,.55) !important;box-shadow:0 2px 6px rgba(5,150,105,.30)}
+.pos-price-pill{border-radius:11px;padding:6px 8px;font-size:15px;font-weight:900;letter-spacing:-.2px;line-height:1.2;text-align:center;background:linear-gradient(135deg,rgba(37,99,235,.36),rgba(14,165,233,.26));color:#f0f9ff;border:1px solid rgba(56,189,248,.55);box-shadow:0 2px 8px rgba(14,165,233,.16)}
+.pos-price-pill .cur{font-size:11.5px;font-weight:800;opacity:.92}
+body.light .pos-price-pill{background:linear-gradient(135deg,#eff6ff,#dbeafe);color:#1e3a8a;border:1.5px solid #60a5fa;box-shadow:0 1px 4px rgba(37,99,235,.10)}
+.inv-price-txt{font-size:15px;font-weight:900;white-space:nowrap;color:#7dd3fc}
+body.light .inv-price-txt{color:#1d4ed8}
+.b-green{background:rgba(16,185,129,.22) !important;color:#6ee7b7 !important;border:1px solid rgba(52,211,153,.42)}
+body.light .b-green{background:#ecfdf5 !important;color:#065f46 !important;border:1px solid #6ee7b7}
+.btn-gallery-emerald{background:rgba(16,185,129,.20);color:#6ee7b7;border:1px solid rgba(52,211,153,.45);cursor:pointer;display:inline-flex;align-items:center;gap:4px}
+body.light .btn-gallery-emerald{background:#ecfdf5;color:#065f46;border:1px solid #34d399}
+</style>
 </head>
 <body class="light">
 <div id="app"><div class="center-screen"><div class="auth-card"><div style="width:112px;height:112px;border-radius:26px;background:#ffffff;padding:8px;margin:0 auto 14px;box-shadow:0 12px 28px rgba(29,78,216,.25);border:2px solid #93c5fd;display:flex;align-items:center;justify-content:center"><img src="mavro-logo.png" alt="MAVRO SYSTEM" style="width:100%;height:100%;object-fit:contain;border-radius:18px"/></div><div class="brand">MAVRO <span>MANAGER</span></div><div class="sub">جاري تشغيل تطبيق المدير...</div></div></div></div>
@@ -614,7 +634,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.276";
+const MAVRO_APP_VERSION = "48.8.277";
 const MAVRO_REQUIRED_NATIVE_CODE = 4808209;
 const MAVRO_NATIVE_APK_URL = "https://github.com/OmarZ11511/Mavro-Updates/raw/main/MAVRO-Manager-RELEASE.apk";
 
@@ -7126,14 +7146,14 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               : '<div style="width:48px;height:48px;border-radius:13px;background:'+icoBg+';display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">'+ico+'</div>';
             var _pq = esc((String(p.name||'')+' '+String(p.barcode||'')).toLowerCase()); return '<div data-pos-q="'+_pq+'" onclick="_mavro.posAddProduct(\''+esc(p.id)+'\')" style="position:relative;text-align:center;padding:8px 8px 7px;border-radius:15px;background:var(--card);border:'+(inCartQty>0?'2px solid #059669':'1px solid var(--brd)')+';color:var(--txt);cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;gap:6px;box-shadow:0 2px 8px rgba(0,0,0,.05)">' +
               '<div style="display:flex;align-items:center;justify-content:space-between;gap:4px">' +
-                '<span style="font-size:10px;font-weight:800;padding:1.5px 6px;border-radius:7px;background:'+(remStk<=0?'rgba(225,29,72,.12)':'rgba(5,150,105,.12)')+';color:'+(remStk<=0?'#e11d48':'#059669')+'">'+remStk+'</span>' +
-                '<button type="button" onclick="_mavro.posOpenQtyModal(\''+esc(p.id)+'\',event)" style="padding:2px 7px;border-radius:999px;border:'+(inCartQty>0?'none':'1px solid var(--brd)')+';background:'+(inCartQty>0?'#059669':'var(--sub)')+';color:'+(inCartQty>0?'#fff':'var(--txt)')+';font-size:10.5px;font-weight:900;cursor:pointer;line-height:1.3" title="تحديد كمية مخصصة">'+(inCartQty>0 ? ('×'+inCartQty+' ✏️') : '× كمية')+'</button>' +
+                '<span class="pos-stk-pill '+(remStk<=0?'out':'ok')+'">'+remStk+'</span>' +
+                '<button type="button" class="pos-qty-btn'+(inCartQty>0?' active':'')+'" onclick="_mavro.posOpenQtyModal(\''+esc(p.id)+'\',event)" title="تحديد كمية مخصصة">'+(inCartQty>0 ? ('×'+inCartQty+' ✏️') : '× كمية')+'</button>' +
               '</div>' +
               '<div style="display:flex;flex-direction:column;align-items:center;gap:4px">' +
                 visualHtml +
-                '<div style="font-weight:900;font-size:12px;line-height:1.3;min-height:30px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word">'+esc(p.name)+'</div>' +
+                '<div style="font-weight:900;font-size:12.5px;line-height:1.35;min-height:32px;color:var(--txt);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word">'+esc(p.name)+'</div>' +
               '</div>' +
-              '<div style="background:rgba(2,132,199,.10);color:#0284c7;border-radius:10px;padding:4px 6px;font-size:13px;font-weight:900;letter-spacing:-.2px">'+num(_mavro.posGetUnitPrice(p))+' <span style="font-size:10px;font-weight:800">'+esc(cur)+'</span></div>' +
+              '<div class="pos-price-pill">'+num(_mavro.posGetUnitPrice(p))+' <span class="cur">'+esc(cur)+'</span></div>' +
             '</div>';
           }).join('') : '<div id="mPosEmptyMsg" class="card muted" style="grid-column:1/-1;text-align:center;padding:28px;font-weight:800">لا توجد أصناف مطابقة للبحث</div>') +
         '</div>';
@@ -7455,7 +7475,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               '<input type="checkbox" '+(isSel?'checked':'')+' onchange="_mavro.toggleProdSelect(\''+escJs(p.id)+'\')" style="width:20px;height:20px;margin:2px 0 0 0;flex-shrink:0;accent-color:#4f46e5"/>' +
               '<img data-prod-photo-id="'+esc(p.id)+'" src="'+resolveRealProductPhoto(p)+'" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;if(window._mavroGenericPhoto)this.src=window._mavroGenericPhoto;" style="width:46px;height:46px;border-radius:11px;background:#fff;object-fit:'+((p.imageData||_mgrPhotoCache[p.id])?'cover':'contain')+';padding:'+((p.imageData||_mgrPhotoCache[p.id])?'0':'3px')+';border:1px solid var(--brd);flex-shrink:0;box-sizing:border-box"/>' +
               '<div style="flex:1;min-width:0"><strong>'+esc(p.name)+'</strong>'+(p._pendingSync?' <span class="badge b-amber">⏳ بانتظار المزامنة</span>':'')+'<div class="muted">'+esc(p.barcode)+' • شراء '+num(p.cost)+' ج.م</div></div>' +
-              '<div style="text-align:left;flex-shrink:0"><div style="font-weight:900;color:var(--accent);white-space:nowrap">'+num(p.price)+' ج.م</div><span class="badge '+(low?'b-rose':'b-green')+'">رصيد: '+p.stock+'</span></div></div>' +
+              '<div style="text-align:left;flex-shrink:0"><div class="inv-price-txt">'+num(p.price)+' ج.م</div><span class="badge '+(low?'b-rose':'b-green')+'" style="margin-top:3px">رصيد: '+p.stock+'</span></div></div>' +
               '<div class="row" style="margin-top:8px;justify-content:flex-start;gap:6px">' +
                 '<button type="button" class="btn-sm btn-blue" onclick="_mavro.openEditModal(\'product\',\''+escJs(p.id)+'\')">✏️ تعديل</button>' +
                 '<button type="button" class="btn-sm btn-rose" onclick="_mavro.deleteProduct(\''+escJs(p.id)+'\',\''+escJs(p.name)+'\')">🗑️ حذف</button>' +
@@ -8078,7 +8098,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             '<div style="font-size:12px;font-weight:900;margin-bottom:6px">صورة المنتج الحقيقية</div>' +
             '<div style="display:flex;flex-wrap:wrap;gap:6px">' +
               '<label class="btn-sm btn-blue" style="cursor:pointer;display:inline-flex;align-items:center;gap:4px">📷 تصوير<input type="file" accept="image/*" capture="environment" onchange="_mavro.onProdImgFile(this)" style="display:none"/></label>' +
-              '<label class="btn-sm" style="background:rgba(5,150,105,.15);color:#059669;border:1px solid rgba(5,150,105,.35);cursor:pointer;display:inline-flex;align-items:center;gap:4px">🖼️ المعرض<input type="file" accept="image/*" onchange="_mavro.onProdImgFile(this)" style="display:none"/></label>' +
+              '<label class="btn-sm btn-gallery-emerald">🖼️ المعرض<input type="file" accept="image/*" onchange="_mavro.onProdImgFile(this)" style="display:none"/></label>' +
               '<button id="emPImgClearBtn" type="button" class="btn-sm btn-rose" onclick="_mavro.clearProdImg()" style="'+(curPImg?'':'display:none')+'">🗑️ إزالة</button>' +
             '</div>' +
           '</div>' +
