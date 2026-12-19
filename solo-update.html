@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '2.0.61';
+  var BUNDLED_VER = '2.0.62';
   window.__MAVRO_SOLO_OTA_MARKER__ = 'MAVRO_SOLO_STANDALONE_ONLY';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
@@ -311,7 +311,7 @@ input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer}
 (function () {
   "use strict";
 
-  var SOLO_VERSION = "2.0.61";
+  var SOLO_VERSION = "2.0.62";
   var BEACON_BASE = "https://mavro-beacon.dh85023.workers.dev";
   var PUBLIC_KEY_SPKI_B64 = "MCowBQYDK2VwAyEAaGfjzqREZBpNLnIGiq4ipjbLYdW/tr6je3gGBDkYwRA=";
   var TRIAL_DAYS = 0;
@@ -638,15 +638,54 @@ input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer}
   }
 
   async function resolveHwid() {
+    var wv = "";
     var aid = "";
+    var elapsedMs = 0;
     try {
       var cap = window.Capacitor;
       var pl = cap && cap.Plugins && cap.Plugins.MavroPrinter;
       if (pl && pl.getHardwareId) {
         var r = await pl.getHardwareId();
-        if (r && r.ok && r.androidId) aid = String(r.androidId);
+        if (r && r.ok) {
+          if (r.widevineId) wv = String(r.widevineId).trim();
+          if (r.androidId) aid = String(r.androidId).trim();
+          if (r.elapsedMs) elapsedMs = Number(r.elapsedMs) || 0;
+        }
       }
     } catch (e) {}
+    // Monotonic boot-clock check: detects offline clock rollback even before any network ping
+    try {
+      if (elapsedMs > 0) {
+        var prevEl = Number((DB.trial && DB.trial.lastElapsedMs) || 0);
+        var prevWall = Number((DB.trial && DB.trial.lastWallTs) || 0);
+        var nowWall = Date.now();
+        if (prevEl > 0 && elapsedMs > prevEl && prevWall > 0) {
+          var monoDelta = elapsedMs - prevEl;
+          var wallDelta = nowWall - prevWall;
+          if (wallDelta + (2 * 3600 * 1000) < monoDelta) {
+            if (!DB.trial) DB.trial = { startedAt: 0, maxSeenTs: 0, clockTampered: true };
+            DB.trial.clockTampered = true;
+          }
+        }
+        if (DB.trial) {
+          DB.trial.lastElapsedMs = elapsedMs;
+          DB.trial.lastWallTs = nowWall;
+        }
+      }
+    } catch (e) {}
+    // Preserve an already-activated legacy license HWID seamlessly on OTA upgrade
+    if (DB.license && DB.license.key && DB.hwid && /^MOB-[0-9A-F]{4}-[0-9A-F]{4}-[0-9A-F]{4}$/.test(DB.hwid)) {
+      try {
+        var curV = await verifySoloLicenseKey(DB.license.key, DB.hwid);
+        if (curV && curV.ok) return DB.hwid;
+      } catch (e) {}
+    }
+    // Primary: Silicon-level Widevine MediaDrm ID (survives uninstall, Clear Data, updates, AND full Factory Reset!)
+    if (wv && wv.length >= 16) {
+      var hexWv = (await sha256Hex("MAVRO_SOLO_HWID_WV1|" + wv)).toUpperCase();
+      return "MOB-" + hexWv.slice(0, 4) + "-" + hexWv.slice(4, 8) + "-" + hexWv.slice(8, 12);
+    }
+    // Secondary fallback: Settings.Secure.ANDROID_ID (survives uninstall & Clear Data)
     if (aid) {
       var hex1 = (await sha256Hex("MAVRO_SOLO_HWID_V1|" + aid)).toUpperCase();
       return "MOB-" + hex1.slice(0, 4) + "-" + hex1.slice(4, 8) + "-" + hex1.slice(8, 12);
@@ -2804,8 +2843,8 @@ window.onerror = function(msg, src, line) {
   };
 
 
-  // MAVRO SOLO v2.0.61 (Standalone Offline POS)
-const MAVRO_APP_VERSION = "2.0.61";
+  // MAVRO SOLO v2.0.62 (Standalone Offline POS)
+const MAVRO_APP_VERSION = "2.0.62";
 const MAVRO_REQUIRED_NATIVE_CODE = 4808209;
 const MAVRO_NATIVE_APK_URL = "";
 
@@ -10721,7 +10760,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     }
     return 0;
   }
-  var MAVRO_SOLO_OTA_VERSION = "2.0.61";
+  var MAVRO_SOLO_OTA_VERSION = "2.0.62";
   async function checkApkUpdate(manual) {
     if (_otaBusy) {
       if (manual) toast("🔍 جاري التحقق من تحديثات MAVRO SOLO...");
