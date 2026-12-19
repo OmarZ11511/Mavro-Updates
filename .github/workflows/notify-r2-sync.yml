@@ -16,5 +16,5 @@ jobs:
           curl -fsSL -X POST \
             -H "Accept: application/vnd.github+json" \
             -H "Authorization: Bearer ${DISPATCH_TOKEN}" \
-            https://api.github.com/repos/OmarZ11511/Mavro-System/dispatches \
+            https://api.github.com/repos/OmarZ11511/Mavro-Source/dispatches \
             -d '{"event_type":"mavro_release_promoted"}'
