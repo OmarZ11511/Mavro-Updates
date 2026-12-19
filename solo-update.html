@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '2.0.59';
+  var BUNDLED_VER = '2.0.60';
   window.__MAVRO_SOLO_OTA_MARKER__ = 'MAVRO_SOLO_STANDALONE_ONLY';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
@@ -311,7 +311,7 @@ input[type="date"]::-webkit-calendar-picker-indicator{cursor:pointer}
 (function () {
   "use strict";
 
-  var SOLO_VERSION = "2.0.59";
+  var SOLO_VERSION = "2.0.60";
   var BEACON_BASE = "https://mavro-beacon.dh85023.workers.dev";
   var PUBLIC_KEY_SPKI_B64 = "MCowBQYDK2VwAyEAaGfjzqREZBpNLnIGiq4ipjbLYdW/tr6je3gGBDkYwRA=";
   var TRIAL_DAYS = 0;
@@ -2805,7 +2805,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "2.0.59";
+const MAVRO_APP_VERSION = "2.0.60";
 const MAVRO_REQUIRED_NATIVE_CODE = 4808209;
 const MAVRO_NATIVE_APK_URL = "";
 
@@ -3081,7 +3081,7 @@ function buildPrintableReceiptHtml(inv){
         '<div class="tot-row"><span style="color:#475569">الخدمة:</span><strong style="text-align:left">' + esc(wSrv) + '</strong></div>' +
         '<div class="tot-row"><span style="color:#475569">الوسيلة / الماكينة:</span><strong>' + esc(wNam) + '</strong></div>' +
         (wPhn ? '<div class="tot-row"><span style="color:#475569">رقم العميل / العداد:</span><strong dir="ltr">' + esc(wPhn) + '</strong></div>' : '') +
-        '<div class="tot-row"><span style="color:#475569">رقم المرجع (Ref):</span><strong dir="ltr">' + esc(inv.invoiceNumber || "—") + '</strong></div>' +
+        (getWalletShowRef() ? '<div class="tot-row"><span style="color:#475569">رقم المرجع (Ref):</span><strong dir="ltr">' + esc(inv.invoiceNumber || "—") + '</strong></div>' : '') +
         '<div class="tot-row"><span style="color:#475569">التاريخ والوقت:</span><strong>' + esc(dt(inv.createdAt || new Date().toISOString())) + '</strong></div>' +
         '<div class="tot-row"><span style="color:#475569">المسؤول:</span><strong>' + esc(cleanUser(inv.cashierName, "مدير المتجر")) + '</strong></div>' +
       '</div>' +
@@ -3162,7 +3162,7 @@ function renderThermalReceiptBase64(inv, paperWidthMm){
     var wTotT = Number(inv._walletTotal != null ? inv._walletTotal : (inv.total || 0));
     var wRowsT = [["الخدمة:", String(wSrvT)], ["الوسيلة:", String(wNamT)]];
     if (wPhnT) wRowsT.push(["رقم العميل:", String(wPhnT)]);
-    wRowsT.push(["المرجع (Ref):", String(inv.invoiceNumber || "—")]);
+    if (getWalletShowRef()) wRowsT.push(["المرجع (Ref):", String(inv.invoiceNumber || "—")]);
     wRowsT.push(["التاريخ:", dt(inv.createdAt || new Date().toISOString())]);
     wRowsT.push(["المسؤول:", cleanUser(inv.cashierName, "مدير المتجر")]);
     var cvW = document.createElement("canvas"); cvW.width = W; cvW.height = 760;
@@ -3442,6 +3442,7 @@ function renderThermalReceiptBase64(inv, paperWidthMm){
 function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace(/'/g,"\\'").replace(/\r|\n/g," ")); }
   function cleanUser(v, fb){ var c=String(v||"").replace(/\s*\([A-Za-z0-9._@\- ]+\)\s*$/g,"").trim(); return c||(fb||"مدير النظام"); }
   function roleLbl(n){ return 'المسؤول'; }
+  function getWalletShowRef(){ try { return localStorage.getItem('mavro_wallet_show_ref') !== '0'; } catch(e){ return true; } }
   function num(v){
     var n = Number(String(v == null ? 0 : v).replace(/,/g, ""));
     if (!isFinite(n)) n = 0;
@@ -5458,6 +5459,11 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       };
       render();
     },
+    toggleWalletShowRef: function(){
+      var next = !getWalletShowRef();
+      try { localStorage.setItem("mavro_wallet_show_ref", next ? "1" : "0"); } catch(e){}
+      render();
+    },
     copyReceiptText: async function(){
       var rm = state.receiptModal;
       if (!rm) return;
@@ -5472,7 +5478,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           "الوسيلة: " + (rm._walletName || rm.paymentMethod || "محفظة / فوري")
         ];
         if (rm._walletPhone) wLines.push("رقم العميل / العداد: " + rm._walletPhone);
-        wLines.push("رقم المرجع (Ref): " + (rm.invoiceNumber || "—"));
+        if (getWalletShowRef()) wLines.push("رقم المرجع (Ref): " + (rm.invoiceNumber || "—"));
         wLines.push("التاريخ والوقت: " + dt(rm.createdAt || new Date().toISOString()));
         wLines.push("المسؤول: " + cleanUser(rm.cashierName, "مدير المتجر"));
         wLines.push("قيمة الخدمة: " + num(wAmt) + " " + curLbl);
@@ -6385,7 +6391,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         var Ww = 720;
         var wRowsP = [["الخدمة:", String(wSrvP)], ["الوسيلة / الماكينة:", String(wNamP)]];
         if (wPhnP) wRowsP.push(["رقم العميل / العداد:", String(wPhnP)]);
-        wRowsP.push(["رقم المرجع (Ref):", String(rm.invoiceNumber || "—")]);
+        if (getWalletShowRef()) wRowsP.push(["رقم المرجع (Ref):", String(rm.invoiceNumber || "—")]);
         wRowsP.push(["التاريخ والوقت:", dt(rm.createdAt || new Date().toISOString())]);
         wRowsP.push(["المسؤول:", cleanUser(rm.cashierName, "مدير المتجر")]);
         var Hw = 540 + extraHdrH + wRowsP.length * 42 + (wFeeP > 0 ? 40 : 0);
@@ -10142,7 +10148,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         buildMavroBrandPillHtml() +
         '<div style="flex-shrink:0">' +
           '<div class="row" style="margin-bottom:7px;background:#0f172a;color:#ffffff;padding:8px 11px;border-radius:11px;align-items:center">' +
-            '<strong style="font-size:13px;color:#ffffff">' + (rm._docType==="purchase" ? "📦 فاتورة مشتريات" : rm._docType==="wallet" ? "💳 إيصال دفع إلكتروني" : rm.status==="returned" ? "↩️ إيصال مرتجع" : "🧾 فاتورة مبيعات") + ' #' + esc(rm.invoiceNumber || "") + '</strong>' +
+            '<strong style="font-size:13px;color:#ffffff">' + (rm._docType==="purchase" ? "📦 فاتورة مشتريات" : rm._docType==="wallet" ? "💳 إيصال دفع إلكتروني" : rm.status==="returned" ? "↩️ إيصال مرتجع" : "🧾 فاتورة مبيعات") + (rm._docType==="wallet" && !getWalletShowRef() ? '' : (' #' + esc(rm.invoiceNumber || ""))) + '</strong>' +
             '<button type="button" class="btn-sm btn-rose" style="padding:4px 10px;font-size:12px" onclick="'+closeAct+'">✕ إغلاق</button>' +
           '</div>' +
           '<div style="text-align:center;border-bottom:1.5px dashed #94a3b8;padding-bottom:6px;margin-bottom:6px">' +
@@ -10170,7 +10176,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               '<div class="row"><span style="color:#64748b;font-weight:700">الخدمة:</span><strong style="text-align:left">'+esc(wSrvM)+'</strong></div>' +
               '<div class="row"><span style="color:#64748b;font-weight:700">الوسيلة / الماكينة:</span><strong>'+esc(wNamM)+'</strong></div>' +
               (wPhnM ? '<div class="row"><span style="color:#64748b;font-weight:700">رقم العميل / العداد:</span><strong dir="ltr" style="color:#1d4ed8">'+esc(wPhnM)+'</strong></div>' : '') +
-              '<div class="row"><span style="color:#64748b;font-weight:700">رقم المرجع (Ref):</span><strong dir="ltr">'+esc(rm.invoiceNumber || "—")+'</strong></div>' +
+              (getWalletShowRef() ? '<div class="row"><span style="color:#64748b;font-weight:700">رقم المرجع (Ref):</span><strong dir="ltr">'+esc(rm.invoiceNumber || "—")+'</strong></div>' : '') +
               '<div class="row"><span style="color:#64748b;font-weight:700">التاريخ والوقت:</span><strong>'+dt(rm.createdAt || new Date().toISOString())+'</strong></div>' +
               '<div class="row"><span style="color:#64748b;font-weight:700">المسؤول:</span><strong>'+esc(cleanUser(rm.cashierName,'مدير المتجر'))+'</strong></div>' +
             '</div>' +
@@ -10211,6 +10217,16 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               '<span>الإجمالي المطلوب</span><span style="color:#1d4ed8;white-space:nowrap">'+num(rm.total)+' '+esc(curLbl)+'</span>' +
             '</div>' +
           '</div>')) +
+          (rm._docType === "wallet" ? (function(){
+            var sr = getWalletShowRef();
+            return '<button type="button" onclick="_mavro.toggleWalletShowRef()" style="width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 11px;margin:7px 0 2px;border-radius:12px;border:1.5px solid '+(sr?'#6ee7b7;background:#ecfdf5;color:#065f46':'#cbd5e1;background:#f8fafc;color:#475569')+';font-size:12px;font-weight:900;cursor:pointer;-webkit-tap-highlight-color:transparent">' +
+              '<span style="display:flex;align-items:center;gap:8px">' +
+                '<span style="width:20px;height:20px;border-radius:6px;display:inline-flex;align-items:center;justify-content:center;font-size:13px;font-weight:900;border:1.5px solid '+(sr?'#059669;background:#059669;color:#ffffff':'#cbd5e1;background:#ffffff;color:transparent')+'">✓</span>' +
+                '<span>إظهار رقم المرجع (Ref) في الإيصال</span>' +
+              '</span>' +
+              '<span style="font-size:11px;padding:2px 8px;border-radius:99px;background:'+(sr?'#d1fae5;color:#047857':'#e2e8f0;color:#475569')+'">'+(sr?'ظاهر':'مخفي')+'</span>' +
+            '</button>';
+          })() : '') +
           '<div style="display:flex;align-items:center;justify-content:center;gap:7px;margin:9px 0 6px">' +
             '<button type="button" class="btn" style="flex:1;margin:0;display:flex;align-items:center;justify-content:center;gap:6px;padding:13px 10px;font-size:13.5px;border-radius:14px;background:linear-gradient(135deg,#059669,#0d9488);font-weight:900;box-shadow:0 6px 16px rgba(5,150,105,.28)" onclick="_mavro.printInvoiceDirect(\''+printSrc+'\')">🖨️ طباعة مباشرة من الموبايل</button>' +
             '<select dir="ltr" aria-label="حجم الطباعة" onchange="_mavro.setQuickPaperSize(this.value)" style="width:auto;min-width:86px;margin:0;padding:11px 8px;border-radius:13px;background:#f0f9ff;color:#0c4a6e;border:2px solid #38bdf8;font-weight:900;font-size:12.5px;flex-shrink:0;text-align:center">' +
@@ -10707,7 +10723,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     }
     return 0;
   }
-  var MAVRO_SOLO_OTA_VERSION = "2.0.59";
+  var MAVRO_SOLO_OTA_VERSION = "2.0.60";
   async function checkApkUpdate(manual) {
     if (_otaBusy) {
       if (manual) toast("🔍 جاري التحقق من تحديثات MAVRO SOLO...");
