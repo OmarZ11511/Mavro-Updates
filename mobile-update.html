@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.270';
+  var BUNDLED_VER = '48.8.271';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
     var otaVer = localStorage.getItem('mavro_ota_ver') || '';
@@ -572,7 +572,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.270";
+const MAVRO_APP_VERSION = "48.8.271";
 const MAVRO_REQUIRED_NATIVE_CODE = 4808209;
 const MAVRO_NATIVE_APK_URL = "https://github.com/OmarZ11511/Mavro-Updates/raw/main/MAVRO-Manager-RELEASE.apk";
 
@@ -5393,7 +5393,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         var pCatNew = document.getElementById("emPCatNew");
         var isNewCat = pCatSel && pCatSel.value === "__NEW__";
         var pcat = (isNewCat ? (pCatNew ? pCatNew.value : "") : (pCatSel ? pCatSel.value : "")).trim() || "أصناف عامة";
-        var _rawPbc = String(document.getElementById("emPBarcode").value || "").replace(/[٠-٩۰-۹]/g, function(ch){ return String("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹".indexOf(ch) % 10); }).replace(/\s+/g, "").trim(); var pbc = _rawPbc || (function(){ var b = ("20" + String(Date.now()).slice(-7) + String(Math.floor(100 + Math.random() * 900))).slice(0, 12); var sm = 0; for (var i = 0; i < 12; i++) sm += Number(b[i]) * (i % 2 === 0 ? 1 : 3); return b + String((10 - (sm % 10)) % 10); })();
+        var _rawPbc = String(document.getElementById("emPBarcode").value || "").replace(/[٠-٩۰-۹]/g, function(ch){ return String("٠١٢٣٤٥٦٧٨٩۰۱۲۳۴۵۶۷۸۹".indexOf(ch) % 10); }).replace(/\s+/g, "").trim(); var pbc = _rawPbc || (function(){ var b = ("29" + String(Date.now()).slice(-7) + String(Math.floor(100 + Math.random() * 900))).slice(0, 12); var sm = 0; for (var i = 0; i < 12; i++) sm += Number(b[i]) * (i % 2 === 0 ? 1 : 3); return b + String((10 - (sm % 10)) % 10); })();
         var pcost = _mavro.parseNum(document.getElementById("emPCost").value) || 0;
         var pprice = _mavro.parseNum(document.getElementById("emPPrice").value) || 0;
         var pprice2 = _mavro.parseNum(document.getElementById("emPPrice2") && document.getElementById("emPPrice2").value) || 0;
