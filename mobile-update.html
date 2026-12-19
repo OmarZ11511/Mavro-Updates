@@ -576,7 +576,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.256";
+const MAVRO_APP_VERSION = "48.8.257";
 const MAVRO_REQUIRED_NATIVE_CODE = 4808209;
 const MAVRO_NATIVE_APK_URL = "https://github.com/OmarZ11511/Mavro-Updates/raw/main/MAVRO-Manager-RELEASE.apk";
 
@@ -2293,6 +2293,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         }
         if (tabName === "inventory" && state.invView === "trash" && window._mavro && window._mavro.loadTrash) window._mavro.loadTrash();
         if (tabName === "manage" && state.manageSub === "banks" && window._mavro && window._mavro.loadBankAccounts) window._mavro.loadBankAccounts();
+        if (tabName === "manage" && state.manageSub === "wallets" && window._mavro && window._mavro.loadWalletsFawry) window._mavro.loadWalletsFawry(true);
         if (tabName === "manage" && state.manageSub === "storefront" && window._mavro && window._mavro.loadStorefrontOrders) window._mavro.loadStorefrontOrders();
                 if (tabName === "pos" && (!state.customers || !state.customers.length)) {
           api("/api/customers?_t=" + Date.now()).then(function(cr){
@@ -3094,6 +3095,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       state.manageSub=s;
       if (s === "categories") { window._mavro.loadCategories(); }
       else if (s === "banks") { window._mavro.loadBankAccounts(); }
+      else if (s === "wallets") { window._mavro.loadWalletsFawry(false); }
       else if (s === "storefront") { window._mavro.loadStorefrontOrders(); }
       else if (s === "purchases" || s === "suppliers") { window._mavro.loadPurchasesData(); }
       
@@ -3524,12 +3526,133 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         toast("⚠️ تعذر حفظ المورد");
       }
     },
+    loadWalletsFawry: async function(silent){
+      try {
+        var r = await api("/api/wallets?_t=" + Date.now());
+        if (r && r.ok && r.data) {
+          state.fawryWallets = Array.isArray(r.data.wallets) ? r.data.wallets : [];
+          state.fawryTxs = Array.isArray(r.data.transactions) ? r.data.transactions : [];
+          state.fawrySummary = r.data.summary || {};
+          if (!state.fawrySelWallet && state.fawryWallets.length) state.fawrySelWallet = state.fawryWallets[0].id;
+          if (!state.fawryTxType) state.fawryTxType = "send_transfer";
+          if (!silent || !isUserTyping()) render();
+        }
+      } catch(e){}
+    },
+    setFawryPreset: function(txType, label){
+      state.fawryTxType = txType;
+      state.fawryServiceLabel = label || "";
+      render();
+    },
+    toggleFawryAddForm: function(){
+      state.fawryAddOpen = !state.fawryAddOpen;
+      render();
+    },
+    selectFawryWallet: function(id){
+      state.fawrySelWallet = id;
+      render();
+    },
+    createFawryWallet: async function(e){
+      e.preventDefault();
+      var name = (document.getElementById("mWalName") && document.getElementById("mWalName").value || "").trim();
+      var provider = (document.getElementById("mWalProv") && document.getElementById("mWalProv").value || "fawry").trim();
+      var phone = (document.getElementById("mWalPhone") && document.getElementById("mWalPhone").value || "").trim();
+      var balance = Number((document.getElementById("mWalOpen") && document.getElementById("mWalOpen").value) || 0);
+      var monthlyLimit = Number((document.getElementById("mWalLimit") && document.getElementById("mWalLimit").value) || 50000);
+      if (!name) return toast("⚠️ اكتب اسم المحفظة أو الماكينة أولاً");
+      var r = await api("/api/wallets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "create_wallet", name: name, provider: provider, phone: phone, balance: balance, monthlyLimit: monthlyLimit })
+      });
+      if (r && r.ok) {
+        state.fawryAddOpen = false;
+        toast("✅ تم إضافة المحفظة / الماكينة بنجاح");
+        await _mavro.loadWalletsFawry(false);
+      } else {
+        toast((r && r.data && r.data.error) || "⛔ تعذر إضافة المحفظة");
+      }
+    },
+    deleteFawryWallet: async function(id, name){
+      if (!id) return;
+      if (!confirm("هل تريد حذف المحفظة/الماكينة «" + name + "»؟")) return;
+      var r = await api("/api/wallets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "delete_wallet", id: id })
+      });
+      if (r && r.ok) {
+        if (state.fawrySelWallet === id) state.fawrySelWallet = "";
+        toast("🗑️ تم حذف المحفظة");
+        await _mavro.loadWalletsFawry(false);
+      } else {
+        toast((r && r.data && r.data.error) || "⛔ تعذر الحذف");
+      }
+    },
+    submitFawryTx: async function(e){
+      e.preventDefault();
+      var walletId = (document.getElementById("mFawryWalId") && document.getElementById("mFawryWalId").value || state.fawrySelWallet || "").trim();
+      var txType = state.fawryTxType || "send_transfer";
+      var amount = Number((document.getElementById("mFawryAmt") && document.getElementById("mFawryAmt").value) || 0);
+      var fee = Number((document.getElementById("mFawryFee") && document.getElementById("mFawryFee").value) || 0);
+      var customerPhone = (document.getElementById("mFawryPhone") && document.getElementById("mFawryPhone").value || "").trim();
+      var serviceLabel = (document.getElementById("mFawryLabel") && document.getElementById("mFawryLabel").value || state.fawryServiceLabel || "").trim();
+      var notes = (document.getElementById("mFawryNotes") && document.getElementById("mFawryNotes").value || "").trim();
+      if (!walletId) return toast("⚠️ اختر المحفظة أو الماكينة أولاً");
+      if (!isFinite(amount) || amount <= 0) return toast("⚠️ أدخل مبلغاً صحيحاً");
+      var r = await api("/api/wallets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          action: "tx",
+          walletId: walletId,
+          txType: txType,
+          amount: amount,
+          fee: isFinite(fee) && fee >= 0 ? fee : 0,
+          customerPhone: customerPhone,
+          serviceLabel: serviceLabel,
+          notes: notes,
+          deductDrawerOnTopup: true
+        })
+      });
+      if (r && r.ok) {
+        try { ["mFawryAmt","mFawryFee","mFawryPhone","mFawryNotes"].forEach(function(id){ var el=document.getElementById(id); if(el) el.value=""; }); } catch(_e){}
+        toast("✅ تم تنفيذ المعاملة وترحيلها للخزينة لحظياً!");
+        await _mavro.loadWalletsFawry(false);
+        loadTab("home", false);
+      } else {
+        toast((r && r.data && r.data.error) || "⛔ تعذر تنفيذ المعاملة");
+      }
+    },
+    cancelFawryTx: async function(id, label, amt){
+      if (!id) return;
+      if (!confirm("هل تريد إلغاء معاملة «" + label + "» بمبلغ " + amt + " ج.م؟ سيتم استرجاع الرصيد للمحفظة/الجهة الأصلية وتحديث الخزينة فوراً.")) return;
+      var r = await api("/api/wallets", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "reverse_tx", id: id })
+      });
+      if (r && r.ok) {
+        toast("✅ تم إلغاء المعاملة وإرجاع الرصيد للمحفظة والخزينة فوراً");
+        await _mavro.loadWalletsFawry(false);
+        loadTab("home", false);
+      } else {
+        toast((r && r.data && r.data.error) || "⛔ تعذر إلغاء المعاملة");
+      }
+    },
     loadBankAccounts: async function(){
       try {
         var r = await api("/api/bank-accounts?_t=" + Date.now());
         if (r && r.ok && r.data) {
           state.bankAccounts = Array.isArray(r.data.accounts) ? r.data.accounts : [];
           state.bankTxs = Array.isArray(r.data.transactions) ? r.data.transactions : [];
+          try {
+            var rw = await api("/api/wallets?_t=" + Date.now());
+            if (rw && rw.ok && rw.data) {
+              state.fawryWallets = Array.isArray(rw.data.wallets) ? rw.data.wallets : [];
+              state.fawrySummary = rw.data.summary || {};
+            }
+          } catch(_we){}
           render();
         }
       } catch(e){}
@@ -6867,6 +6990,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '</div>' +
         '</div>';
       bodyHtml += '<div class="pills">' +
+        '<button class="pill '+(state.manageSub==="wallets"?'active':'')+'" onclick="_mavro.setManageSub(\'wallets\')">💳 المحافظ والشحن</button>' +
         '<button class="pill '+(state.manageSub==="employees"?'active':'')+'" onclick="_mavro.setManageSub(\'employees\')">👷 الموظفين</button>' +
         '<button class="pill '+(state.manageSub==="printers"?'active':'')+'" onclick="_mavro.setManageSub(\'printers\')">🖨️ الطابعات</button>' +
         '<button class="pill '+(state.manageSub==="banks"?'active':'')+'" onclick="_mavro.setManageSub(\'banks\')">🏦 البنوك والمحافظ</button>' +
@@ -6944,12 +7068,105 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '</div>';
         }
         bodyHtml += '<button type="button" class="btn" style="background:linear-gradient(135deg,#059669,#0d9488);margin-top:4px" onclick="_mavro.testDirectPrinter()">🧪 طباعة فاتورة تجريبية الآن</button>';
+      } else if (state.manageSub === "wallets"){
+        var fWals = Array.isArray(state.fawryWallets) ? state.fawryWallets : [];
+        var fTxs = Array.isArray(state.fawryTxs) ? state.fawryTxs : [];
+        var fSum = state.fawrySummary || {};
+        var fTotalBal = Number(fSum.totalWalletBalance || fWals.reduce(function(acc,w){ return acc + Number(w.balance || 0); }, 0));
+        var fProfitToday = Number(fSum.todayProfit || 0);
+        var fCashToday = Number(fSum.todayCashImpact || 0);
+        var fCountToday = Number(fSum.todayCount || 0);
+        var fSelId = state.fawrySelWallet || (fWals[0] ? fWals[0].id : "");
+        var fTxType = state.fawryTxType || "send_transfer";
+        var fPresets = [
+          { type: "send_transfer", label: "تحويل محفظة", icon: "📲" },
+          { type: "receive_withdraw", label: "سحب كاش", icon: "💵" },
+          { type: "recharge_card", label: "كارت شحن / رصيد", icon: "📱" },
+          { type: "utility_bill", label: "كارت كهرباء / فواتير", icon: "⚡" },
+          { type: "topup_wallet", label: "تغذية رصيد ماكينة", icon: "➕" },
+          { type: "settle_to_cash", label: "تصفية رصيد للدرج", icon: "💰" }
+        ];
+        var provNames = { fawry:"فوري", aman:"أمان", vodafone_cash:"فودافون كاش", orange_cash:"أورنج كاش", etisalat_cash:"اتصالات كاش", instapay:"إنستاباي", we_pay:"وي باي", momken:"ممكن", masary:"مصاري", other:"محفظة أخرى" };
+        bodyHtml += '<div class="card" style="background:linear-gradient(135deg,#1d4ed8,#4f46e5);color:#fff;border:none">' +
+          '<div class="row" style="align-items:flex-start"><div><div style="font-size:12px;opacity:.92;font-weight:800">💳 المحافظ والشحن (فوري) — مزامنة لحظية</div><div style="font-size:22px;font-weight:900;margin-top:4px">'+num(fTotalBal)+' ج.م</div><div style="font-size:11px;opacity:.9;margin-top:2px">'+fWals.length+' محفظة / ماكينة نشطة</div></div>' +
+          '<div style="display:flex;gap:6px"><button type="button" class="btn-sm" style="background:rgba(255,255,255,.22);color:#fff;border:none" onclick="_mavro.toggleFawryAddForm()">➕ إضافة</button><button type="button" class="btn-sm" style="background:rgba(255,255,255,.18);color:#fff;border:none" onclick="_mavro.loadWalletsFawry(false)">🔄</button></div></div>' +
+          '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.2);text-align:center">' +
+            '<div><div style="font-size:10px;opacity:.85">أرباح اليوم</div><div style="font-size:13px;font-weight:900">+'+num(fProfitToday)+'</div></div>' +
+            '<div><div style="font-size:10px;opacity:.85">حركة الدرج</div><div style="font-size:13px;font-weight:900">'+(fCashToday>=0?'+':'')+num(fCashToday)+'</div></div>' +
+            '<div><div style="font-size:10px;opacity:.85">معاملات اليوم</div><div style="font-size:13px;font-weight:900">'+fCountToday+'</div></div>' +
+          '</div></div>';
+
+        if (state.fawryAddOpen) {
+          bodyHtml += '<form class="card" onsubmit="_mavro.createFawryWallet(event)"><strong>➕ إضافة محفظة أو ماكينة شحن جديدة</strong><div style="margin-top:8px">' +
+            '<input id="mWalName" required placeholder="اسم المحفظة / الماكينة (مثلاً: فوري 1 أو فودافون كاش)"/>' +
+            '<select id="mWalProv" style="width:100%;padding:10px;border-radius:12px;border:1px solid var(--brd);background:var(--sub);color:var(--txt);margin-bottom:8px;font-family:inherit">' +
+              '<option value="fawry">فوري</option><option value="aman">أمان</option><option value="vodafone_cash">فودافون كاش</option><option value="orange_cash">أورنج كاش</option><option value="etisalat_cash">اتصالات كاش</option><option value="instapay">إنستاباي</option><option value="we_pay">وي باي</option><option value="momken">ممكن</option><option value="masary">مصاري</option>' +
+            '</select>' +
+            '<input id="mWalPhone" dir="ltr" placeholder="رقم المحفظة / الماكينة (اختياري)"/>' +
+            '<div class="row" style="gap:8px;margin-bottom:8px">' +
+              '<input id="mWalOpen" type="number" step="0.01" placeholder="الرصيد الافتتاحي" style="flex:1;margin:0"/>' +
+              '<input id="mWalLimit" type="number" step="1" placeholder="الحد الشهري (50000)" style="flex:1;margin:0"/>' +
+            '</div>' +
+            '<button type="submit" class="btn">💾 حفظ المحفظة / الماكينة</button></div></form>';
+        }
+
+        if (fWals.length) {
+          bodyHtml += '<div class="card"><strong>📱 الأرصدة المتاحة ('+fWals.length+')</strong><div style="display:grid;grid-template-columns:1fr;gap:8px;margin-top:8px">' +
+            fWals.map(function(w){
+              var activeW = w.id === fSelId;
+              var pct = w.monthlyLimit > 0 ? Math.min(100, Math.round((Number(w.monthlyUsed || 0) / Number(w.monthlyLimit)) * 100)) : 0;
+              return '<div class="subcard" onclick="_mavro.selectFawryWallet(\''+escJs(w.id)+'\')" style="cursor:pointer;border:1.5px solid '+(activeW?'#2563eb':'var(--brd)')+';background:'+(activeW?'rgba(37,99,235,.09)':'var(--sub)')+'">' +
+                '<div class="row"><div><strong>'+esc(w.name)+'</strong> <span class="badge b-blue">'+esc(provNames[w.provider] || w.provider)+'</span>'+(w.phone?'<div class="muted" dir="ltr" style="text-align:right;font-size:11px">'+esc(w.phone)+'</div>':'')+'</div>' +
+                '<div style="text-align:left"><strong style="color:#059669;font-size:15px">'+num(w.balance)+' ج.م</strong>' +
+                '<div><button type="button" onclick="event.stopPropagation();_mavro.deleteFawryWallet(\''+escJs(w.id)+'\',\''+escJs(w.name)+'\')" style="background:none;border:none;color:var(--red);font-size:11px;font-weight:800;cursor:pointer;padding:2px 0">حذف</button></div></div></div>' +
+                (w.monthlyLimit > 0 ? '<div class="muted" style="font-size:10.5px;margin-top:5px">الاستهلاك الشهري: '+num(w.monthlyUsed || 0)+' / '+num(w.monthlyLimit)+' ('+pct+'%)</div>' : '') +
+              '</div>';
+            }).join('') + '</div></div>';
+
+          bodyHtml += '<form class="card" onsubmit="_mavro.submitFawryTx(event)"><strong>⚡ تنفيذ معاملة سريعة</strong>' +
+            '<div style="display:flex;flex-wrap:wrap;gap:6px;margin:8px 0">' +
+              fPresets.map(function(pr){
+                var act = fTxType === pr.type;
+                return '<button type="button" class="btn-sm '+(act?'btn-blue':'')+'" style="font-size:11.5px;padding:6px 10px;'+(act?'':'background:var(--sub);color:var(--txt);border:1px solid var(--brd)')+'" onclick="_mavro.setFawryPreset(\''+pr.type+'\',\''+escJs(pr.label)+'\')">'+pr.icon+' '+pr.label+'</button>';
+              }).join('') +
+            '</div>' +
+            '<select id="mFawryWalId" onchange="_mavro.selectFawryWallet(this.value)" style="width:100%;padding:10px;border-radius:12px;border:1px solid var(--brd);background:var(--sub);color:var(--txt);margin-bottom:8px;font-family:inherit">' +
+              fWals.map(function(w){ return '<option value="'+esc(w.id)+'"'+(w.id===fSelId?' selected':'')+'>'+esc(w.name)+' — رصيد: '+num(w.balance)+' ج.م</option>'; }).join('') +
+            '</select>' +
+            '<div class="row" style="gap:8px;margin-bottom:8px">' +
+              '<input id="mFawryAmt" type="number" step="0.01" required placeholder="المبلغ الأساسي (ج.م)" style="flex:1;margin:0"/>' +
+              '<input id="mFawryFee" type="number" step="0.01" placeholder="العمولة (ربحك)" style="flex:1;margin:0"/>' +
+            '</div>' +
+            '<input id="mFawryPhone" dir="ltr" placeholder="رقم العميل / العداد (اختياري)"/>' +
+            '<input id="mFawryLabel" value="'+esc(state.fawryServiceLabel || '')+'" placeholder="اسم الخدمة (اختياري)"/>' +
+            '<input id="mFawryNotes" placeholder="ملاحظة إضافية (اختياري)"/>' +
+            '<div style="display:flex;justify-content:center;margin-top:6px"><button type="submit" class="btn" style="max-width:280px;background:linear-gradient(135deg,#059669,#0d9488)">✅ تنفيذ وترحيل الخزينة</button></div>' +
+          '</form>';
+        } else {
+          bodyHtml += '<div class="card muted" style="text-align:center;padding:18px">لا توجد محافظ أو ماكينات مسجلة بعد — اضغط «➕ إضافة» بالأعلى لإضافة أول محفظة أو ماكينة</div>';
+        }
+
+        bodyHtml += '<div class="card"><strong>📜 سجل معاملات المحافظ والشحن ('+fTxs.length+')</strong><div style="margin-top:8px">' +
+          (fTxs.length ? fTxs.slice(0, 40).map(function(t){
+            return '<div class="subcard" style="margin-bottom:6px"><div class="row" style="align-items:flex-start">' +
+              '<div style="min-width:0"><strong>'+esc(t.serviceLabel || t.txType)+'</strong><div class="muted" style="font-size:11px">'+esc(t.walletName || '')+' • '+dt(t.createdAt)+'</div>' +
+              (t.customerPhone ? '<div style="font-size:11px;color:var(--accent);font-weight:800" dir="ltr">'+esc(t.customerPhone)+'</div>' : '') +
+              '<div class="muted" style="font-size:11px">الدرج: '+(Number(t.cashImpact||0)>=0?'+':'')+num(t.cashImpact||0)+' ج.م'+(Number(t.fee||0)>0?' • <span style="color:#059669;font-weight:800">ربح: +'+num(t.fee)+' ج.م</span>':'')+'</div></div>' +
+              '<div style="text-align:left;flex-shrink:0"><strong>'+num(t.amount)+' ج.م</strong>' +
+              '<div style="margin-top:4px"><button type="button" class="btn-sm btn-rose" style="padding:4px 9px;font-size:11px" onclick="_mavro.cancelFawryTx(\''+escJs(t.id)+'\',\''+escJs(t.serviceLabel || '')+'\',\''+num(t.amount)+'\')">🗑️ إلغاء</button></div></div>' +
+            '</div></div>';
+          }).join('') : '<div class="muted" style="text-align:center;padding:14px">لا توجد معاملات مسجلة بعد</div>') +
+        '</div></div>';
       } else if (state.manageSub === "banks"){
         var bAccs = Array.isArray(state.bankAccounts) ? state.bankAccounts : [];
         var bTxs = Array.isArray(state.bankTxs) ? state.bankTxs : [];
         var bTotal = bAccs.reduce(function(s,a){ return s + Number(a.balance || 0); }, 0);
+        var fSyncBal = Number((state.fawrySummary && state.fawrySummary.totalWalletBalance) || 0);
+        var fSyncCnt = Array.isArray(state.fawryWallets) ? state.fawryWallets.length : 0;
         bodyHtml += '<div class="card" style="background:linear-gradient(135deg,#0f766e,#0d9488);color:#fff;border:none">' +
-          '<div class="row"><div><div style="font-size:12px;opacity:.9">🏦 إجمالي أرصدة البنوك والمحافظ</div><div style="font-size:20px;font-weight:900;margin-top:3px">'+num(bTotal)+' ج.م</div></div>' +
+          '<div class="row"><div><div style="font-size:12px;opacity:.9">🏦 إجمالي أرصدة البنوك والمحافظ</div><div style="font-size:20px;font-weight:900;margin-top:3px">'+num(bTotal + fSyncBal)+' ج.م</div>' +
+          (fSyncCnt > 0 ? '<div style="font-size:11px;opacity:.92;margin-top:3px">التحصيل: '+num(bTotal)+' • فوري والمحافظ ('+fSyncCnt+'): '+num(fSyncBal)+' ج.م</div>' : '') +
+          '</div>' +
           '<button type="button" class="btn-sm" style="background:rgba(255,255,255,.18);color:#fff;border:none" onclick="_mavro.loadBankAccounts()">🔄 تحديث</button></div></div>';
         if (bAccs.length) {
           bodyHtml += '<form class="card" onsubmit="_mavro.addBankTx(event)"><strong>💳 تسجيل إيداع / سحب سريع</strong><div style="margin-top:8px">' +
@@ -8106,7 +8323,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     window.addEventListener("touchstart", _markScroll, { passive: true });
   } catch(e){}
   function _isUserScrolling(){ return (Date.now() - (window._mavroLastScrollTs || 0)) < 5000; }
-  setInterval(function(){ if(state.baseUrl && state.pairToken && state.user && !isUserTyping() && !_isUserScrolling() && !_hasOpenModal()) loadTab(state.tab, false); }, 60000);
+  setInterval(function(){ if(state.baseUrl && state.pairToken && state.user && !isUserTyping() && !_isUserScrolling() && !_hasOpenModal()) { loadTab(state.tab, false); if (state.tab === "manage" && state.manageSub === "wallets" && window._mavro) window._mavro.loadWalletsFawry(true); } }, 15000);
   setInterval(async function(){
     if (!state.baseUrl || !state.pairToken || !state.user || state.offline) return;
     try {
@@ -8115,7 +8332,13 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         var newestA = ar.data[0];
         if (state.lastAuditId && newestA.id !== state.lastAuditId) {
           var actStr = String(newestA.action || "");
-          if (/مرتجع|خصم|تعديل|حذف|وردية|سلفة|إبلاغ|نواقص|باركود/.test(actStr)) {
+          // Real-time instant sync across PC & Mobile on ANY transaction (sales, wallets, shifts, treasury, inventory, deliveries, expenses)
+          if (!isUserTyping() && !_isUserScrolling() && !_hasOpenModal()) {
+            loadTab(state.tab, false);
+            if (state.tab === "manage" && state.manageSub === "wallets" && window._mavro) window._mavro.loadWalletsFawry(true);
+            else if (state.tab === "manage" && state.manageSub === "banks" && window._mavro) window._mavro.loadBankAccounts();
+          }
+          if (/مرتجع|خصم|تعديل|حذف|وردية|سلفة|إبلاغ|نواقص|باركود|محافظ|فوري|إلغاء/.test(actStr)) {
             state.liveAlert = { id: newestA.id, action: actStr, user: cleanUser(newestA.username, "") || newestA.username || "", details: newestA.details || "", time: dt(newestA.createdAt), raw: newestA };
             try {
               var AC = window.AudioContext || window.webkitAudioContext;
@@ -8129,7 +8352,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         state.lastAuditId = newestA.id;
       }
     } catch(e){}
-  }, 5000);
+  }, 3000);
   setInterval(function(){ if(state.offline && state.pairToken && state.user && !inFlight && !isUserTyping() && !_isUserScrolling() && !_hasOpenModal()) { if (state.offline && state.pairToken && Date.now() - lastBeaconCheck > 15000) { discoverFromCloudBeacon(false).then(function(){ loadTab(state.tab, false); }); } else { loadTab(state.tab, false); } } }, 6000);
   try {
     window.addEventListener("online", function(){
