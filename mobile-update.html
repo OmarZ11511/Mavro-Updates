@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.266';
+  var BUNDLED_VER = '48.8.267';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
     var otaVer = localStorage.getItem('mavro_ota_ver') || '';
@@ -467,7 +467,7 @@ window.onerror = function(msg, src, line) {
     if (!name || _mgrIsNonsenseName(name)) return window._mavroGenericPhoto;
     var actRaw = (typeof state !== "undefined" && state && (state.storeActivity || (state.settings && state.settings.activity))) || (p && p.activity) || "";
     var act = _normActPhotoKey(actRaw);
-    var txt = name + " " + String((p && p.category) || "");
+    var txt = name; // Match ONLY exact product name — never category string (prevents category-word mismatches like calculators getting pen photos)
     var chosen = "";
     if (act && act !== "other" && _ACT_PHOTO_RULES[act]) {
       var list = _ACT_PHOTO_RULES[act];
@@ -569,7 +569,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.266";
+const MAVRO_APP_VERSION = "48.8.267";
 const MAVRO_REQUIRED_NATIVE_CODE = 4808209;
 const MAVRO_NATIVE_APK_URL = "https://github.com/OmarZ11511/Mavro-Updates/raw/main/MAVRO-Manager-RELEASE.apk";
 
@@ -3023,10 +3023,11 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     setMode: function(m){ state.loginMode=m; state.authErr=""; render(); },
     toggleDark: function(){ state.dark=!state.dark; document.body.classList.toggle("light",!state.dark); try{localStorage.setItem("mavro_apk_dark",state.dark?"1":"0"); var m=document.querySelector('meta[name="theme-color"]'); if(m)m.setAttribute("content",state.dark?"#16181D":"#eef2f7"); document.documentElement.style.background=state.dark?"#16181D":"#eef2f7";}catch(e){} render(); },
     setTab: function(t){
+      pushNavHistory(t, t==="inventory" ? "hub" : state.invView, t==="manage" ? "" : state.manageSub);
       try { var _plK = getMavroPrinterPlugin(); if (_plK && _plK.setKeepScreenOn) _plK.setKeepScreenOn({ enabled: t === "pos" }); } catch(e){} state.tab=t; if(t==="inventory"){ state.invView="hub"; state.lowOnly=false; state.prodSearch=""; } if(t==="manage"){ state.manageSub=""; } render(); loadTab(t, true); },
-    openLowStock: function(){ state.tab="inventory"; state.invView="low"; state.lowOnly=true; state.prodSearch=""; state.selectedProds={}; render(); loadTab("inventory", true); },
-    openNearExpiry: function(){ state.tab="inventory"; state.invView="expiry"; state.lowOnly=false; state.prodSearch=""; state.selectedProds={}; render(); loadTab("inventory", true); },
-    setInvView: function(v){ if (v === "purchases" && window._mavro && window._mavro.loadPurchasesData) window._mavro.loadPurchasesData(); state.invView=v; state.lowOnly=(v==="low"); state.prodSearch=""; state.selectedProds={}; render(); if(v==="trash"){ _mavro.loadTrash(false); } else { loadTab("inventory", true); if(v==="hub") _mavro.loadTrash(true); } },
+    openLowStock: function(){ pushNavHistory("inventory", "low", state.manageSub); state.tab="inventory"; state.invView="low"; state.lowOnly=true; state.prodSearch=""; state.selectedProds={}; render(); loadTab("inventory", true); },
+    openNearExpiry: function(){ pushNavHistory("inventory", "expiry", state.manageSub); state.tab="inventory"; state.invView="expiry"; state.lowOnly=false; state.prodSearch=""; state.selectedProds={}; render(); loadTab("inventory", true); },
+    setInvView: function(v){ if (v && v !== "hub") pushNavHistory(state.tab, v, state.manageSub); if (v === "purchases" && window._mavro && window._mavro.loadPurchasesData) window._mavro.loadPurchasesData(); state.invView=v; state.lowOnly=(v==="low"); state.prodSearch=""; state.selectedProds={}; render(); if(v==="trash"){ _mavro.loadTrash(false); } else { loadTab("inventory", true); if(v==="hub") _mavro.loadTrash(true); } },
     setPeriod: function(p){ state.period=p; render(); loadTab("home", true); },
     setAuditFilter: function(u){ state.auditFilter=u; render(); },
     toggleFormerAuditUsers: function(){ state.showFormerAuditUsers=!state.showFormerAuditUsers; render(); },
@@ -8627,11 +8628,21 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 
   // Native Android Back Button handling (close topmost modal -> step back -> return Home -> double-back to exit)
   var lastBackPress = 0;
+  var _navHistory = [];
+  function pushNavHistory(nextTab, nextInv, nextManage){
+    try {
+      var cur = { tab: state.tab || "home", invView: state.invView || "hub", manageSub: state.manageSub || "" };
+      var nxt = { tab: nextTab !== undefined ? nextTab : cur.tab, invView: nextInv !== undefined ? nextInv : cur.invView, manageSub: nextManage !== undefined ? nextManage : cur.manageSub };
+      if (cur.tab === nxt.tab && cur.invView === nxt.invView && cur.manageSub === nxt.manageSub) return;
+      _navHistory.push(cur);
+      if (_navHistory.length > 30) _navHistory.shift();
+    } catch(e){}
+  }
   var lastBackHandledAt = 0;
   var capBackBound = false;
   function handleNativeBack(){
     var now = Date.now();
-    if (now - lastBackHandledAt < 180) return;
+    if (now - lastBackHandledAt < 340) return;
     lastBackHandledAt = now;
     if (__centerAlertOpen) { closeCenterAlert(); return; }
     var _cDlg = document.querySelector(".mavro-confirm-bg");
@@ -8662,7 +8673,17 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       return;
     }
     if (state.liveAlert) { state.liveAlert = null; render(); return; }
+    if (state.user && _navHistory.length > 0) {
+      var prevStep = _navHistory.pop();
+      state.tab = prevStep.tab || "home";
+      state.invView = prevStep.invView || "hub";
+      state.manageSub = prevStep.manageSub || "";
+      state.lowOnly = (state.invView === "low");
+      render();
+      return;
+    }
     if (state.user && state.tab === "inventory" && state.invView && state.invView !== "hub") { state.invView = "hub"; render(); return; }
+    if (state.user && state.tab === "manage" && state.manageSub && state.manageSub !== "hub") { state.manageSub = ""; render(); return; }
     if (state.user && state.tab !== "home") { state.tab = "home"; render(); return; }
     if (now - lastBackPress < 2200) {
       try {
@@ -8690,14 +8711,14 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
   setTimeout(bindNativeBack, 400);
   setTimeout(bindNativeBack, 1500);
   document.addEventListener("deviceready", bindNativeBack, false);
-  document.addEventListener("backbutton", function(e){ if (e && e.preventDefault) e.preventDefault(); handleNativeBack(); }, false);
+  document.addEventListener("backbutton", function(e){ if (e && e.preventDefault) e.preventDefault(); if (!capBackBound) handleNativeBack(); }, false);
   window.__mavroHandleBack = handleNativeBack;
   try {
     history.pushState({ mavroGuard: 1 }, "", location.href);
     history.pushState({ mavroGuard: 2 }, "", location.href);
     window.addEventListener("popstate", function(){
       history.pushState({ mavroGuard: 2 }, "", location.href);
-      handleNativeBack();
+      if (!capBackBound) handleNativeBack();
     });
   } catch(e){}
 
