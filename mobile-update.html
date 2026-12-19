@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.265';
+  var BUNDLED_VER = '48.8.266';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
     var otaVer = localStorage.getItem('mavro_ota_ver') || '';
@@ -458,22 +458,15 @@ window.onerror = function(msg, src, line) {
     bakery: "bakery", herbs: "spices", agriculture: "agriculture", autoparts: "auto spare part"
   };
 
-  // Instant Autonomous Cloud CDN Product Photo — 100% independent of PC, 0 bytes DB bloat, instant offline fallback via onerror
+  var _RANDOM_GUESSED_PHOTO_RE = /^https?:\/\/(tse\d*\.mm\.bing\.net|th\.bing\.com|www\.bing\.com\/th|upload\.wikimedia\.org|commons\.wikimedia\.org|api\.openverse\.org|images\.unsplash\.com|picsum\.photos)\//i;
+  // 100% Deterministic Activity-Isolated Local Studio Product Photo — ZERO random Bing/Wikipedia web guessing
   function resolveRealProductPhoto(p){
-    if (p && p.imageData && String(p.imageData).trim().length > 15) return String(p.imageData);
+    var savedImg = String((p && p.imageData) || "").trim();
+    if (savedImg.length > 15 && !_RANDOM_GUESSED_PHOTO_RE.test(savedImg)) return savedImg;
     var name = String((p && p.name) || "").trim();
     if (!name || _mgrIsNonsenseName(name)) return window._mavroGenericPhoto;
     var actRaw = (typeof state !== "undefined" && state && (state.storeActivity || (state.settings && state.settings.activity))) || (p && p.activity) || "";
     var act = _normActPhotoKey(actRaw);
-    if (typeof navigator === "undefined" || navigator.onLine !== false) {
-      var isAr = /[\u0600-\u06FF]/.test(name);
-      var actHint = isAr ? (_MGR_ACT_HINT_AR[act] || "") : (_MGR_ACT_HINT_EN[act] || "");
-      var cat = String((p && p.category) || "").trim();
-      var safeCat = (cat && !/^(عام|أصناف عامة|general)$/i.test(cat)) ? cat : "";
-      var studio = isAr ? "منتج خلفية بيضاء" : "product isolated white background";
-      var q = [name, safeCat || actHint, studio].filter(Boolean).join(" ").trim();
-      return "https://tse2.mm.bing.net/th?q=" + encodeURIComponent(q) + "&w=260&h=260&c=7&rs=1&p=0";
-    }
     var txt = name + " " + String((p && p.category) || "");
     var chosen = "";
     if (act && act !== "other" && _ACT_PHOTO_RULES[act]) {
@@ -576,7 +569,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.265";
+const MAVRO_APP_VERSION = "48.8.266";
 const MAVRO_REQUIRED_NATIVE_CODE = 4808209;
 const MAVRO_NATIVE_APK_URL = "https://github.com/OmarZ11511/Mavro-Updates/raw/main/MAVRO-Manager-RELEASE.apk";
 
