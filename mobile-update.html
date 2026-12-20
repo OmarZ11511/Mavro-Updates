@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.287';
+  var BUNDLED_VER = '48.8.288';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
     var otaVer = localStorage.getItem('mavro_ota_ver') || '';
@@ -671,7 +671,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.287";
+const MAVRO_APP_VERSION = "48.8.288";
 const MAVRO_REQUIRED_NATIVE_CODE = 4808209;
 const MAVRO_NATIVE_APK_URL = "https://github.com/OmarZ11511/Mavro-Updates/raw/main/MAVRO-Manager-RELEASE.apk";
 
@@ -2600,7 +2600,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         };
         state.licenseInfo = info;
         try { localStorage.setItem("mavro_mgr_license_info", JSON.stringify(info)); } catch(e){}
-        if (state.tab === "home" && !isUserTyping()) render();
+        if (((state.tab === "manage" && !state.manageSub) || state.tab === "home") && !isUserTyping()) render();
       }
     }).catch(function(){});
   }
@@ -2661,7 +2661,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
   }
   async function loadTab(tabName, force){
     if (!state.baseUrl || !state.pairToken || !state.user) return;
-    if (tabName === "home") _refreshManagerLicenseInfo(Boolean(force));
+    if (tabName === "home" || tabName === "manage") _refreshManagerLicenseInfo(Boolean(force));
     if (inFlight && !force) return;
     inFlight = true;
     var showSpinner = Boolean(force || !state.lastSync);
@@ -7347,7 +7347,6 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 
 
     if (state.tab === "home"){
-      bodyHtml += _buildHomeLicenseBadgeHtml();
       var periods = [["all","الكل"],["today","اليوم"],["week","أسبوع"],["month","شهر"],["year","سنة"]];
       bodyHtml += '<div class="pills">' + periods.map(function(p){
         return '<button class="pill '+(state.period===p[0]?'active':'')+'" onclick="_mavro.setPeriod(\''+p[0]+'\')">'+p[1]+'</button>';
@@ -8021,6 +8020,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       ];
       if (!state.manageSub) {
         bodyHtml += '<div class="card" style="padding:10px 13px;margin-bottom:11px"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap"><div style="min-width:0"><div style="font-weight:900;font-size:13px;white-space:nowrap">🚀 تحديثات التطبيق</div><div class="muted" dir="ltr" style="font-size:11px;font-weight:800;text-align:right">v'+MAVRO_APP_VERSION+'</div></div><button type="button" class="btn-sm btn-blue" style="padding:8px 14px;font-weight:900;white-space:nowrap;flex-shrink:0" onclick="_mavro.checkApkUpdate()">⚡ فحص التحديث</button></div></div>';
+        bodyHtml += _buildHomeLicenseBadgeHtml();
         bodyHtml += '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px">' +
           manageHubItems.map(function(it){
             return '<button type="button" onclick="_mavro.setManageSub(\''+it.id+'\')" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:14px 6px;border-radius:18px;border:1.5px solid '+it.brd+';background:'+it.bg+';color:var(--txt);cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.10);min-height:102px">' +
@@ -9765,4 +9765,4 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </body>
 </html>
 
-<!-- MAVRO-OTA-SIG:vAdGPqo892da6ML5VPv5S0lz0RzgyZWODAiOkXHKhHjd54A3GjmvkC2nlrC01nQTP223d-8d8G6bfTEaXvt3DA -->
+<!-- MAVRO-OTA-SIG:CyWe6zKgfs7N5km3wlzgr2YB8uw4htgLyhECtltQDpzweiP-SiPESb4VhyDYpviR8eLx4RlGH19QlGjDeRMfCg -->
