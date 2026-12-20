@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '2.0.99';
+  var BUNDLED_VER = '2.0.100';
   window.__MAVRO_SOLO_OTA_MARKER__ = 'MAVRO_SOLO_STANDALONE_ONLY';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
@@ -367,7 +367,7 @@ body.light{--mut:#475569;--c-green:#047857;--c-blue:#1d4ed8;--c-amber:#b45309;--
 (function () {
   "use strict";
 
-  var SOLO_VERSION = "2.0.99";
+  var SOLO_VERSION = "2.0.100";
   var BEACON_BASE = "https://mavro-beacon.dh85023.workers.dev";
   var PUBLIC_KEY_SPKI_B64 = "MCowBQYDK2VwAyEAaGfjzqREZBpNLnIGiq4ipjbLYdW/tr6je3gGBDkYwRA=";
   var TRIAL_DAYS = 0;
@@ -3427,7 +3427,7 @@ body.light{--mut:#475569;--c-green:#047857;--c-blue:#1d4ed8;--c-amber:#b45309;--
 
   function renderManageLicenseCardHtml() {
     return _renderSoloBurgundyLicenseBannerHtml() +
-      '<div class="card" style="padding:10px 13px;margin-bottom:11px">' +
+      '<div class="card" style="padding:10px 13px;margin-bottom:12px">' +
         '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap">' +
           '<div style="min-width:0">' +
             '<div style="font-weight:900;font-size:13px;white-space:nowrap">🚀 تحديثات التطبيق</div>' +
@@ -3435,13 +3435,6 @@ body.light{--mut:#475569;--c-green:#047857;--c-blue:#1d4ed8;--c-amber:#b45309;--
           '</div>' +
           '<button type="button" class="btn-sm btn-blue" style="padding:8px 14px;font-weight:900;white-space:nowrap;flex-shrink:0" onclick="if(window._mavro&&window._mavro.checkApkUpdate)window._mavro.checkApkUpdate()">⚡ فحص التحديث</button>' +
         '</div>' +
-      '</div>' +
-      '<div class="card" style="padding:10px 12px;margin-bottom:12px">' +
-        '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
-          '<button type="button" class="btn-sm" style="width:100%;padding:10px 8px;border-radius:12px;background:linear-gradient(135deg,#059669,#0d9488);color:#fff;font-weight:900;font-size:12.5px;justify-content:center" onclick="window.__MAVRO_SOLO_ENGINE__.exportBackup()">💾 نسخ احتياطي</button>' +
-          '<button type="button" class="btn-sm" style="width:100%;padding:10px 8px;border-radius:12px;background:var(--sub);border:1.5px solid var(--brd);color:var(--txt);font-weight:900;font-size:12.5px;justify-content:center" onclick="window.__MAVRO_SOLO_ENGINE__.triggerImport()">📥 استعادة</button>' +
-        '</div>' +
-        '<input id="soloBackupFileInp" type="file" accept=".json" style="display:none" onchange="window.__MAVRO_SOLO_ENGINE__.importBackup(this)"/>' +
       '</div>';
   }
 
@@ -4038,7 +4031,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO SOLO v2.0.88 (Standalone Offline POS)
-const MAVRO_APP_VERSION = "2.0.99";
+const MAVRO_APP_VERSION = "2.0.100";
 const MAVRO_REQUIRED_NATIVE_CODE = 4808209;
 const MAVRO_NATIVE_APK_URL = "";
 
@@ -10950,16 +10943,33 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           { id: "customers", mod: "customers", ic: "👥", t: "العملاء", bg: "linear-gradient(135deg,#0891b2,#0284c7)" },
           { id: "suppliers", mod: "purchases", ic: "🚚", t: "الموردين", bg: "linear-gradient(135deg,#16a34a,#15803d)" },
           { id: "drivers", mod: "delivery", ic: "🏍️", t: "المناديب", bg: "linear-gradient(135deg,#9333ea,#7e22ce)" },
-          { id: "categories", mod: "inventory", ic: "🗂️", t: "الأقسام", bg: "linear-gradient(135deg,#334155,#1e293b)" }
+          { id: "categories", mod: "inventory", ic: "🗂️", t: "الأقسام", bg: "linear-gradient(135deg,#334155,#1e293b)" },
+          { id: "backup", ic: "💾", t: "النسخ الاحتياطي", bg: "linear-gradient(135deg,#0d9488,#059669)" }
         ].filter(function(hi){ return !hi.mod || isModEnabled(hi.mod); });
         bodyHtml += '<div class="mgmt-hub">' + hubItems.map(function(hi){
           return '<button type="button" class="mgmt-tile" style="background:'+hi.bg+'" onclick="_mavro.setManageSub(\''+hi.id+'\')"><div class="mgmt-tile-ic">'+hi.ic+'</div><div class="mgmt-tile-t">'+hi.t+'</div></button>';
         }).join("") + '</div>';
       } else {
-        var subTitles = { wallets: "💳 المحافظ والشحن (فوري)", employees: "👷 الموظفين", printers: "🖨️ الطابعات", accounts: "🔑 حسابات الدخول", expenses: "💸 المصروفات", customers: "👥 العملاء", suppliers: "🚚 الموردين", drivers: "🏍️ المناديب", categories: "🗂️ الأقسام" };
+        var subTitles = { wallets: "💳 المحافظ والشحن (فوري)", employees: "👷 الموظفين", printers: "🖨️ الطابعات", accounts: "🔑 حسابات الدخول", expenses: "💸 المصروفات", customers: "👥 العملاء", suppliers: "🚚 الموردين", drivers: "🏍️ المناديب", categories: "🗂️ الأقسام", backup: "💾 النسخ الاحتياطي والاستعادة" };
         bodyHtml += '<div class="inv-back" style="margin-bottom:10px"><button type="button" class="btn-sm btn-blue" onclick="_mavro.setManageSub(\'hub\')">→ رجوع للإدارة</button><strong style="font-size:14px">'+(subTitles[curMSub] || "الإدارة")+'</strong></div>';
       }
-      if (curMSub === "wallets") {
+      if (curMSub === "backup") {
+        bodyHtml += '<div class="card" style="background:linear-gradient(135deg,#0f766e,#059669);color:#fff;border:none;padding:16px">' +
+          '<div style="font-size:15px;font-weight:900">💾 النسخ الاحتياطي والاستعادة (أوفلاين 100%)</div>' +
+          '<div style="font-size:12px;opacity:.92;margin-top:5px;line-height:1.6">احفظ نسخة كاملة من جميع بيانات محلك على جهازك (الأصناف، الفواتير، العملاء، الموردين، الورديات، المحافظ، المصروفات، وحسابات الدخول) واسترجعها في أي وقت بضغطة واحدة.</div>' +
+        '</div>' +
+        '<div class="card" style="padding:15px;margin-bottom:11px">' +
+          '<div style="font-weight:900;font-size:14px;margin-bottom:6px">📤 تصدير نسخة احتياطية كاملة</div>' +
+          '<div class="muted" style="font-size:12px;line-height:1.55;margin-bottom:12px">ينشئ ملف JSON محفوظ على موبايلك يمكنك إرساله لواتساب أو جوجل درايف للاحتفاظ به بأمان.</div>' +
+          '<button type="button" class="btn" style="width:100%;margin:0;padding:12px;border-radius:13px;background:linear-gradient(135deg,#059669,#0d9488);font-weight:900;font-size:13.5px" onclick="window.__MAVRO_SOLO_ENGINE__.exportBackup()">💾 حفظ نسخة احتياطية الآن</button>' +
+        '</div>' +
+        '<div class="card" style="padding:15px">' +
+          '<div style="font-weight:900;font-size:14px;margin-bottom:6px">📥 استعادة نسخة احتياطية سابقة</div>' +
+          '<div class="muted" style="font-size:12px;line-height:1.55;margin-bottom:12px">اختر ملف النسخة الاحتياطية (.json) لاسترجاع جميع بياناتك بالكامل. يُنصح بأخذ نسخة حالية قبل الاستعادة.</div>' +
+          '<button type="button" class="btn-sm" style="width:100%;padding:12px;border-radius:13px;background:var(--sub);border:1.5px solid var(--brd);color:var(--txt);font-weight:900;font-size:13.5px;justify-content:center" onclick="window.__MAVRO_SOLO_ENGINE__.triggerImport()">📥 اختيار ملف النسخة والاستعادة</button>' +
+          '<input id="soloBackupFileInp" type="file" accept=".json" style="display:none" onchange="window.__MAVRO_SOLO_ENGINE__.importBackup(this)"/>' +
+        '</div>';
+      } else if (curMSub === "wallets") {
         var fwList = Array.isArray(state.fawryWallets) ? state.fawryWallets : [];
         var fwTxs = Array.isArray(state.fawryTxs) ? state.fawryTxs : [];
         var fwSum = state.fawrySummary || { totalBalance: fwList.reduce(function(a,w){ return a + Number(w.balance||0); }, 0), todayFeeProfit: 0, todayCount: 0 };
@@ -12341,7 +12351,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     }
     return 0;
   }
-  var MAVRO_SOLO_OTA_VERSION = "2.0.99";
+  var MAVRO_SOLO_OTA_VERSION = "2.0.100";
   function _soloGetSupportState() {
     try {
       if (typeof window.__SOLO_GET_SUPPORT_STATE__ === "function") {
@@ -12645,4 +12655,4 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </body>
 </html>
 
-<!-- MAVRO-OTA-SIG:jsHbJvqNKM5u-YvnFMfCMesPth6lzvzlEEOIw4p8Zlb6XK71IZ5BVWNMQqi4qnVWbGWyw_i3IPtp_OMzLwl1CQ -->
+<!-- MAVRO-OTA-SIG:3yImQmcD3PrEw3WajrREzEFRqckHhhUOff_URdYKTYMVSap_yOX3rQYfAmew_D2stVVOopE9xC0-_70coR-VBA -->
