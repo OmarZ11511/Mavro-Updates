@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '2.0.97';
+  var BUNDLED_VER = '2.0.98';
   window.__MAVRO_SOLO_OTA_MARKER__ = 'MAVRO_SOLO_STANDALONE_ONLY';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
@@ -367,7 +367,7 @@ body.light{--mut:#475569;--c-green:#047857;--c-blue:#1d4ed8;--c-amber:#b45309;--
 (function () {
   "use strict";
 
-  var SOLO_VERSION = "2.0.97";
+  var SOLO_VERSION = "2.0.98";
   var BEACON_BASE = "https://mavro-beacon.dh85023.workers.dev";
   var PUBLIC_KEY_SPKI_B64 = "MCowBQYDK2VwAyEAaGfjzqREZBpNLnIGiq4ipjbLYdW/tr6je3gGBDkYwRA=";
   var TRIAL_DAYS = 0;
@@ -3397,6 +3397,34 @@ body.light{--mut:#475569;--c-green:#047857;--c-blue:#1d4ed8;--c-amber:#b45309;--
     '</div>';
   }
 
+  function _renderSoloBurgundyLicenseBannerHtml() {
+    var lic = isLicensed();
+    var st = (DB.license && DB.license.status) || {};
+    var expStr = String(st.expiresAt || "").trim();
+    var t = expStr ? new Date(expStr.length === 10 ? (expStr + "T23:59:59") : expStr).getTime() : NaN;
+    var remainingMs = isFinite(t) ? (t - Date.now()) : NaN;
+    var isLife = Boolean(lic && (st.isLifetime || !expStr || expStr.toUpperCase() === "LIFETIME" || (isFinite(remainingMs) && Math.ceil(remainingMs / 86400000) > 3650)));
+    var tDays = getTrialDaysLeft();
+    var statusText = "🔒 غير مفعّل";
+    var badgeBg = "rgba(244,63,94,.25)";
+    if (lic) {
+      statusText = isLife ? "✅ مفعّل (مدى الحياة)" : ("✅ مفعّل" + (expStr ? " حتى " + expStr : ""));
+      badgeBg = "rgba(16,185,129,.25)";
+    } else if (tDays > 0) {
+      statusText = "⏳ فترة تجريبية (" + tDays + " يوم متبقي)";
+      badgeBg = "rgba(245,158,11,.28)";
+    }
+    return '<div class="card" style="padding:12px 14px;margin-bottom:11px;background:linear-gradient(135deg,#7f1d1d 0%,#9f1239 52%,#4c0519 100%);border:1px solid rgba(251,113,133,.35);color:#fff;box-shadow:0 8px 22px rgba(159,18,57,.28)">' +
+      '<div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap">' +
+        '<div style="min-width:0">' +
+          '<div style="font-weight:900;font-size:13.5px;color:#fff;white-space:nowrap">🛡️ MAVRO SOLO • أوفلاين 100%</div>' +
+          '<div style="display:inline-block;margin-top:5px;padding:3px 9px;border-radius:999px;background:' + badgeBg + ';border:1px solid rgba(255,255,255,.22);font-size:11.5px;font-weight:900;color:#fff">' + statusText + '</div>' +
+        '</div>' +
+        '<button type="button" class="btn-sm" style="padding:9px 14px;border-radius:12px;background:#ffffff;color:#881337;border:none;font-weight:900;font-size:12.5px;white-space:nowrap;flex-shrink:0;box-shadow:0 4px 12px rgba(0,0,0,.22)" onclick="window.__MAVRO_SOLO_ENGINE__.openLicenseModal()">🔐 الترخيص</button>' +
+      '</div>' +
+    '</div>';
+  }
+
   function renderManageLicenseCardHtml() {
     return _renderSoloBurgundyLicenseBannerHtml() +
       '<div class="card" style="padding:10px 13px;margin-bottom:11px">' +
@@ -4010,7 +4038,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO SOLO v2.0.88 (Standalone Offline POS)
-const MAVRO_APP_VERSION = "2.0.97";
+const MAVRO_APP_VERSION = "2.0.98";
 const MAVRO_REQUIRED_NATIVE_CODE = 4808209;
 const MAVRO_NATIVE_APK_URL = "";
 
@@ -12313,7 +12341,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     }
     return 0;
   }
-  var MAVRO_SOLO_OTA_VERSION = "2.0.97";
+  var MAVRO_SOLO_OTA_VERSION = "2.0.98";
   function _soloGetSupportState() {
     try {
       if (typeof window.__SOLO_GET_SUPPORT_STATE__ === "function") {
@@ -12617,4 +12645,4 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </body>
 </html>
 
-<!-- MAVRO-OTA-SIG:Jk6822mYQb_KV4bcpAIOyyR88dDNRAsMAS29Fh9FVTTlz2BTAu328MuLiLXAgFpIkGzZiz4GsRYywTWX9jkQAw -->
+<!-- MAVRO-OTA-SIG:-J9zqfh152rhRvAet3SfhGpZZ-kxXRC8fFe0kYRtaAi12jrea8xS2L6Nit7oqzdTG7wkgoxKBud3N2UcqdzWBQ -->
