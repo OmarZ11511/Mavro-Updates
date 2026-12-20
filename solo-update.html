@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '2.0.89';
+  var BUNDLED_VER = '2.0.90';
   window.__MAVRO_SOLO_OTA_MARKER__ = 'MAVRO_SOLO_STANDALONE_ONLY';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
@@ -367,7 +367,7 @@ body.light{--mut:#475569;--c-green:#047857;--c-blue:#1d4ed8;--c-amber:#b45309;--
 (function () {
   "use strict";
 
-  var SOLO_VERSION = "2.0.89";
+  var SOLO_VERSION = "2.0.90";
   var BEACON_BASE = "https://mavro-beacon.dh85023.workers.dev";
   var PUBLIC_KEY_SPKI_B64 = "MCowBQYDK2VwAyEAaGfjzqREZBpNLnIGiq4ipjbLYdW/tr6je3gGBDkYwRA=";
   var TRIAL_DAYS = 0;
@@ -3302,13 +3302,86 @@ body.light{--mut:#475569;--c-green:#047857;--c-blue:#1d4ed8;--c-amber:#b45309;--
       '</div></div>';
   }
 
+  var _soloLicClockTimer = null;
+  function _ensureSoloLicClockTick() {
+    if (_soloLicClockTimer) return;
+    _soloLicClockTimer = setInterval(function(){
+      var el = document.getElementById("soloLicCountdownClock");
+      if (!el) return;
+      var expMs = Number(el.getAttribute("data-exp-ms") || 0);
+      if (!isFinite(expMs) || expMs <= 0) return;
+      var rem = expMs - Date.now();
+      if (rem <= 0) { el.textContent = "00:00:00"; return; }
+      var totalSec = Math.max(0, Math.floor(rem / 1000));
+      var hrs = Math.floor(totalSec / 3600);
+      var mins = Math.floor((totalSec % 3600) / 60);
+      var secs = totalSec % 60;
+      var pad = function(n){ return (n < 10 ? "0" : "") + n; };
+      el.textContent = pad(hrs) + ":" + pad(mins) + ":" + pad(secs);
+    }, 1000);
+  }
+  function _renderSoloBurgundyLicenseBannerHtml() {
+    var lic = isLicensed();
+    var cardStyle = "margin:0 0 10px;padding:11px 14px;border-radius:15px;background:linear-gradient(135deg,#881337,#9f1239,#7f1d1d);border:1.5px solid rgba(251,113,133,.45);box-shadow:0 6px 18px rgba(136,19,55,.28);color:#ffffff;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:nowrap";
+    var pillStyle = "flex-shrink:0;padding:4px 10px;border-radius:999px;background:rgba(0,0,0,.26);border:1px solid rgba(255,255,255,.22);color:#ffffff;font-size:11.5px;font-weight:900;white-space:nowrap";
+    if (!lic) {
+      var tDays = getTrialDaysLeft();
+      if (tDays > 0) {
+        var tdTxt = tDays === 1 ? "يوم" : tDays === 2 ? "يومين" : tDays <= 10 ? (tDays + " أيام") : (tDays + " يوم");
+        return '<div style="'+cardStyle+'">' +
+          '<div style="display:flex;align-items:center;gap:7px;min-width:0;color:#ffffff;font-size:13px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span>⏳</span><span>نسخة تجريبية — متبقي '+tdTxt+'</span></div>' +
+          '<span style="'+pillStyle+'">تجريبي</span>' +
+        '</div>';
+      }
+      return "";
+    }
+    var st = (DB.license && DB.license.status) || {};
+    var expStr = String(st.expiresAt || "").trim();
+    var t = expStr ? new Date(expStr.length === 10 ? (expStr + "T23:59:59") : expStr).getTime() : NaN;
+    var hasExactExpiry = isFinite(t);
+    var remainingMs = hasExactExpiry ? (t - Date.now()) : NaN;
+    var isLife = Boolean(st.isLifetime) || !expStr || expStr.toUpperCase() === "LIFETIME";
+    if (!isLife && isFinite(remainingMs) && Math.ceil(remainingMs / 86400000) > 3650) isLife = true;
+    if (isLife) {
+      return '<div style="'+cardStyle+'">' +
+        '<div style="display:flex;align-items:center;gap:7px;min-width:0;color:#ffffff;font-size:13px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span>♾️</span><span>نسخة دائمة (مدى الحياة)</span></div>' +
+        '<span style="'+pillStyle+'">مفعّل ✓</span>' +
+      '</div>';
+    }
+    if (!isFinite(remainingMs)) return "";
+    if (remainingMs <= 0) {
+      return '<div style="'+cardStyle+'">' +
+        '<div style="display:flex;align-items:center;gap:7px;min-width:0;color:#ffffff;font-size:13px;font-weight:900;white-space:nowrap"><span>⚠️</span><span>انتهى الاشتراك</span></div>' +
+      '</div>';
+    }
+    if (remainingMs <= 86400000) {
+      _ensureSoloLicClockTick();
+      var totalSec = Math.max(0, Math.floor(remainingMs / 1000));
+      var hrs = Math.floor(totalSec / 3600);
+      var mins = Math.floor((totalSec % 3600) / 60);
+      var secs = totalSec % 60;
+      var pad = function(n){ return (n < 10 ? "0" : "") + n; };
+      var timerStr = pad(hrs) + ":" + pad(mins) + ":" + pad(secs);
+      return '<div style="'+cardStyle+'">' +
+        '<div style="display:flex;align-items:center;gap:7px;min-width:0;color:#ffffff;font-size:12.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span>⏱️</span><span>سوف ينتهي الترخيص خلال</span></div>' +
+        '<span id="soloLicCountdownClock" data-exp-ms="'+String(t)+'" dir="ltr" style="'+pillStyle+';font-family:monospace;letter-spacing:1px">'+timerStr+'</span>' +
+      '</div>';
+    }
+    var days = Math.ceil(remainingMs / 86400000);
+    var dTxt = days === 1 ? "يوم" : days === 2 ? "يومين" : days <= 10 ? (days + " أيام") : (days + " يوم");
+    var shortDate = expStr.slice(0, 10);
+    return '<div style="'+cardStyle+'">' +
+      '<div style="display:flex;align-items:center;gap:7px;min-width:0;color:#ffffff;font-size:13px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span>'+(days <= 3 ? '⚠️' : '🛡️')+'</span><span>ينتهي الاشتراك بعد '+dTxt+'</span></div>' +
+      (shortDate ? '<span dir="ltr" style="'+pillStyle+'">'+esc(shortDate)+'</span>' : '') +
+    '</div>';
+  }
   function renderManageLicenseCardHtml() {
     var lic = isLicensed();
     var days = getTrialDaysLeft();
     var badge = lic
       ? '<span style="color:#059669;font-weight:900">✅ مفعّل (' + esc(DB.license.status.expiresAt) + ')</span>'
       : '<span style="color:#e11d48;font-weight:900">🔒 غير مفعّل</span>';
-    return '<div class="card" style="padding:14px;margin-bottom:12px">' +
+    return _renderSoloBurgundyLicenseBannerHtml() + '<div class="card" style="padding:14px;margin-bottom:12px">' +
       '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
         '<div style="min-width:0">' +
           '<div style="font-weight:900;font-size:14px">🛡️ MAVRO SOLO v' + SOLO_VERSION + ' • أوفلاين 100%</div>' +
@@ -3836,7 +3909,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO SOLO v2.0.88 (Standalone Offline POS)
-const MAVRO_APP_VERSION = "2.0.88";
+const MAVRO_APP_VERSION = "2.0.90";
 const MAVRO_REQUIRED_NATIVE_CODE = 4808209;
 const MAVRO_NATIVE_APK_URL = "";
 
@@ -12139,7 +12212,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     }
     return 0;
   }
-  var MAVRO_SOLO_OTA_VERSION = "2.0.89";
+  var MAVRO_SOLO_OTA_VERSION = "2.0.90";
   function _soloGetSupportState() {
     try {
       if (typeof window.__SOLO_GET_SUPPORT_STATE__ === "function") {
@@ -12427,4 +12500,4 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </body>
 </html>
 
-<!-- MAVRO-OTA-SIG:00Y-vF04Wc5_1WwJ6KRYsTxpahNbFMUUOZJCE3uWrIxYke0m0EGnUwur3D2r9D_XqIukOzJnczUCE4jyafyTBw -->
+<!-- MAVRO-OTA-SIG:kKyBRNZlLy1I5V-Px6L5Z-LyJX3tPaTmmukd75C0R_MR_jQrD914RS9SgdD_v6cULWcn99lYf4i2Fjw5_gTEAg -->
