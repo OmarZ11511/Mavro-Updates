@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '2.0.91';
+  var BUNDLED_VER = '2.0.92';
   window.__MAVRO_SOLO_OTA_MARKER__ = 'MAVRO_SOLO_STANDALONE_ONLY';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
@@ -367,7 +367,7 @@ body.light{--mut:#475569;--c-green:#047857;--c-blue:#1d4ed8;--c-amber:#b45309;--
 (function () {
   "use strict";
 
-  var SOLO_VERSION = "2.0.91";
+  var SOLO_VERSION = "2.0.92";
   var BEACON_BASE = "https://mavro-beacon.dh85023.workers.dev";
   var PUBLIC_KEY_SPKI_B64 = "MCowBQYDK2VwAyEAaGfjzqREZBpNLnIGiq4ipjbLYdW/tr6je3gGBDkYwRA=";
   var TRIAL_DAYS = 0;
@@ -3909,7 +3909,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO SOLO v2.0.88 (Standalone Offline POS)
-const MAVRO_APP_VERSION = "2.0.91";
+const MAVRO_APP_VERSION = "2.0.92";
 const MAVRO_REQUIRED_NATIVE_CODE = 4808209;
 const MAVRO_NATIVE_APK_URL = "";
 
@@ -12212,7 +12212,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     }
     return 0;
   }
-  var MAVRO_SOLO_OTA_VERSION = "2.0.91";
+  var MAVRO_SOLO_OTA_VERSION = "2.0.92";
   function _soloGetSupportState() {
     try {
       if (typeof window.__SOLO_GET_SUPPORT_STATE__ === "function") {
@@ -12259,10 +12259,15 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       return;
     }
     if (_otaBusy) {
-      if (manual) toast("🔍 جاري التحقق من تحديثات MAVRO SOLO...");
+      if (manual) {
+        window.__soloOtaManualPending = true;
+        toast("🔍 جاري التحقق من تحديثات MAVRO SOLO...");
+      }
       return;
     }
     _otaBusy = true;
+    window.__soloOtaManualPending = Boolean(manual);
+    var _isManual = function(){ return Boolean(manual || window.__soloOtaManualPending); };
     if (manual) {
       if (typeof navigator !== "undefined" && navigator.onLine === false) {
         _otaBusy = false;
@@ -12299,12 +12304,13 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               var candVer = vm ? String(vm[1] || "").trim() : "";
               if (!html) html = txt;
               if (candVer && cmpMavroVer(candVer, MAVRO_SOLO_OTA_VERSION) > 0) { html = txt; break; }
+              if (sha && ui < 2 && candVer) break;
             }
           }
         } catch(e){}
       }
       if (!html) {
-        if (manual) toast("✅ تطبيق MAVRO SOLO يعمل على أحدث إصدار متوفر (v" + MAVRO_SOLO_OTA_VERSION + ")");
+        if (_isManual()) toast("✅ تطبيق MAVRO SOLO يعمل على أحدث إصدار متوفر (v" + MAVRO_SOLO_OTA_VERSION + ")");
         return;
       }
       function _validateOtaSyntax(rawHtml) {
@@ -12325,7 +12331,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var badVer = "";
       try { badVer = localStorage.getItem("mavro_solo_ota_bad_ver") || ""; } catch(e){}
       if (latestVer && badVer && cmpMavroVer(latestVer, badVer) <= 0) {
-        if (manual) toast("✅ تطبيق MAVRO SOLO يعمل على آخر إصدار مستقر (v" + MAVRO_SOLO_OTA_VERSION + ")");
+        if (_isManual()) toast("✅ تطبيق MAVRO SOLO يعمل على آخر إصدار مستقر (v" + MAVRO_SOLO_OTA_VERSION + ")");
       } else if (latestVer && cmpMavroVer(latestVer, MAVRO_SOLO_OTA_VERSION) > 0) {
       async function _verifyOtaEd25519(rawHtml) {
         try {
@@ -12357,29 +12363,30 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         } catch(e) { return false; }
       }
         if (!(await _verifyOtaEd25519(html))) {
-          if (manual) toast("🛡️ تم رفض التحديث: التوقيع الرقمي Ed25519 مفقود أو غير صالح");
+          if (_isManual()) toast("🛡️ تم رفض التحديث: التوقيع الرقمي Ed25519 مفقود أو غير صالح");
         } else if (!_validateOtaSyntax(html)) {
-          if (manual) toast("🛡️ تم رفض ملف تحديث غير مكتمل لحماية بياناتك");
+          if (_isManual()) toast("🛡️ تم رفض ملف تحديث غير مكتمل لحماية بياناتك");
         } else {
           _pendingOtaHtml = html;
           state.apkUpdate = { version: latestVer, applying: false };
           var isSoloOutside = Boolean(window.__MAVRO_SOLO_ENGINE__ && ((window.__MAVRO_SOLO_ENGINE__.isLocked && window.__MAVRO_SOLO_ENGINE__.isLocked()) || (window.__MAVRO_SOLO_ENGINE__.isOnboarded && !window.__MAVRO_SOLO_ENGINE__.isOnboarded())));
-          if (manual || isSoloOutside || (!isUserTyping() && !state.posCheckoutModal && !state.posReceipt && !state.suppliersModal)) {
+          if (_isManual() || isSoloOutside || (!isUserTyping() && !state.posCheckoutModal && !state.posReceipt && !state.suppliersModal)) {
             try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch(_b){}
             toast("🚀 تم العثور على تحديث جديد لـ MAVRO SOLO (v" + latestVer + ") — جاري التثبيت فوراً...");
             setTimeout(function(){ applyOtaUpdate(); }, 600);
           } else {
             render();
-            if (manual) toast("🚀 يتوفر إصدار جديد لـ MAVRO SOLO جاهز للتثبيت (v" + latestVer + ")");
+            if (_isManual()) toast("🚀 يتوفر إصدار جديد لـ MAVRO SOLO جاهز للتثبيت (v" + latestVer + ")");
           }
         }
-      } else if (manual) {
+      } else if (_isManual()) {
         toast("✅ تطبيق MAVRO SOLO محدّث بالفعل على آخر إصدار (v" + MAVRO_SOLO_OTA_VERSION + ")");
       }
     } catch(e) {
-      if (manual) toast("⏳ لم نتمكن من التحقق حالياً — يرجى المحاولة مرة أخرى بعد قليل");
+      if (_isManual()) toast("⏳ لم نتمكن من التحقق حالياً — يرجى المحاولة مرة أخرى بعد قليل");
     } finally {
       _otaBusy = false;
+      window.__soloOtaManualPending = false;
     }
   }
   function applyOtaUpdate() {
@@ -12500,4 +12507,4 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </body>
 </html>
 
-<!-- MAVRO-OTA-SIG:pKf-MCBaPdmzg2qVMp1nNpQ4iCcagBZHEIBLYVsRnQYD1qv2DxBlqYvv7dTYCBbShsifQ_stnVI5iPN8Dtk1BA -->
+<!-- MAVRO-OTA-SIG:4oUgLOMV79mBe5v8tRcgLyN449SIVbhk7w_kMJgFhR74nPBfG5JPP-l4VoW35hx_dUT28up8rLGsaDnBTXIZAw -->

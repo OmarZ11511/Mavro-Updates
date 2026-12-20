@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.289';
+  var BUNDLED_VER = '48.8.290';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
     var otaVer = localStorage.getItem('mavro_ota_ver') || '';
@@ -671,7 +671,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.289";
+const MAVRO_APP_VERSION = "48.8.290";
 const MAVRO_REQUIRED_NATIVE_CODE = 4808209;
 const MAVRO_NATIVE_APK_URL = "https://github.com/OmarZ11511/Mavro-Updates/raw/main/MAVRO-Manager-RELEASE.apk";
 
@@ -9513,10 +9513,15 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       return;
     }
     if (_otaBusy) {
-      if (manual) toast("🔍 جاري التحقق من التحديثات...");
+      if (manual) {
+        window.__mavroOtaManualPending = true;
+        toast("🔍 جاري التحقق من التحديثات...");
+      }
       return;
     }
     _otaBusy = true;
+    window.__mavroOtaManualPending = Boolean(manual);
+    var _isManual = function(){ return Boolean(manual || window.__mavroOtaManualPending); };
     if (manual) {
       if (typeof navigator !== "undefined" && navigator.onLine === false) {
         _otaBusy = false;
@@ -9567,12 +9572,13 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
                 bestVerFound = candVer;
               }
               if (candVer && cmpMavroVer(candVer, MAVRO_APP_VERSION) > 0) break;
+              if (sha && ui < 2 && candVer) break;
             }
           }
         } catch(e){}
       }
       if (!html) {
-        if (manual) toast("⏳ لم نتمكن من التحقق حالياً — يرجى المحاولة مرة أخرى بعد قليل");
+        if (_isManual()) toast("⏳ لم نتمكن من التحقق حالياً — يرجى المحاولة مرة أخرى بعد قليل");
         return;
       }
       function _validateOtaSyntax(rawHtml) {
@@ -9593,7 +9599,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var badVer = "";
       try { badVer = localStorage.getItem("mavro_ota_bad_ver") || ""; } catch(e){}
       if (latestVer && badVer && cmpMavroVer(latestVer, badVer) <= 0) {
-        if (manual) toast("✅ تطبيقك يعمل على آخر إصدار مستقر (v" + MAVRO_APP_VERSION + ")");
+        if (_isManual()) toast("✅ تطبيقك يعمل على آخر إصدار مستقر (v" + MAVRO_APP_VERSION + ")");
       } else if (latestVer && cmpMavroVer(latestVer, MAVRO_APP_VERSION) > 0) {
       async function _verifyOtaEd25519(rawHtml) {
         try {
@@ -9625,29 +9631,30 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         } catch(e) { return false; }
       }
         if (!(await _verifyOtaEd25519(html))) {
-          if (manual) toast("🛡️ تم رفض التحديث: التوقيع الرقمي Ed25519 مفقود أو غير صالح");
+          if (_isManual()) toast("🛡️ تم رفض التحديث: التوقيع الرقمي Ed25519 مفقود أو غير صالح");
         } else if (!_validateOtaSyntax(html)) {
-          if (manual) toast("🛡️ تم رفض ملف تحديث غير مكتمل لحماية تطبيقك — سيبقى التطبيق مستقراً");
+          if (_isManual()) toast("🛡️ تم رفض ملف تحديث غير مكتمل لحماية تطبيقك — سيبقى التطبيق مستقراً");
         } else {
           _pendingOtaHtml = html;
           state.apkUpdate = { version: latestVer, applying: false };
           var isOutsideScreen = (!state.baseUrl || !state.pairToken || !state.user);
-          if (manual || isOutsideScreen || (!isUserTyping() && !state.posCheckoutModal && !state.posReceipt && !state.suppliersModal)) {
+          if (_isManual() || isOutsideScreen || (!isUserTyping() && !state.posCheckoutModal && !state.posReceipt && !state.suppliersModal)) {
             try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch(_b){}
             toast("🚀 تم العثور على تحديث جديد (v" + latestVer + ") — جاري التثبيت فوراً...");
             setTimeout(function(){ applyOtaUpdate(); }, 600);
           } else {
             render();
-            if (manual) toast("🚀 يتوفر إصدار جديد جاهز للتثبيت (v" + latestVer + ")");
+            if (_isManual()) toast("🚀 يتوفر إصدار جديد جاهز للتثبيت (v" + latestVer + ")");
           }
         }
-      } else if (manual) {
+      } else if (_isManual()) {
         toast("✅ تطبيقك محدّث بالفعل على آخر إصدار متوفر (v" + MAVRO_APP_VERSION + ")");
       }
     } catch(e) {
-      if (manual) toast("⏳ لم نتمكن من التحقق حالياً — يرجى المحاولة مرة أخرى بعد قليل");
+      if (_isManual()) toast("⏳ لم نتمكن من التحقق حالياً — يرجى المحاولة مرة أخرى بعد قليل");
     } finally {
       _otaBusy = false;
+      window.__mavroOtaManualPending = false;
     }
   }
   function applyOtaUpdate() {
@@ -9779,4 +9786,4 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </body>
 </html>
 
-<!-- MAVRO-OTA-SIG:Yh4O4CpxjP3nFvayYPkqbHYUP4JPbQkeurwqXyvn3Xw0AxajZEu05rLlmgPm358uzPblrzA-QqQM80dslTw0AA -->
+<!-- MAVRO-OTA-SIG:2bL3yXmayeBQXVM-C4XfMcLkvXDjnNV2_aKYwRTyNGv8po3AQrvuz21eBWZcuyL4e8TVFL2x5OaF0CAKBWJ5BQ -->
