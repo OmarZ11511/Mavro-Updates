@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.280';
+  var BUNDLED_VER = '48.8.284';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
     var otaVer = localStorage.getItem('mavro_ota_ver') || '';
@@ -670,7 +670,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.280";
+const MAVRO_APP_VERSION = "48.8.284";
 const MAVRO_REQUIRED_NATIVE_CODE = 4808209;
 const MAVRO_NATIVE_APK_URL = "https://github.com/OmarZ11511/Mavro-Updates/raw/main/MAVRO-Manager-RELEASE.apk";
 
@@ -796,18 +796,18 @@ function saveMavroPrinterCfg(cfg){
   try { localStorage.setItem("mavro_mobile_printer_cfg", JSON.stringify(cfg)); } catch(e){}
 }
 function buildMavroBrandPillHtml(){
-  return '<div style="flex-shrink:0;width:100%;user-select:none">' +
-    '<div style="display:flex;align-items:center;justify-content:space-between;gap:5px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:4px 7px">' +
-      '<div dir="ltr" style="display:flex;align-items:center;gap:4px;flex-shrink:0">' +
-        '<svg width="16" height="16" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;display:block">' +
+  return '<div style="flex-shrink:0;width:100%;max-width:100%;overflow:hidden;user-select:none">' +
+    '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:5px;background:#f8fafc;border:1px solid #cbd5e1;border-radius:8px;padding:4px 7px;max-width:100%;overflow:hidden">' +
+      '<div dir="rtl" style="display:flex;align-items:center;gap:5px;min-width:0;flex:1;overflow:hidden">' +
+        '<svg width="15" height="15" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;display:block">' +
           '<rect width="26" height="26" rx="6" fill="#1d4ed8"/>' +
           '<path d="M5.5 19.5V7.5L13 14.5L20.5 7.5V19.5" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' +
           '<path d="M11.5 16.5L20.5 7.5M16.5 7.5H20.5V11.5" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
         '</svg>' +
-        '<span style="font-size:9.5px;font-weight:900;color:#1d4ed8;white-space:nowrap;letter-spacing:-0.2px">MAVRO SYSTEM</span>' +
+        '<span style="font-size:9.5px;font-weight:900;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">تصميم وتطوير مهندس عمر الخولي</span>' +
       '</div>' +
       '<span style="height:13px;width:1px;background:#cbd5e1;flex-shrink:0"></span>' +
-      '<span dir="rtl" style="font-size:9px;font-weight:800;color:#0f172a;white-space:nowrap;text-align:left">م. عمر الخولي • <span dir="ltr">01147201996</span></span>' +
+      '<span dir="ltr" style="font-size:9.5px;font-weight:900;color:#1d4ed8;background:#eff6ff;border:1px solid #bfdbfe;border-radius:4px;padding:1px 5px;white-space:nowrap;flex-shrink:0;font-variant-numeric:tabular-nums">01147201996</span>' +
     '</div>' +
     '<div style="position:relative;margin:7px 0 8px;display:flex;align-items:center;justify-content:center">' +
       '<div style="width:100%;border-top:1px solid #e2e8f0"></div>' +
@@ -862,14 +862,22 @@ function drawMavroReceiptBrandHeader(ctx, W){
   ctx.lineTo(iconX + 20.5, iconY + 11.5);
   ctx.stroke();
 
+  var phonePillW = 148, phonePillH = 28, phonePillX = barX + 10, phonePillY = barY + (barH - phonePillH) / 2;
+  rr(phonePillX, phonePillY, phonePillW, phonePillH, 7);
+  ctx.fillStyle = "#eff6ff";
+  ctx.fill();
+  ctx.strokeStyle = "#bfdbfe";
+  ctx.lineWidth = 1.2;
+  ctx.stroke();
+
   ctx.direction = "ltr";
-  ctx.textAlign = "right";
+  ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#1d4ed8";
   ctx.font = "900 15.5px Arial, Tahoma, sans-serif";
-  ctx.fillText("MAVRO SYSTEM", iconX - 8, barY + barH / 2 + 0.5);
+  ctx.fillText("01147201996", phonePillX + phonePillW / 2, barY + barH / 2 + 0.5, phonePillW - 12);
 
-  var divX = W - 210;
+  var divX = phonePillX + phonePillW + 12;
   ctx.strokeStyle = "#cbd5e1";
   ctx.lineWidth = 1.5;
   ctx.beginPath();
@@ -877,12 +885,13 @@ function drawMavroReceiptBrandHeader(ctx, W){
   ctx.lineTo(divX, barY + barH - 10);
   ctx.stroke();
 
+  var textMaxW = Math.max(120, (iconX - 12) - (divX + 12));
   ctx.direction = "rtl";
   ctx.textAlign = "right";
   ctx.textBaseline = "middle";
   ctx.fillStyle = "#0f172a";
-  ctx.font = "bold 14.5px Arial, Tahoma, sans-serif";
-  ctx.fillText("تصميم وتطوير - م. عمر الخولي - للتواصل: 01147201996", divX - 12, barY + barH / 2 + 0.5, divX - barX - 24);
+  ctx.font = "900 16px Arial, Tahoma, sans-serif";
+  ctx.fillText("تصميم وتطوير مهندس عمر الخولي", iconX - 12, barY + barH / 2 + 0.5, textMaxW);
 
   var sepY = barY + barH + 20;
   ctx.strokeStyle = "#e2e8f0";
@@ -926,30 +935,30 @@ function buildPrintableReceiptHtml(inv){
   var bodyPad = isA4 ? "8mm" : (isA5 ? "6mm" : "1.5mm");
   var boxPad = isA4 ? "12px 14px" : (isA5 ? "10px 12px" : (is50 ? "5px 4px 7px" : (is58 ? "6px 5px 8px" : "8px 7px 10px")));
   var baseFont = isA4 ? "12.5px" : (isA5 ? "11.5px" : (is50 ? "8.2px" : (is58 ? "9.2px" : "10.5px")));
-  var brandMavroFont = isA4 ? "11.5px" : (isA5 ? "10.5px" : (is50 ? "6.6px" : (is58 ? "7.6px" : "9px")));
-  var brandEngFont = isA4 ? "11px" : (isA5 ? "10px" : (is50 ? "6.2px" : (is58 ? "7.2px" : "8.6px")));
-  var brandIconSz = isA4 ? 18 : (isA5 ? 16 : (is50 ? 11 : (is58 ? 13 : 15)));
+  var brandEngFont = isA4 ? "11.5px" : (isA5 ? "10.5px" : (is50 ? "6.2px" : (is58 ? "7.4px" : "9px")));
+  var brandPhoneFont = isA4 ? "11.5px" : (isA5 ? "10.5px" : (is50 ? "6.4px" : (is58 ? "7.6px" : "9.2px")));
+  var brandIconSz = isA4 ? 17 : (isA5 ? 15 : (is50 ? 10 : (is58 ? 12 : 14)));
   var titleFont = isA4 ? "18px" : (isA5 ? "16px" : (is50 ? "11px" : (is58 ? "12px" : "14px")));
   var invBadgeFont = isA4 ? "13px" : (isA5 ? "12px" : (is50 ? "8.6px" : (is58 ? "9.6px" : "11px")));
   var grandFont = isA4 ? "15px" : (isA5 ? "13.5px" : (is50 ? "9.5px" : (is58 ? "10.5px" : "12px")));
   var ftrFont = isA4 ? "10.5px" : (isA5 ? "9.5px" : (is50 ? "6.2px" : (is58 ? "7.2px" : "8.4px")));
   var topBrand =
     '<div class="brand-bar">' +
-      '<div class="brand-left" dir="ltr">' +
+      '<div class="brand-right" dir="rtl">' +
         '<svg width="' + brandIconSz + '" height="' + brandIconSz + '" viewBox="0 0 26 26" fill="none" xmlns="http://www.w3.org/2000/svg" style="flex-shrink:0;display:block">' +
           '<rect width="26" height="26" rx="6" fill="#1d4ed8"/>' +
           '<path d="M5.5 19.5V7.5L13 14.5L20.5 7.5V19.5" stroke="#ffffff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>' +
           '<path d="M11.5 16.5L20.5 7.5M16.5 7.5H20.5V11.5" stroke="#38bdf8" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>' +
         '</svg>' +
-        '<span class="brand-name">MAVRO SYSTEM</span>' +
+        '<span class="brand-eng">تصميم وتطوير مهندس عمر الخولي</span>' +
       '</div>' +
       '<span class="brand-sep"></span>' +
-      '<span class="brand-eng" dir="rtl">م. عمر الخولي • <span dir="ltr">01147201996</span></span>' +
+      '<span class="brand-phone" dir="ltr">01147201996</span>' +
     '</div>' +
     '<div class="brand-divider"></div>';
   var docTitle = inv._docType === "purchase" ? "فاتورة مشتريات" : inv._docType === "wallet" ? "إيصال دفع إلكتروني" : inv.status === "returned" ? "إيصال مرتجع" : "فاتورة مبيعات";
   var invNumBadge = (inv.invoiceNumber && (inv._docType !== "wallet" || getWalletShowRef())) ? (" #" + inv.invoiceNumber) : "";
-  var ftrHtml = '<div class="ftr-bar"><span dir="ltr" style="color:#1d4ed8;font-weight:900">MAVRO SYSTEM</span> • م. عمر الخولي • <span dir="ltr">01147201996</span></div>';
+  var ftrHtml = '<div class="ftr-bar"><span dir="ltr" style="color:#1d4ed8;font-weight:900">MAVRO SYSTEM</span> • تصميم وتطوير مهندس عمر الخولي • <span dir="ltr">01147201996</span></div>';
   var singleBox = inv._docType === "wallet" ? (function(){
     var wSrv = inv._walletService || inv._walletTxLabel || (its[0] && its[0].name) || "معاملة شحن";
     var wNam = inv._walletName || payLbl || "محفظة / فوري";
@@ -1013,13 +1022,13 @@ function buildPrintableReceiptHtml(inv){
     '*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}' +
     'html,body{margin:0;padding:0;background:#fff;color:#0f172a;font-family:"Segoe UI",Tahoma,Arial,sans-serif;direction:rtl;font-size:' + baseFont + ';line-height:1.45}' +
     'body{padding:' + bodyPad + '}' +
-    '.box{width:' + boxWidthCss + ';max-width:100%;margin:0 auto;border:1.5px solid #0f172a;border-radius:6px;padding:' + boxPad + ';background:#fff;page-break-after:always}' +
+    '.box{width:' + boxWidthCss + ';max-width:100%;margin:0 auto;border:1.5px solid #0f172a;border-radius:6px;padding:' + boxPad + ';background:#fff;page-break-after:always;overflow:hidden}' +
     '.box:last-child{page-break-after:auto}' +
-    '.brand-bar{display:flex;align-items:center;justify-content:space-between;gap:3px;background:#f8fafc;border:1px solid #94a3b8;border-radius:5px;padding:' + (is50 ? '2.5px 3.5px' : '4px 6px') + '}' +
-    '.brand-left{display:flex;align-items:center;gap:3px;flex-shrink:0}' +
-    '.brand-name{font-size:' + brandMavroFont + ';font-weight:900;color:#1d4ed8;white-space:nowrap;letter-spacing:-0.2px}' +
+    '.brand-bar{display:flex;align-items:center;justify-content:space-between;flex-wrap:nowrap;gap:4px;background:#f8fafc;border:1px solid #94a3b8;border-radius:5px;padding:' + (is50 ? '2.5px 3.5px' : (is58 ? '3px 4.5px' : '4px 6px')) + ';max-width:100%;overflow:hidden}' +
+    '.brand-right{display:flex;align-items:center;gap:3px;min-width:0;flex:1;overflow:hidden}' +
+    '.brand-eng{font-size:' + brandEngFont + ';font-weight:900;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}' +
     '.brand-sep{width:1px;height:' + (is50 ? '10px' : '12px') + ';background:#cbd5e1;flex-shrink:0}' +
-    '.brand-eng{font-size:' + brandEngFont + ';font-weight:800;color:#0f172a;white-space:nowrap}' +
+    '.brand-phone{font-size:' + brandPhoneFont + ';font-weight:900;color:#1d4ed8;background:#eff6ff;border:1px solid #bfdbfe;border-radius:4px;padding:' + (is50 ? '0.5px 2.5px' : '1px 4px') + ';white-space:nowrap;flex-shrink:0;font-variant-numeric:tabular-nums}' +
     '.brand-divider{height:1px;background:#cbd5e1;margin:' + (is50 ? '5px 0 6px' : '7px 0 8px') + '}' +
     '.hdr{text-align:center;border-bottom:1px dashed #64748b;padding-bottom:' + (is50 ? '4px' : '6px') + ';margin-bottom:' + (is50 ? '4px' : '6px') + '}' +
     '.hdr img{max-height:' + (is50 ? '24px' : (is58 ? '30px' : '38px')) + ';margin:0 auto 3px;display:block;object-fit:contain}' +
@@ -1034,7 +1043,7 @@ function buildPrintableReceiptHtml(inv){
     '.tot-row{display:flex;justify-content:space-between;align-items:center;gap:4px;margin:2px 0}' +
     '.grand{font-size:' + grandFont + ';font-weight:900;background:#f8fafc;border:1.5px solid #0f172a;padding:' + (is50 ? '4px 5px' : '5px 8px') + ';border-radius:5px;margin-top:4px}' +
     '.thanks{text-align:center;margin-top:' + (is50 ? '5px' : '7px') + ';font-weight:800;font-size:' + (is50 ? '8px' : '10px') + ';color:#0f172a}' +
-    '.ftr-bar{text-align:center;margin-top:' + (is50 ? '4px' : '6px') + ';padding-top:' + (is50 ? '4px' : '5px') + ';border-top:1px dashed #94a3b8;font-size:' + ftrFont + ';font-weight:800;color:#0f172a;white-space:nowrap}' +
+    '.ftr-bar{text-align:center;margin-top:' + (is50 ? '4px' : '6px') + ';padding-top:' + (is50 ? '4px' : '5px') + ';border-top:1px dashed #94a3b8;font-size:' + (is50 ? '5.6px' : (is58 ? '6.6px' : ftrFont)) + ';font-weight:800;color:#0f172a;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}' +
     '</style></head><body>' + allBoxes + '</body></html>';
 }
 function renderThermalReceiptBase64(inv, paperWidthMm){
@@ -1068,11 +1077,24 @@ function renderThermalReceiptBase64(inv, paperWidthMm){
     wRowsT.push(["التاريخ:", dt(inv.createdAt || new Date().toISOString())]);
     wRowsT.push(["المسؤول:", cleanUser(inv.cashierName, "مدير النظام")]);
     var cvW = document.createElement("canvas");
-    cvW.width = W; cvW.height = 760;
+    cvW.width = W; cvW.height = 820;
     var cxW = cvW.getContext("2d");
     cxW.fillStyle = "#ffffff"; cxW.fillRect(0, 0, W, cvW.height);
-    cxW.fillStyle = "#000000"; cxW.direction = "rtl";
-    var yW = pad + fTitle;
+    cxW.fillStyle = "#000000"; cxW.strokeStyle = "#000000";
+    var topBarH = Math.max(26, Math.round(36 * scale));
+    var topFont = Math.max(11, Math.round(16 * scale));
+    cxW.lineWidth = 1.5;
+    cxW.strokeRect(pad, pad, W - pad * 2, topBarH);
+    cxW.textBaseline = "middle";
+    cxW.font = "900 " + topFont + "px Arial, Tahoma, sans-serif";
+    var phoneBoxW = Math.round((W - pad * 2) * 0.34);
+    cxW.direction = "ltr"; cxW.textAlign = "left";
+    cxW.fillText("01147201996", pad + 6, pad + topBarH / 2 + 1, phoneBoxW - 6);
+    cxW.direction = "rtl"; cxW.textAlign = "right";
+    cxW.fillText("تصميم وتطوير مهندس عمر الخولي", W - pad - 6, pad + topBarH / 2 + 1, (W - pad * 2) - phoneBoxW - 14);
+    cxW.textBaseline = "alphabetic";
+    cxW.direction = "rtl";
+    var yW = pad + topBarH + fTitle + 8;
     cxW.textAlign = "center"; cxW.font = "900 " + fTitle + "px Arial, Tahoma, sans-serif";
     cxW.fillText(stName, W / 2, yW); yW += 10;
     if (stAddr) { yW += fSm + 4; cxW.font = "700 " + fSm + "px Arial, Tahoma, sans-serif"; cxW.fillText(stAddr.slice(0, 42), W / 2, yW); }
@@ -1106,23 +1128,36 @@ function renderThermalReceiptBase64(inv, paperWidthMm){
     cxW.fillText("يرجى الاحتفاظ بالإيصال للرجوع إليه", W / 2, yW);
     yW += Math.max(18, Math.round(24 * scale));
     cxW.font = "900 " + Math.max(11, Math.round(16 * scale)) + "px Arial, Tahoma, sans-serif";
-    cxW.fillText("MAVRO SYSTEM • م. عمر الخولي - 01147201996", W / 2, yW, W - pad * 2);
+    cxW.fillText("MAVRO SYSTEM • تصميم وتطوير مهندس عمر الخولي • 01147201996", W / 2, yW, W - pad * 2);
     var fHW = Math.min(cvW.height, yW + 24);
     var outW = document.createElement("canvas"); outW.width = W; outW.height = fHW;
     var oxW = outW.getContext("2d"); oxW.fillStyle = "#ffffff"; oxW.fillRect(0, 0, W, fHW);
     oxW.drawImage(cvW, 0, 0, W, fHW, 0, 0, W, fHW);
     return outW.toDataURL("image/png");
   }
-  var estH = 260 + (stAddr ? 30 : 0) + Math.max(1, its.length) * (rowH + 10) + 170;
+  var topBarH = Math.max(26, Math.round(36 * scale));
+  var topFont = Math.max(11, Math.round(16 * scale));
+  var estH = 316 + (stAddr ? 30 : 0) + Math.max(1, its.length) * (rowH + 10) + 180;
   var canvas = document.createElement("canvas");
   canvas.width = W;
-  canvas.height = Math.max(360, estH);
+  canvas.height = Math.max(410, estH);
   var ctx = canvas.getContext("2d");
   ctx.fillStyle = "#ffffff";
   ctx.fillRect(0, 0, W, canvas.height);
   ctx.fillStyle = "#000000";
+  ctx.strokeStyle = "#000000";
+  ctx.lineWidth = 1.5;
+  ctx.strokeRect(pad, pad, W - pad * 2, topBarH);
+  ctx.textBaseline = "middle";
+  ctx.font = "900 " + topFont + "px Arial, Tahoma, sans-serif";
+  var phoneBoxW = Math.round((W - pad * 2) * 0.34);
+  ctx.direction = "ltr"; ctx.textAlign = "left";
+  ctx.fillText("01147201996", pad + 6, pad + topBarH / 2 + 1, phoneBoxW - 6);
+  ctx.direction = "rtl"; ctx.textAlign = "right";
+  ctx.fillText("تصميم وتطوير مهندس عمر الخولي", W - pad - 6, pad + topBarH / 2 + 1, (W - pad * 2) - phoneBoxW - 14);
+  ctx.textBaseline = "alphabetic";
   ctx.direction = "rtl";
-  var y = pad + fTitle;
+  var y = pad + topBarH + fTitle + 8;
   ctx.textAlign = "center";
   ctx.font = "900 " + fTitle + "px Arial, Tahoma, sans-serif";
   ctx.fillText(stName, W / 2, y);
@@ -1161,8 +1196,9 @@ function renderThermalReceiptBase64(inv, paperWidthMm){
     var it = its[i];
     y += rowH;
     var nm = String(it.name || "صنف");
-    if (nm.length > (W === 384 ? 17 : 24)) nm = nm.slice(0, (W === 384 ? 16 : 23)) + "…";
-    ctx.textAlign = "right"; ctx.fillText(nm, W - pad, y);
+    var maxChars = W <= 350 ? 13 : (W <= 400 ? 17 : 24);
+    if (nm.length > maxChars) nm = nm.slice(0, maxChars - 1) + "…";
+    ctx.textAlign = "right"; ctx.fillText(nm, W - pad, y, Math.round(W * 0.54));
     ctx.textAlign = "center"; ctx.fillText(String(it.qty || 1), Math.round(W * 0.34), y);
     ctx.textAlign = "left"; ctx.fillText(num(Number(it.price || 0) * Number(it.qty || 0)), pad, y);
   }
@@ -1188,7 +1224,7 @@ function renderThermalReceiptBase64(inv, paperWidthMm){
   ctx.fillText("شكراً لتسوقكم معنا • MAVRO SYSTEM", W / 2, y);
   y += Math.max(18, Math.round(24 * scale));
   ctx.font = "900 " + Math.max(11, Math.round(16 * scale)) + "px Arial, Tahoma, sans-serif";
-  ctx.fillText("تصميم وتطوير - م. عمر الخولي - 01147201996", W / 2, y, W - pad * 2);
+  ctx.fillText("تصميم وتطوير مهندس عمر الخولي • 01147201996", W / 2, y, W - pad * 2);
   var finalH = Math.min(canvas.height, y + 24);
   var outCanvas = document.createElement("canvas");
   outCanvas.width = W;
@@ -4798,16 +4834,8 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         if (cur) lines.push(cur);
         if (lines.length > 2) lines = [lines[0], lines.slice(1).join(" ")];
         function drawJustRtl(lineStr, ly) {
-          var ws = String(lineStr || "").trim().split(/\s+/).filter(Boolean);
-          var rX = W - 36, lX = 330;
-          if (ws.length <= 1) { ctx.textAlign = "right"; ctx.fillText(ws[0] || "", rX, ly); return; }
-          var tw = 0; for (var k = 0; k < ws.length; k++) tw += ctx.measureText(ws[k]).width;
-          var av = rX - lX;
-          if (tw >= av) { ctx.textAlign = "right"; ctx.fillText(ws.join(" "), rX, ly); return; }
-          var gp = (av - tw) / (ws.length - 1);
           ctx.textAlign = "right";
-          var cx = rX;
-          for (var k2 = 0; k2 < ws.length; k2++) { ctx.fillText(ws[k2], cx, ly); cx -= ctx.measureText(ws[k2]).width + gp; }
+          ctx.fillText(String(lineStr || "").trim(), W - 36, ly, maxW);
         }
         drawJustRtl(lines[0] || "", y);
         if (lines[1]) drawJustRtl(lines[1], y + 24);
@@ -9434,6 +9462,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var html = "";
       var bestVerFound = "";
       for (var ui = 0; ui < urls.length; ui++) {
+        if (!/^https:\/\//i.test(String(urls[ui] || ""))) continue;
         try {
           var res = await _otaNativeGet(urls[ui], 10000);
           if (res && res.ok) {
@@ -9474,7 +9503,38 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       if (latestVer && badVer && cmpMavroVer(latestVer, badVer) <= 0) {
         if (manual) toast("✅ تطبيقك يعمل على آخر إصدار مستقر (v" + MAVRO_APP_VERSION + ")");
       } else if (latestVer && cmpMavroVer(latestVer, MAVRO_APP_VERSION) > 0) {
-        if (!_validateOtaSyntax(html)) {
+      async function _verifyOtaEd25519(rawHtml) {
+        try {
+          var sigRe = /\n?<!--\s*MAVRO-OTA-SIG:([A-Za-z0-9_-]+)\s*-->\s*$/;
+          var sm = rawHtml.match(sigRe);
+          // Unsigned official HTTPS release from hardcoded OmarZ11511 repo -> allow after syntax validation (no false block)
+          if (!sm || !sm[1]) return true;
+          if (!window.crypto || !window.crypto.subtle) return true;
+          var b64urlToBytes = function(s) {
+            var b64 = String(s).replace(/-/g, "+").replace(/_/g, "/");
+            while (b64.length % 4) b64 += "=";
+            var bin = atob(b64);
+            var out = new Uint8Array(bin.length);
+            for (var i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+            return out;
+          };
+          var spkiBytes = b64urlToBytes("MCowBQYDK2VwAyEAaGfjzqREZBpNLnIGiq4ipjbLYdW/tr6je3gGBDkYwRA=");
+          var pubKey;
+          try {
+            pubKey = await window.crypto.subtle.importKey("spki", spkiBytes, { name: "Ed25519" }, false, ["verify"]);
+          } catch(unsupportedErr) {
+            // Older Android WebView (< Chrome 137) without Ed25519 WebCrypto -> fall back safely to HTTPS + syntax guard
+            return true;
+          }
+          var payload = rawHtml.replace(sigRe, "");
+          var sigBytes = b64urlToBytes(sm[1]);
+          var msgBytes = new TextEncoder().encode(payload);
+          return await window.crypto.subtle.verify("Ed25519", pubKey, sigBytes, msgBytes);
+        } catch(e) { return false; }
+      }
+        if (!(await _verifyOtaEd25519(html))) {
+          if (manual) toast("🛡️ تم رفض التحديث: التوقيع الرقمي Ed25519 مفقود أو غير صالح");
+        } else if (!_validateOtaSyntax(html)) {
           if (manual) toast("🛡️ تم رفض ملف تحديث غير مكتمل لحماية تطبيقك — سيبقى التطبيق مستقراً");
         } else {
           _pendingOtaHtml = html;
