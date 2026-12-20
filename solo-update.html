@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '2.0.98';
+  var BUNDLED_VER = '2.0.99';
   window.__MAVRO_SOLO_OTA_MARKER__ = 'MAVRO_SOLO_STANDALONE_ONLY';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
@@ -367,7 +367,7 @@ body.light{--mut:#475569;--c-green:#047857;--c-blue:#1d4ed8;--c-amber:#b45309;--
 (function () {
   "use strict";
 
-  var SOLO_VERSION = "2.0.98";
+  var SOLO_VERSION = "2.0.99";
   var BEACON_BASE = "https://mavro-beacon.dh85023.workers.dev";
   var PUBLIC_KEY_SPKI_B64 = "MCowBQYDK2VwAyEAaGfjzqREZBpNLnIGiq4ipjbLYdW/tr6je3gGBDkYwRA=";
   var TRIAL_DAYS = 0;
@@ -4038,7 +4038,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO SOLO v2.0.88 (Standalone Offline POS)
-const MAVRO_APP_VERSION = "2.0.98";
+const MAVRO_APP_VERSION = "2.0.99";
 const MAVRO_REQUIRED_NATIVE_CODE = 4808209;
 const MAVRO_NATIVE_APK_URL = "";
 
@@ -11869,7 +11869,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '<div class="row" style="gap:4px;flex-shrink:0">' +
             '<button class="btn-sm btn-blue" style="padding:6px 8px;font-size:12px" title="تحديث البيانات" onclick="_mavro.refresh()">🔄</button>' +
             '<button class="btn-sm" style="padding:6px 8px;background:#334155;color:#fff" onclick="_mavro.toggleDark()">'+(state.dark?'☀️':'🌙')+'</button>' +
-            '<button class="btn-sm" style="padding:6px 10px;background:linear-gradient(135deg,#059669,#047857);color:#fff;font-weight:900" onclick="window.__MAVRO_SOLO_ENGINE__.openLicenseModal()">🔐 الترخيص</button>' +
+            '<button class="btn-sm btn-rose" style="padding:6px 12px;font-weight:900" onclick="_mavro.logout()">خروج</button>' +
           '</div>' +
         '</div>' +
         '<div class="topbar-r2">' +
@@ -12341,7 +12341,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     }
     return 0;
   }
-  var MAVRO_SOLO_OTA_VERSION = "2.0.98";
+  var MAVRO_SOLO_OTA_VERSION = "2.0.99";
   function _soloGetSupportState() {
     try {
       if (typeof window.__SOLO_GET_SUPPORT_STATE__ === "function") {
@@ -12645,4 +12645,4 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </body>
 </html>
 
-<!-- MAVRO-OTA-SIG:-J9zqfh152rhRvAet3SfhGpZZ-kxXRC8fFe0kYRtaAi12jrea8xS2L6Nit7oqzdTG7wkgoxKBud3N2UcqdzWBQ -->
+<!-- MAVRO-OTA-SIG:jsHbJvqNKM5u-YvnFMfCMesPth6lzvzlEEOIw4p8Zlb6XK71IZ5BVWNMQqi4qnVWbGWyw_i3IPtp_OMzLwl1CQ -->
