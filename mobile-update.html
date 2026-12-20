@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.286';
+  var BUNDLED_VER = '48.8.287';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
     var otaVer = localStorage.getItem('mavro_ota_ver') || '';
@@ -591,6 +591,7 @@ window.onerror = function(msg, src, line) {
     pairErr: "",
     licenseExpired: false,
     licenseMsg: "",
+    licenseInfo: (function(){ try { return JSON.parse(localStorage.getItem("mavro_mgr_license_info") || "null"); } catch(e){ return null; } })(),
     scanning: false,
     relinkModal: false,
     user: null,
@@ -670,7 +671,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.286";
+const MAVRO_APP_VERSION = "48.8.287";
 const MAVRO_REQUIRED_NATIVE_CODE = 4808209;
 const MAVRO_NATIVE_APK_URL = "https://github.com/OmarZ11511/Mavro-Updates/raw/main/MAVRO-Manager-RELEASE.apk";
 
@@ -2583,8 +2584,84 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     }
   }
 
+    var _lastLicInfoFetchTs = 0;
+  function _refreshManagerLicenseInfo(forceLic) {
+    if (!state.baseUrl || !state.pairToken || !state.user || state.offline) return;
+    var now = Date.now();
+    if (!forceLic && _lastLicInfoFetchTs && (now - _lastLicInfoFetchTs < 180000) && state.licenseInfo) return;
+    _lastLicInfoFetchTs = now;
+    api("/api/license?_t=" + now, { method: "GET" }).then(function(lr){
+      if (lr && lr.ok && lr.data && typeof lr.data === "object" && lr.data.valid) {
+        var info = {
+          valid: true,
+          expiresAt: lr.data.expiresAt ? String(lr.data.expiresAt).trim() : "",
+          issuedAt: lr.data.issuedAt ? String(lr.data.issuedAt).trim() : "",
+          plan: lr.data.plan ? String(lr.data.plan).trim() : ""
+        };
+        state.licenseInfo = info;
+        try { localStorage.setItem("mavro_mgr_license_info", JSON.stringify(info)); } catch(e){}
+        if (state.tab === "home" && !isUserTyping()) render();
+      }
+    }).catch(function(){});
+  }
+  function _buildHomeLicenseBadgeHtml() {
+    var li = state.licenseInfo;
+    if (!li || !li.valid) return "";
+    var expStr = String(li.expiresAt || "").trim();
+    var isLife = false;
+    var daysLeft = null;
+    if (!expStr || expStr.toUpperCase() === "LIFETIME") {
+      isLife = true;
+    } else {
+      var expIso = /^\d{4}-\d{2}-\d{2}$/.test(expStr) ? (expStr + "T23:59:59Z") : expStr;
+      var expMs = Date.parse(expIso);
+      if (isFinite(expMs)) {
+        if (new Date(expMs).getUTCFullYear() >= 2070) {
+          isLife = true;
+        } else if (li.issuedAt) {
+          var issMs = Date.parse(String(li.issuedAt));
+          if (isFinite(issMs) && (expMs - issMs) >= 25 * 365 * 24 * 3600 * 1000) isLife = true;
+        }
+        if (!isLife) {
+          daysLeft = Math.max(0, Math.ceil((expMs - Date.now()) / 86400000));
+        }
+      }
+    }
+    var isLight = document.body && document.body.classList.contains("light");
+    if (isLife) {
+      var bgL = isLight ? "linear-gradient(135deg,#ecfdf5,#d1fae5)" : "linear-gradient(135deg,rgba(16,185,129,.16),rgba(5,150,105,.09))";
+      var brdL = isLight ? "#6ee7b7" : "rgba(52,211,153,.38)";
+      var txtL = isLight ? "#065f46" : "#6ee7b7";
+      var pillBgL = isLight ? "rgba(16,185,129,.15)" : "rgba(16,185,129,.22)";
+      return '<div style="margin:0 0 10px;padding:9px 12px;border-radius:14px;background:'+bgL+';border:1px solid '+brdL+';display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:nowrap">' +
+        '<div style="display:flex;align-items:center;gap:6px;min-width:0;color:'+txtL+';font-size:12.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span>🛡️</span><span>ترخيص مدى الحياة</span></div>' +
+        '<span style="flex-shrink:0;padding:3px 9px;border-radius:999px;background:'+pillBgL+';color:'+txtL+';font-size:11px;font-weight:900;white-space:nowrap">مفعّل ✓</span>' +
+      '</div>';
+    }
+    if (daysLeft === null) return "";
+    var isWarn = daysLeft <= 15;
+    var bgT = isWarn
+      ? (isLight ? "linear-gradient(135deg,#fffbeb,#fef3c7)" : "linear-gradient(135deg,rgba(245,158,11,.18),rgba(217,119,6,.10))")
+      : (isLight ? "linear-gradient(135deg,#eff6ff,#e0f2fe)" : "linear-gradient(135deg,rgba(56,189,248,.16),rgba(37,99,235,.09))");
+    var brdT = isWarn
+      ? (isLight ? "#fcd34d" : "rgba(251,191,36,.42)")
+      : (isLight ? "#93c5fd" : "rgba(96,165,250,.38)");
+    var txtT = isWarn
+      ? (isLight ? "#92400e" : "#fcd34d")
+      : (isLight ? "#1e40af" : "#93c5fd");
+    var pillBgT = isWarn
+      ? (isLight ? "rgba(245,158,11,.16)" : "rgba(245,158,11,.22)")
+      : (isLight ? "rgba(37,99,235,.12)" : "rgba(59,130,246,.22)");
+    var dayWord = daysLeft === 1 ? "يوم واحد" : daysLeft === 2 ? "يومان" : (daysLeft >= 3 && daysLeft <= 10 ? (daysLeft + " أيام") : (daysLeft + " يوم"));
+    var shortDate = expStr.slice(0, 10);
+    return '<div style="margin:0 0 10px;padding:9px 12px;border-radius:14px;background:'+bgT+';border:1px solid '+brdT+';display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:nowrap">' +
+      '<div style="display:flex;align-items:center;gap:6px;min-width:0;color:'+txtT+';font-size:12.5px;font-weight:900;white-space:nowrap;overflow:hidden;text-overflow:ellipsis"><span>'+(isWarn?'⏳':'🛡️')+'</span><span>متبقي في الترخيص: '+dayWord+'</span></div>' +
+      (shortDate ? '<span dir="ltr" style="flex-shrink:0;padding:3px 9px;border-radius:999px;background:'+pillBgT+';color:'+txtT+';font-size:11px;font-weight:900;white-space:nowrap">'+esc(shortDate)+'</span>' : '') +
+    '</div>';
+  }
   async function loadTab(tabName, force){
     if (!state.baseUrl || !state.pairToken || !state.user) return;
+    if (tabName === "home") _refreshManagerLicenseInfo(Boolean(force));
     if (inFlight && !force) return;
     inFlight = true;
     var showSpinner = Boolean(force || !state.lastSync);
@@ -7270,6 +7347,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 
 
     if (state.tab === "home"){
+      bodyHtml += _buildHomeLicenseBadgeHtml();
       var periods = [["all","الكل"],["today","اليوم"],["week","أسبوع"],["month","شهر"],["year","سنة"]];
       bodyHtml += '<div class="pills">' + periods.map(function(p){
         return '<button class="pill '+(state.period===p[0]?'active':'')+'" onclick="_mavro.setPeriod(\''+p[0]+'\')">'+p[1]+'</button>';
@@ -9687,4 +9765,4 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </body>
 </html>
 
-<!-- MAVRO-OTA-SIG:barZxfmvLamsyyJurvurpMOcVKqyRps-fTVoaXDGEB6jtTI1WjHdvfv6ahzkyRleje2cUgoe6o1XIc4Ye5ahCQ -->
+<!-- MAVRO-OTA-SIG:vAdGPqo892da6ML5VPv5S0lz0RzgyZWODAiOkXHKhHjd54A3GjmvkC2nlrC01nQTP223d-8d8G6bfTEaXvt3DA -->
