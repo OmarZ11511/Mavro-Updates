@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.295';
+  var BUNDLED_VER = '48.8.296';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
     var otaVer = localStorage.getItem('mavro_ota_ver') || '';
@@ -682,7 +682,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.295";
+const MAVRO_APP_VERSION = "48.8.296";
 
 // ═══ MAVRO Activity-Aware Smart Units & Composite Pack Engine (13 Activities) ═══
 const MAVRO_SMART_UNITS = (function(){
@@ -9612,6 +9612,12 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     if (state.partialReturnModal) { state.partialReturnModal = null; render(); return; }
     if (state.logoutConfirmModal) { state.logoutConfirmModal = false; render(); return; }
     if (state.shiftModal) { state.shiftModal = null; render(); return; }
+    if (state.editModal && state.editModal.kind === "manageUnits" && state.prevEditModal) {
+      state.editModal = state.prevEditModal;
+      state.prevEditModal = null;
+      render();
+      return;
+    }
     if (state.otpModal || state.receiptModal || state.relinkModal || state.advanceModal || state.empHistoryModal || state.editModal || state.auditDetailModal || state.deliveryReceiptModal) {
       if (window._mavroOtpTimer) { clearInterval(window._mavroOtpTimer); window._mavroOtpTimer = null; }
       state.otpModal = null;
@@ -9626,6 +9632,24 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       return;
     }
     if (state.liveAlert) { state.liveAlert = null; render(); return; }
+    // ZERO-REGRESSION BACK NAV LOCK: Always exit active sub-card 1 step back to its parent hub BEFORE popping tab history
+    if (state.user && state.tab === "inventory" && state.invView && state.invView !== "hub") {
+      state.invView = "hub";
+      state.lowOnly = false;
+      while (_navHistory.length > 0 && _navHistory[_navHistory.length - 1].tab === "inventory" && (_navHistory[_navHistory.length - 1].invView || "hub") === "hub") {
+        _navHistory.pop();
+      }
+      render();
+      return;
+    }
+    if (state.user && state.tab === "manage" && state.manageSub && state.manageSub !== "hub") {
+      state.manageSub = "";
+      while (_navHistory.length > 0 && _navHistory[_navHistory.length - 1].tab === "manage" && !(_navHistory[_navHistory.length - 1].manageSub || "")) {
+        _navHistory.pop();
+      }
+      render();
+      return;
+    }
     if (state.user && _navHistory.length > 0) {
       var prevStep = _navHistory.pop();
       state.tab = prevStep.tab || "home";
@@ -9635,8 +9659,6 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       render();
       return;
     }
-    if (state.user && state.tab === "inventory" && state.invView && state.invView !== "hub") { state.invView = "hub"; render(); return; }
-    if (state.user && state.tab === "manage" && state.manageSub && state.manageSub !== "hub") { state.manageSub = ""; render(); return; }
     if (state.user && state.tab !== "home") { state.tab = "home"; render(); return; }
     if (now - lastBackPress < 2200) {
       try {
@@ -10218,4 +10240,4 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </body>
 </html>
 
-<!-- MAVRO-OTA-SIG:0vy2TQdPb7zqMgGqhfiLk1FfhUgquRjUAlej0mEtDur7MK7Nf5pP47NnPYpfnNYmU_MNjYUoJtzJB4PtUQuhCw -->
+<!-- MAVRO-OTA-SIG:FMbOGtXWYVqw2R5LZYKWEh9pSJfnqZcAsQWiPXp4MC9Eb8dRP7fGe9sRZ4AbpvMn4edHxr6qj0fc2B7tXU7gCg -->

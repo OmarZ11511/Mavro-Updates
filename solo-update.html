@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '2.0.102';
+  var BUNDLED_VER = '2.0.103';
   window.__MAVRO_SOLO_OTA_MARKER__ = 'MAVRO_SOLO_STANDALONE_ONLY';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
@@ -378,7 +378,7 @@ body.light{--mut:#475569;--c-green:#047857;--c-blue:#1d4ed8;--c-amber:#b45309;--
 (function () {
   "use strict";
 
-  var SOLO_VERSION = "2.0.102";
+  var SOLO_VERSION = "2.0.103";
   var BEACON_BASE = "https://mavro-beacon.dh85023.workers.dev";
   var PUBLIC_KEY_SPKI_B64 = "MCowBQYDK2VwAyEAaGfjzqREZBpNLnIGiq4ipjbLYdW/tr6je3gGBDkYwRA=";
   var TRIAL_DAYS = 0;
@@ -4087,7 +4087,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO SOLO v2.0.88 (Standalone Offline POS)
-const MAVRO_APP_VERSION = "2.0.102";
+const MAVRO_APP_VERSION = "2.0.103";
 
 // ═══ MAVRO Activity-Aware Smart Units & Composite Pack Engine (13 Activities) ═══
 const MAVRO_SMART_UNITS = (function(){
@@ -12474,6 +12474,12 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     if (state.partialReturnModal) { state.partialReturnModal = null; render(); return; }
     if (state.logoutConfirmModal) { state.logoutConfirmModal = false; render(); return; }
     if (state.shiftModal) { state.shiftModal = null; render(); return; }
+    if (state.editModal && state.editModal.kind === "manageUnits" && state.prevEditModal) {
+      state.editModal = state.prevEditModal;
+      state.prevEditModal = null;
+      render();
+      return;
+    }
     if (state.otpModal || state.receiptModal || state.relinkModal || state.advanceModal || state.empHistoryModal || state.editModal || state.auditDetailModal || state.deliveryReceiptModal) {
       if (window._mavroOtpTimer) { clearInterval(window._mavroOtpTimer); window._mavroOtpTimer = null; }
       state.otpModal = null;
@@ -12488,6 +12494,24 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       return;
     }
     if (state.liveAlert) { state.liveAlert = null; render(); return; }
+    // ZERO-REGRESSION BACK NAV LOCK: Always exit active sub-card 1 step back to its parent hub BEFORE popping tab history
+    if (state.user && state.tab === "inventory" && state.invView && state.invView !== "hub") {
+      state.invView = "hub";
+      state.lowOnly = false;
+      while (_navHistory.length > 0 && _navHistory[_navHistory.length - 1].tab === "inventory" && (_navHistory[_navHistory.length - 1].invView || "hub") === "hub") {
+        _navHistory.pop();
+      }
+      render();
+      return;
+    }
+    if (state.user && state.tab === "manage" && state.manageSub && state.manageSub !== "hub") {
+      state.manageSub = "hub";
+      while (_navHistory.length > 0 && _navHistory[_navHistory.length - 1].tab === "manage" && (_navHistory[_navHistory.length - 1].manageSub || "hub") === "hub") {
+        _navHistory.pop();
+      }
+      render();
+      return;
+    }
     if (state.user && _navHistory.length > 0) {
       var prevStep = _navHistory.pop();
       state.tab = prevStep.tab || "home";
@@ -12497,8 +12521,6 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       render();
       return;
     }
-    if (state.user && state.tab === "inventory" && state.invView && state.invView !== "hub") { state.invView = "hub"; render(); return; }
-    if (state.user && state.tab === "manage" && state.manageSub && state.manageSub !== "hub") { state.manageSub = "hub"; render(); return; }
     if (state.user && state.tab !== "home") { state.tab = "home"; render(); return; }
     if (now - lastBackPress < 2200) {
       try {
@@ -12737,7 +12759,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     }
     return 0;
   }
-  var MAVRO_SOLO_OTA_VERSION = "2.0.102";
+  var MAVRO_SOLO_OTA_VERSION = "2.0.103";
   function _soloGetSupportState() {
     try {
       if (typeof window.__SOLO_GET_SUPPORT_STATE__ === "function") {
@@ -13041,4 +13063,4 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </body>
 </html>
 
-<!-- MAVRO-OTA-SIG:m5HUTipCAYJLFWoVx6GQ5kPtiOMOwjRIoFzdGk3In3y2YM6tcgi72DLYcywnyy0IDD5f3wm-vEBkCa52rLGADg -->
+<!-- MAVRO-OTA-SIG:s0jEIB88rSxT5cYml30PMm03t5C_3f6SnB-jdM5cNL0SHOoozN7tJxxdO9pBEi2h6iu7H_njQFKqzDm0S96vAA -->
