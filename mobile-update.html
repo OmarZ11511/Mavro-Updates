@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.292';
+  var BUNDLED_VER = '48.8.293';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
     var otaVer = localStorage.getItem('mavro_ota_ver') || '';
@@ -671,7 +671,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.292";
+const MAVRO_APP_VERSION = "48.8.293";
 const MAVRO_REQUIRED_NATIVE_CODE = 4808209;
 const MAVRO_NATIVE_APK_URL = "https://github.com/OmarZ11511/Mavro-Updates/raw/main/MAVRO-Manager-RELEASE.apk";
 
@@ -1270,12 +1270,20 @@ function renderThermalReceiptBase64(inv, paperWidthMm){
   function _getNativeVault(){
     return (window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.MavroSecureStorage) ? window.Capacitor.Plugins.MavroSecureStorage : null;
   }
+  function _withTimeout(p, ms){
+    return new Promise(function(resolve, reject){
+      var done = false;
+      var t = setTimeout(function(){ if (!done) { done = true; reject(new Error("vault_timeout")); } }, ms || 1500);
+      Promise.resolve(p).then(function(v){ if (!done) { done = true; clearTimeout(t); resolve(v); } }, function(e){ if (!done) { done = true; clearTimeout(t); reject(e); } });
+    });
+  }
   async function vaultSet(key, val){
     var sVal = val == null ? "" : String(val);
     var nv = _getNativeVault();
     if (nv) {
-      try { await nv.set({ key: key, value: sVal }); return; } catch(e){}
+      try { await _withTimeout(nv.set({ key: key, value: sVal }), 1500); } catch(e){}
     }
+    // Always dual-write to Encrypted IndexedDB so OTA document.write() reloads NEVER lose pairing if native bridge resets!
     try {
       if (window.crypto && crypto.subtle && window.indexedDB) {
         var k = await _getWebCryptoKey();
@@ -1294,7 +1302,11 @@ function renderThermalReceiptBase64(inv, paperWidthMm){
   async function vaultGet(key){
     var nv = _getNativeVault();
     if (nv) {
-      try { var r = await nv.get({ key: key }); return (r && r.value != null) ? String(r.value) : ""; } catch(e){}
+      try {
+        var r = await _withTimeout(nv.get({ key: key }), 1500);
+        var nvVal = (r && r.value != null) ? String(r.value) : "";
+        if (nvVal) return nvVal;
+      } catch(e){}
     }
     try {
       if (window.crypto && crypto.subtle && window.indexedDB) {
@@ -1308,7 +1320,11 @@ function renderThermalReceiptBase64(inv, paperWidthMm){
         if (rec && rec.iv && rec.ct) {
           var k = await _getWebCryptoKey();
           var pt = await crypto.subtle.decrypt({ name: "AES-GCM", iv: rec.iv }, k, rec.ct);
-          return new TextDecoder().decode(pt);
+          var idbVal = new TextDecoder().decode(pt);
+          if (idbVal) {
+            if (nv) { try { _withTimeout(nv.set({ key: key, value: idbVal }), 1200).catch(function(){}); } catch(_s){} }
+            return idbVal;
+          }
         }
       }
     } catch(e){}
@@ -1316,7 +1332,7 @@ function renderThermalReceiptBase64(inv, paperWidthMm){
   }
   async function vaultRemove(key){
     var nv = _getNativeVault();
-    if (nv) { try { await nv.remove({ key: key }); } catch(e){} }
+    if (nv) { try { await _withTimeout(nv.remove({ key: key }), 1500); } catch(e){} }
     try {
       if (window.indexedDB) {
         var db = await _openVaultIdb();
@@ -1332,6 +1348,24 @@ function renderThermalReceiptBase64(inv, paperWidthMm){
   }
   async function initSecureVault(){
     try {
+      // 0) Consume one-time in-process OTA reload handoff so OTA updates NEVER drop pairing or login!
+      try {
+        var rawHandoff = sessionStorage.getItem("mavro_ota_handoff_v1") || "";
+        if (rawHandoff) {
+          sessionStorage.removeItem("mavro_ota_handoff_v1");
+          var h = JSON.parse(rawHandoff);
+          if (h && typeof h === "object") {
+            if (h.baseUrl) { state.baseUrl = String(h.baseUrl); try { localStorage.setItem("mavro_apk_base_url", state.baseUrl); } catch(_e){} }
+            if (h.lanUrl) { state.lanUrl = String(h.lanUrl); try { localStorage.setItem("mavro_apk_lan_url", state.lanUrl); } catch(_e){} }
+            if (h.storeId) { state.storeId = String(h.storeId); try { localStorage.setItem("mavro_apk_store_id", state.storeId); } catch(_e){} }
+            if (h.beaconTopic) { state.beaconTopic = String(h.beaconTopic); try { localStorage.setItem("mavro_apk_beacon_topic", state.beaconTopic); } catch(_e){} }
+            if (h.pairToken) { state.pairToken = String(h.pairToken); await vaultSet("mavro_apk_pair_token", state.pairToken); }
+            if (h.tlsPin) { state.tlsPin = String(h.tlsPin); await vaultSet("mavro_apk_tls_pin", state.tlsPin); }
+            if (h.beaconKey) { state.beaconKey = String(h.beaconKey); await vaultSet("mavro_apk_beacon_key", state.beaconKey); }
+            if (h.user && h.user.username) { state.user = h.user; await vaultSet("mavro_apk_owner_session", JSON.stringify(state.user)); }
+          }
+        }
+      } catch(_he){}
       // 1) Migrate any legacy plaintext tokens from localStorage into Android Keystore / Encrypted Vault & wipe ONLY localStorage!
       var legacyTok = localStorage.getItem("mavro_apk_pair_token");
       if (legacyTok) {
@@ -1344,17 +1378,34 @@ function renderThermalReceiptBase64(inv, paperWidthMm){
         try { localStorage.removeItem("mavro_apk_owner_session"); } catch(e){}
       }
       try { localStorage.removeItem("mavro_manager_mobile_user"); } catch(e){}
-      // 2) Load secrets strictly from Encrypted Vault
-      var tok = await vaultGet("mavro_apk_pair_token");
-      if (tok) state.pairToken = tok;
-      var pin = await vaultGet("mavro_apk_tls_pin");
-      if (pin) state.tlsPin = pin;
-      var bk = await vaultGet("mavro_apk_beacon_key");
-      if (bk) state.beaconKey = bk;
-      var rawSess = await vaultGet("mavro_apk_owner_session");
-      if (rawSess) {
-        var parsedUser = JSON.parse(rawSess);
-        if (parsedUser && parsedUser.username) state.user = parsedUser;
+      // 2) Load secrets strictly from Encrypted Vault (Native Keystore + Encrypted IDB mirror)
+      if (!state.pairToken) {
+        var tok = await vaultGet("mavro_apk_pair_token");
+        if (!tok && state.baseUrl) {
+          // Give Capacitor native bridge 250ms to settle after OTA document.write() before concluding unpaired
+          await new Promise(function(r){ setTimeout(r, 250); });
+          tok = await vaultGet("mavro_apk_pair_token");
+        }
+        if (tok) {
+          state.pairToken = tok;
+          // Ensure both Native + Encrypted IDB hold a mirrored copy for future OTA reloads
+          vaultSet("mavro_apk_pair_token", tok).catch(function(){});
+        }
+      }
+      if (!state.tlsPin) {
+        var pin = await vaultGet("mavro_apk_tls_pin");
+        if (pin) state.tlsPin = pin;
+      }
+      if (!state.beaconKey) {
+        var bk = await vaultGet("mavro_apk_beacon_key");
+        if (bk) state.beaconKey = bk;
+      }
+      if (!state.user) {
+        var rawSess = await vaultGet("mavro_apk_owner_session");
+        if (rawSess) {
+          var parsedUser = JSON.parse(rawSess);
+          if (parsedUser && parsedUser.username) state.user = parsedUser;
+        }
       }
     } catch(e){}
   }
@@ -2373,7 +2424,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           render();
           return res;
         }
-        if (res.status === 403 && res.data && res.data.revoked) {
+        if (res.status === 403 && res.data && res.data.revoked && state.pairToken && String(state.pairToken).trim().length >= 8) {
           activeUrl = "";
           state.pairToken = ""; state.baseUrl = ""; state.lanUrl = ""; state.storeId = ""; state.user = null;
           state.pairErr = res.data.error || "🔒 تم إيقاف صلاحية وصول هذا الهاتف إلى النظام من حاسوب المتجر";
@@ -2436,7 +2487,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           try { vaultRemove("mavro_apk_owner_session"); localStorage.removeItem("mavro_manager_mobile_user"); localStorage.removeItem("mavro_apk_cache"); } catch(e){}
           render();
           return bRes;
-        } else if (bRes.status === 403 && bRes.data && bRes.data.revoked) {
+        } else if (bRes.status === 403 && bRes.data && bRes.data.revoked && state.pairToken && String(state.pairToken).trim().length >= 8) {
           activeUrl = "";
           state.pairToken = ""; state.baseUrl = ""; state.lanUrl = ""; state.storeId = ""; state.user = null;
           state.pairErr = bRes.data.error || "🔒 تم إيقاف صلاحية وصول هذا الهاتف إلى النظام من حاسوب المتجر";
@@ -9702,8 +9753,25 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       localStorage.setItem("mavro_ota_ver", state.apkUpdate.version);
       localStorage.removeItem("mavro_ota_bad_ver");
       sessionStorage.removeItem("mavro_ota_booting");
+      try {
+        // Preserve active store pairing & session atomically across OTA reload (consumed once on boot)
+        if (state.baseUrl || state.pairToken || state.user) {
+          sessionStorage.setItem("mavro_ota_handoff_v1", JSON.stringify({
+            baseUrl: state.baseUrl || "",
+            lanUrl: state.lanUrl || "",
+            storeId: state.storeId || "",
+            beaconTopic: state.beaconTopic || "",
+            pairToken: state.pairToken || "",
+            tlsPin: state.tlsPin || "",
+            beaconKey: state.beaconKey || "",
+            user: state.user || null
+          }));
+          if (state.pairToken) vaultSet("mavro_apk_pair_token", state.pairToken).catch(function(){});
+          if (state.user && state.user.username) vaultSet("mavro_apk_owner_session", JSON.stringify(state.user)).catch(function(){});
+        }
+      } catch(_hErr){}
       toast("✅ تم تثبيت التحديث v" + state.apkUpdate.version + " — جاري إعادة التشغيل...");
-      setTimeout(function(){ window.location.reload(); }, 450);
+      setTimeout(function(){ window.location.reload(); }, 550);
     } catch(e) {
       if (state.apkUpdate) state.apkUpdate.applying = false;
       render();
@@ -9809,4 +9877,4 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </body>
 </html>
 
-<!-- MAVRO-OTA-SIG:qMimMH11guLIpTpCGpyAR2uFOa7I2GSpUQNSrGvWxzH9DeYIeoXvRB0lc3yDlRRqJQHr2hb6hpog7zyx7DR2Aw -->
+<!-- MAVRO-OTA-SIG:dFtUhIyqjBvn6pF7HRHBlu3LSYObBlI0LyFX_dWfzO3kvTZz2Ed6zljhqvYsTJzI-2qqeIZWUPhPtjpcsBzfCg -->
