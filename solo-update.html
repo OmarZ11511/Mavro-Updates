@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '2.0.103';
+  var BUNDLED_VER = '2.0.104';
   window.__MAVRO_SOLO_OTA_MARKER__ = 'MAVRO_SOLO_STANDALONE_ONLY';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
@@ -378,7 +378,7 @@ body.light{--mut:#475569;--c-green:#047857;--c-blue:#1d4ed8;--c-amber:#b45309;--
 (function () {
   "use strict";
 
-  var SOLO_VERSION = "2.0.103";
+  var SOLO_VERSION = "2.0.104";
   var BEACON_BASE = "https://mavro-beacon.dh85023.workers.dev";
   var PUBLIC_KEY_SPKI_B64 = "MCowBQYDK2VwAyEAaGfjzqREZBpNLnIGiq4ipjbLYdW/tr6je3gGBDkYwRA=";
   var TRIAL_DAYS = 0;
@@ -4087,7 +4087,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO SOLO v2.0.88 (Standalone Offline POS)
-const MAVRO_APP_VERSION = "2.0.103";
+const MAVRO_APP_VERSION = "2.0.104";
 
 // ═══ MAVRO Activity-Aware Smart Units & Composite Pack Engine (13 Activities) ═══
 const MAVRO_SMART_UNITS = (function(){
@@ -4216,37 +4216,80 @@ function isCapacitorNativeApp(){
     return !!(window.Capacitor.Plugins && (window.Capacitor.Plugins.MavroSecureStorage || window.Capacitor.Plugins.MavroSecureClient || window.Capacitor.Plugins.App));
   } catch(e){ return false; }
 }
+(function __mavroUnlockAudio(){
+  if (window.__mavroAudioUnlockBound) return;
+  window.__mavroAudioUnlockBound = true;
+  function unlock(){
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      var ctx = window.__mavroAudioCtx || (window.__mavroAudioCtx = new AC());
+      if (ctx.state === "suspended") ctx.resume().catch(function(){});
+      var buf = ctx.createBuffer(1, 1, 22050);
+      var src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(ctx.destination);
+      src.start(0);
+    } catch(e){}
+  }
+  document.addEventListener("touchstart", unlock, { passive: true });
+  document.addEventListener("pointerdown", unlock, { passive: true });
+  document.addEventListener("click", unlock, { passive: true });
+})();
 function playMavroBeep(kind){
   try {
     if (localStorage.getItem("mavro_solo_scanner_beep") === "0") return;
   } catch(e){}
-  var k = kind === "checkout" ? "checkout" : "scan";
-  var pl = getMavroPrinterPlugin();
-  if (pl && typeof pl.playScannerBeep === "function") {
-    try { pl.playScannerBeep({ kind: k }); return; } catch(e){}
+  var k = kind === "checkout" ? "checkout" : (kind === "error" ? "error" : "scan");
+  try { if (navigator.vibrate) navigator.vibrate(k === "error" ? [60, 45, 60] : 40); } catch(_v){}
+  function playWebGunBeep(){
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return;
+      var ctx = window.__mavroAudioCtx || (window.__mavroAudioCtx = new AC());
+      function fire(){
+        function tone(freq, durMs, delayMs, vol, wave){
+          var osc = ctx.createOscillator();
+          var g = ctx.createGain();
+          osc.type = wave || "square";
+          osc.frequency.value = freq;
+          var t0 = ctx.currentTime + (delayMs || 0) / 1000;
+          var t1 = t0 + durMs / 1000;
+          g.gain.setValueAtTime(0.0001, t0);
+          g.gain.linearRampToValueAtTime(vol, t0 + 0.003);
+          g.gain.setValueAtTime(vol, Math.max(t0 + 0.003, t1 - 0.006));
+          g.gain.linearRampToValueAtTime(0.0001, t1);
+          osc.connect(g); g.connect(ctx.destination);
+          osc.start(t0); osc.stop(t1 + 0.015);
+        }
+        if (k === "checkout") {
+          tone(2200, 75, 0, 0.30, "triangle");
+          tone(2850, 100, 95, 0.34, "square");
+        } else if (k === "error") {
+          tone(440, 90, 0, 0.34, "sawtooth");
+          tone(330, 115, 115, 0.34, "sawtooth");
+        } else {
+          // Iconic loud & crisp supermarket POS laser barcode scanner gun beep!
+          tone(2680, 82, 0, 0.36, "square");
+          tone(2680, 82, 0, 0.42, "triangle");
+        }
+      }
+      if (ctx.state === "suspended") {
+        ctx.resume().then(fire).catch(fire);
+      } else {
+        fire();
+      }
+    } catch(e){}
   }
-  try {
-    var AC = window.AudioContext || window.webkitAudioContext;
-    if (!AC) return;
-    var ctx = window.__mavroAudioCtx || (window.__mavroAudioCtx = new AC());
-    if (ctx.state === "suspended") ctx.resume();
-    function tone(freq, durMs, delayMs, vol){
-      var osc = ctx.createOscillator();
-      var g = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.value = freq;
-      var t0 = ctx.currentTime + (delayMs || 0) / 1000;
-      var t1 = t0 + durMs / 1000;
-      g.gain.setValueAtTime(0.0001, t0);
-      g.gain.linearRampToValueAtTime(vol, t0 + 0.005);
-      g.gain.setValueAtTime(vol, Math.max(t0 + 0.005, t1 - 0.006));
-      g.gain.linearRampToValueAtTime(0.0001, t1);
-      osc.connect(g); g.connect(ctx.destination);
-      osc.start(t0); osc.stop(t1 + 0.01);
-    }
-    if (k === "checkout") { tone(2200, 75, 0, 0.22); tone(2800, 95, 105, 0.25); }
-    else { tone(2450, 85, 0, 0.26); }
-  } catch(e){}
+  var pl = getMavroPrinterPlugin();
+  if (k !== "error" && pl && typeof pl.playScannerBeep === "function") {
+    try {
+      var pr = pl.playScannerBeep({ kind: k });
+      if (pr && typeof pr.catch === "function") { pr.catch(playWebGunBeep); }
+      return;
+    } catch(e){}
+  }
+  playWebGunBeep();
 }
 var __mavroNativeCode = null;
 function initMavroNativeCaps(){
@@ -9487,6 +9530,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         try { det = new window.BarcodeDetector({ formats: ["ean_13","ean_8","code_128","code_39","code_93","itf","upc_a","upc_e","codabar","qr_code"] }); } catch(_df) { det = new window.BarcodeDetector(); }
         var scanCanvas = document.createElement("canvas");
         var busy = false;
+        var tickCount = 0;
         if (window._mavroPosCamTimer) clearInterval(window._mavroPosCamTimer);
         window._mavroPosCamTimer = setInterval(async function(){
           if (busy) return;
@@ -9503,11 +9547,14 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           }
           if (vid.readyState < 2 || !vid.videoWidth) return;
           busy = true;
+          tickCount++;
           try {
-            var code = await detectFromVideoFrame(det, vid, scanCanvas);
-            if (!code) {
-              var codes = await det.detect(vid).catch(function(){ return null; });
-              if (codes && codes[0] && codes[0].rawValue) code = String(codes[0].rawValue).trim();
+            // Hardware zero-copy detection FIRST (prevents CPU frame stutter!)
+            var code = "";
+            var codes = await det.detect(vid).catch(function(){ return null; });
+            if (codes && codes[0] && codes[0].rawValue) code = String(codes[0].rawValue).trim();
+            if (!code && (tickCount % 3 === 0)) {
+              code = await detectFromVideoFrame(det, vid, scanCanvas);
             }
             if (code) {
               var nowTs = Date.now();
@@ -9517,7 +9564,6 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               }
               window._mavroPosLastCode = code;
               window._mavroPosLastTs = nowTs;
-              playMavroBeep("scan");
               try {
                 var box = document.getElementById("posLiveCamBox");
                 if (box) { box.classList.add("scan-hit"); setTimeout(function(){ var b2 = document.getElementById("posLiveCamBox"); if (b2) b2.classList.remove("scan-hit"); }, 380); }
@@ -9923,9 +9969,9 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         return String(x.barcode || "").trim() === clean;
       });
       if (p) {
-        _mavro.posAddProduct(p.id, 1);
+        playMavroBeep("scan");
         state.posSearch = "";
-        render();
+        _mavro.posAddProduct(p.id, 1);
         return;
       }
       var sc = _mavro.parseScaleBarcode(clean);
@@ -9946,20 +9992,33 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           } else {
             qtyToAdd = Math.max(0.001, Number(sc.weightKg || 1));
           }
-          _mavro.posAddProduct(sp.id, qtyToAdd, { fromScale: true, overridePrice: ovPrice });
+          playMavroBeep("scan");
           state.posSearch = "";
-          render();
+          _mavro.posAddProduct(sp.id, qtyToAdd, { fromScale: true, overridePrice: ovPrice });
           toast("⚖️ ميزان: " + sp.name + " (" + qtyToAdd + " كجم)");
           return;
         }
+        playMavroBeep("error");
         state.posSearch = sc.plu;
         render();
         toast("⚠️ باركود ميزان لكود غير مسجل: " + sc.plu);
         return;
       }
-      state.posSearch = clean;
+      playMavroBeep("error");
+      state.notFoundBarcodeModal = clean;
       render();
-      toast("⚠️ لم يُعثر على باركود: " + clean);
+    },
+    closeNotFoundBarcodeModal: function(){
+      state.notFoundBarcodeModal = null;
+      window._mavroPosLastCode = "";
+      window._mavroPosLastTs = 0;
+      render();
+    },
+    openAddProductFromBarcode: function(bc){
+      var cleanBc = String(bc || state.notFoundBarcodeModal || "").trim();
+      state.notFoundBarcodeModal = null;
+      state.editModal = { kind: "addProduct", item: { barcode: cleanBc, baseUnitName: "قطعة", minStock: 5 }, batches: [] };
+      render();
     },
     posChangeQty: function(prodId, delta){
       var idx = (state.posCart || []).findIndex(function(c){ return String(c.productId) === String(prodId); });
@@ -12251,6 +12310,14 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         if (_ik) _savedInnerScrolls[_ik] = _oldInner[_ii].scrollTop;
       }
     } catch(e){}
+    var _preservedPosVid = null;
+    try {
+      var _curPosVid = document.getElementById("posLiveCamVideo");
+      if (_curPosVid && _curPosVid.srcObject && _curPosVid.srcObject === window._mavroPosCamStream && state.tab === "pos" && !state.posCamPaused && !_hasOpenModal()) {
+        _preservedPosVid = _curPosVid;
+        if (_preservedPosVid.parentNode) _preservedPosVid.parentNode.removeChild(_preservedPosVid);
+      }
+    } catch(_pv){}
     root.innerHTML = toastHtml +
       (window.__MAVRO_SOLO_ENGINE__ && window.__MAVRO_SOLO_ENGINE__.renderLicenseModalHtml ? window.__MAVRO_SOLO_ENGINE__.renderLicenseModalHtml() : "") +
       '<div class="topbar">' +
@@ -12285,7 +12352,18 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         (isModEnabled("invoices") ? '<button class="'+(state.tab==="invoices"?"active":"")+'" onclick="_mavro.setTab(\'invoices\')"><span class="ic">🧾</span>الفواتير</button>' : '') +
         ((isModEnabled("inventory") || isModEnabled("warehouses") || isModEnabled("trash")) ? '<button class="'+(state.tab==="inventory"?"active":"")+'" onclick="_mavro.setTab(\'inventory\')"><span class="ic">📦</span>المخازن</button>' : '') +
         '<button class="'+(state.tab==="manage"?"active":"")+'" onclick="_mavro.setTab(\'manage\')"><span class="ic">⚙️</span>الإدارة</button>' +
-      '</div>' + modalHtml + (state.posCheckoutModal ? (function(){
+      '</div>' + modalHtml + (state.notFoundBarcodeModal ? (
+      '<div class="modal-bg" style="z-index:11600;display:flex;align-items:center;justify-content:center;padding:16px" onclick="_mavro.closeNotFoundBarcodeModal()">' +
+        '<div class="modal" onclick="event.stopPropagation()" style="max-width:380px;width:100%;text-align:center;padding:22px 18px;border-radius:20px">' +
+          '<div style="width:58px;height:58px;margin:0 auto 12px;border-radius:18px;background:rgba(245,158,11,.15);border:1.5px solid rgba(245,158,11,.45);display:flex;align-items:center;justify-content:center;font-size:28px">📦</div>' +
+          '<div style="font-size:16px;font-weight:900;margin-bottom:6px">هذا الباركود غير مسجل بالمخزن</div>' +
+          '<div style="font-size:12.5px;color:var(--mut);margin-bottom:10px">الباركود الذي تم مسحه غير موجود في قائمة المنتجات حالياً</div>' +
+          '<div dir="ltr" style="padding:9px 12px;border-radius:12px;background:var(--sub);border:1px dashed var(--brd);font-family:monospace;font-size:14px;font-weight:900;letter-spacing:.5px;margin-bottom:16px;color:var(--accent)">'+esc(state.notFoundBarcodeModal)+'</div>' +
+          '<button type="button" class="btn" style="background:linear-gradient(135deg,#059669,#0d9488);margin-bottom:8px" onclick="_mavro.openAddProductFromBarcode(\''+escJs(state.notFoundBarcodeModal)+'\')">➕ إضافة هذا المنتج إلى المخزن</button>' +
+          '<button type="button" class="btn-sm" style="width:100%;padding:11px;border-radius:13px;background:var(--sub);color:var(--txt);border:1px solid var(--brd);font-weight:900;font-size:13px" onclick="_mavro.closeNotFoundBarcodeModal()">📷 متابعة المسح</button>' +
+        '</div>' +
+      '</div>'
+    ) : '') + (state.posCheckoutModal ? (function(){
       var cur = (state.settings && state.settings.currency) || "ج.م";
       var cartArr = Array.isArray(state.posCart) ? state.posCart : [];
       var cartSub = 0, cartCount = 0;
@@ -12437,6 +12515,15 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     if (window._mavro && _mavro.applyLabelOverrides) _mavro.applyLabelOverrides();
     try { var _hm = !!document.querySelector(".modal-bg"); document.documentElement.classList.toggle("modal-open", _hm); document.body.classList.toggle("modal-open", _hm); } catch(e){}
     if (state.receiptModal) { requestAnimationFrame(function(){ if (window._mavro && _mavro.syncRcptScroll) _mavro.syncRcptScroll(); }); setTimeout(function(){ if (window._mavro && _mavro.syncRcptScroll) _mavro.syncRcptScroll(); }, 60); }
+    try {
+      if (_preservedPosVid) {
+        var _newSlot = document.getElementById("posLiveCamVideo");
+        if (_newSlot && _newSlot.parentNode) {
+          _newSlot.parentNode.replaceChild(_preservedPosVid, _newSlot);
+          if (_preservedPosVid.paused) _preservedPosVid.play().catch(function(){});
+        }
+      }
+    } catch(_pvr){}
     try { if (window._mavro && _mavro.syncPosLiveCam) _mavro.syncPosLiveCam(); } catch(e){}
   }
   if (!window.__mavroPosCamVisHook) { window.__mavroPosCamVisHook = true; document.addEventListener("visibilitychange", function(){ try { if (window._mavro && _mavro.syncPosLiveCam) _mavro.syncPosLiveCam(); } catch(e){} }); }
@@ -12467,6 +12554,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     if (state.printerUpgradeModal) { state.printerUpgradeModal = false; render(); return; }
     if (state.scanning) { stopCamera(); render(); return; }
     if (state.barcodeScanTarget) { _mavro.stopBarcodeScan(); return; }
+    if (state.notFoundBarcodeModal) { _mavro.closeNotFoundBarcodeModal(); return; }
     if (state.posQtyModal) { state.posQtyModal = null; render(); return; }
     if (state.posReceipt) { state.posReceipt = null; render(); return; }
     if (state.posCheckoutModal) { state.posCheckoutModal = false; render(); return; }
@@ -12691,7 +12779,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       }
     });
   } catch(e){}
-  function _hasOpenModal(){ return !!(state.receiptModal || state.advanceModal || state.empHistoryModal || state.editModal || state.relinkModal || state.auditDetailModal || state.partialReturnModal || state.deliveryReceiptModal || state.delPartialReturnModal || state.shiftModal || state.logoutConfirmModal || state.posCheckoutModal || state.posQtyModal || state.posReceipt || state.suppliersModal || state.barcodeScanTarget || state.printerUpgradeModal); }
+  function _hasOpenModal(){ return !!(state.notFoundBarcodeModal || state.receiptModal || state.advanceModal || state.empHistoryModal || state.editModal || state.relinkModal || state.auditDetailModal || state.partialReturnModal || state.deliveryReceiptModal || state.delPartialReturnModal || state.shiftModal || state.logoutConfirmModal || state.posCheckoutModal || state.posQtyModal || state.posReceipt || state.suppliersModal || state.barcodeScanTarget || state.printerUpgradeModal); }
   try {
     var _markScroll = function(){ window._mavroLastScrollTs = Date.now(); };
     window.addEventListener("scroll", _markScroll, { passive: true });
@@ -12759,7 +12847,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     }
     return 0;
   }
-  var MAVRO_SOLO_OTA_VERSION = "2.0.103";
+  var MAVRO_SOLO_OTA_VERSION = "2.0.104";
   function _soloGetSupportState() {
     try {
       if (typeof window.__SOLO_GET_SUPPORT_STATE__ === "function") {
@@ -13063,4 +13151,4 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </body>
 </html>
 
-<!-- MAVRO-OTA-SIG:s0jEIB88rSxT5cYml30PMm03t5C_3f6SnB-jdM5cNL0SHOoozN7tJxxdO9pBEi2h6iu7H_njQFKqzDm0S96vAA -->
+<!-- MAVRO-OTA-SIG:_j4KxFk2oUY2nyshE9fqSmpS-0KU-9Hhhlp_0d55_-LrQ-rG7cJqVAx_RPkTfddWkR8pp1SjkUMPDQan1wwkAg -->
