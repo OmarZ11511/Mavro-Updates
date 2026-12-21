@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.299';
+  var BUNDLED_VER = '48.8.300';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
     var otaVer = localStorage.getItem('mavro_ota_ver') || '';
@@ -682,7 +682,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.299";
+const MAVRO_APP_VERSION = "48.8.300";
 
 // ═══ MAVRO Activity-Aware Smart Units & Composite Pack Engine (13 Activities) ═══
 const MAVRO_SMART_UNITS = (function(){
@@ -9668,7 +9668,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           var isCurEdit = String(sm.editId) === String(s.id);
           return '<div class="subcard" style="padding:10px 11px;border-radius:13px;'+(isCurEdit?'border:1.5px solid var(--accent);background:rgba(37,99,235,.06)':'')+'">' +
             '<div class="row" style="gap:8px">' +
-              '<div style="min-width:0;flex:1"><strong style="font-size:13px">'+esc(s.name)+'</strong><div class="muted" style="font-size:11.5px;margin-top:2px">'+esc(s.phone || 'بدون هاتف')+'</div></div>' +
+              '<div style="min-width:0;flex:1"><strong style="font-size:13px">'+esc(s.name)+'</strong><div class="muted" style="font-size:11.5px;margin-top:2px">رقم الهاتف: '+(String(s.phone||"").trim() ? '<span dir="ltr" style="font-family:monospace;font-weight:800">'+esc(String(s.phone).trim())+'</span>' : 'لم يتم تسجيل رقم هاتف لهذا المورد')+'</div></div>' +
               (sBal > 0 ? '<span class="badge b-amber">له '+num(sBal)+' '+esc(cur)+'</span>' : '<span class="badge b-blue">مورد</span>') +
             '</div>' +
             '<div class="row" style="margin-top:8px;justify-content:flex-end;gap:6px;flex-wrap:wrap">' +
@@ -10409,4 +10409,4 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </body>
 </html>
 
-<!-- MAVRO-OTA-SIG:kEjwKtb5cnAI8oOLlSWes64xHk6P4WUa1nIdc_tcSTkIXyIBBPym2pnHbNGSiHNMbLkqWLaJrcvQIbfQ5uoFCQ -->
+<!-- MAVRO-OTA-SIG:pMpeskCSTbHQzkyUfA-uxg8F7vXZsETHI_9dQUTaSVVz0GFtP9pjXWOlY8WE7q5XQfcMxunsPzTK7bKm1t4xDg -->

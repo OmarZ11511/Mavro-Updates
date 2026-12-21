@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '2.0.106';
+  var BUNDLED_VER = '2.0.107';
   window.__MAVRO_SOLO_OTA_MARKER__ = 'MAVRO_SOLO_STANDALONE_ONLY';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
@@ -378,7 +378,7 @@ body.light{--mut:#475569;--c-green:#047857;--c-blue:#1d4ed8;--c-amber:#b45309;--
 (function () {
   "use strict";
 
-  var SOLO_VERSION = "2.0.106";
+  var SOLO_VERSION = "2.0.107";
   var BEACON_BASE = "https://mavro-beacon.dh85023.workers.dev";
   var PUBLIC_KEY_SPKI_B64 = "MCowBQYDK2VwAyEAaGfjzqREZBpNLnIGiq4ipjbLYdW/tr6je3gGBDkYwRA=";
   var TRIAL_DAYS = 0;
@@ -4087,7 +4087,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO SOLO v2.0.88 (Standalone Offline POS)
-const MAVRO_APP_VERSION = "2.0.106";
+const MAVRO_APP_VERSION = "2.0.107";
 
 // ═══ MAVRO Activity-Aware Smart Units & Composite Pack Engine (13 Activities) ═══
 const MAVRO_SMART_UNITS = (function(){
@@ -12532,7 +12532,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           var isCurEdit = String(sm.editId) === String(s.id);
           return '<div class="subcard" style="padding:10px 11px;border-radius:13px;'+(isCurEdit?'border:1.5px solid var(--accent);background:rgba(37,99,235,.06)':'')+'">' +
             '<div class="row" style="gap:8px">' +
-              '<div style="min-width:0;flex:1"><strong style="font-size:13px">'+esc(s.name)+'</strong><div class="muted" style="font-size:11.5px;margin-top:2px">'+esc(s.phone || 'بدون هاتف')+'</div></div>' +
+              '<div style="min-width:0;flex:1"><strong style="font-size:13px">'+esc(s.name)+'</strong><div class="muted" style="font-size:11.5px;margin-top:2px">رقم الهاتف: '+(String(s.phone||"").trim() ? '<span dir="ltr" style="font-family:monospace;font-weight:800">'+esc(String(s.phone).trim())+'</span>' : 'لم يتم تسجيل رقم هاتف لهذا المورد')+'</div></div>' +
               (sBal > 0 ? '<span class="badge b-amber">له '+num(sBal)+' '+esc(cur)+'</span>' : '<span class="badge b-blue">مورد</span>') +
             '</div>' +
             '<div class="row" style="margin-top:8px;justify-content:flex-end;gap:6px;flex-wrap:wrap">' +
@@ -12930,7 +12930,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     }
     return 0;
   }
-  var MAVRO_SOLO_OTA_VERSION = "2.0.106";
+  var MAVRO_SOLO_OTA_VERSION = "2.0.107";
   function _soloGetSupportState() {
     try {
       if (typeof window.__SOLO_GET_SUPPORT_STATE__ === "function") {
@@ -13234,4 +13234,4 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </body>
 </html>
 
-<!-- MAVRO-OTA-SIG:Probi8MskrNfPPwL-nMP70xYTbafO7JZA1n9yjjFCWRjgH5nn9NHi3D_TWIiNpnkDPgT0ndyAdttHgbD67kYCg -->
+<!-- MAVRO-OTA-SIG:NSs7zdHD19wmRMBTF5jxRCHHsikywEkolplW2__ArSqCAZGVzpr5mdIP3JvDYE_hbJ5jhjy0-mNgiCB6BUsHBw -->
