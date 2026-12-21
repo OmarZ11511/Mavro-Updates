@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.297';
+  var BUNDLED_VER = '48.8.299';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
     var otaVer = localStorage.getItem('mavro_ota_ver') || '';
@@ -682,7 +682,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.297";
+const MAVRO_APP_VERSION = "48.8.299";
 
 // ═══ MAVRO Activity-Aware Smart Units & Composite Pack Engine (13 Activities) ═══
 const MAVRO_SMART_UNITS = (function(){
@@ -811,20 +811,85 @@ function isCapacitorNativeApp(){
     return !!(window.Capacitor.Plugins && (window.Capacitor.Plugins.MavroSecureStorage || window.Capacitor.Plugins.MavroSecureClient || window.Capacitor.Plugins.App));
   } catch(e){ return false; }
 }
-(function _bindMavroAudioUnlock(){
-  if (window.__mavroAudioUnlockBound) return;
-  window.__mavroAudioUnlockBound = true;
+(function __mavroInitGunAudio(){
+  if (window.__mavroGunAudioReady) return;
+  window.__mavroGunAudioReady = true;
+  function makeWavUri(segments){
+    var sr = 22050;
+    var totalMs = 0;
+    for (var i = 0; i < segments.length; i++) {
+      var end = (segments[i].delay || 0) + segments[i].dur;
+      if (end > totalMs) totalMs = end;
+    }
+    var numSamples = Math.max(1, Math.floor((sr * (totalMs + 20)) / 1000));
+    var buf = new ArrayBuffer(44 + numSamples * 2);
+    var dv = new DataView(buf);
+    function wStr(off, s){ for (var j=0;j<s.length;j++) dv.setUint8(off+j, s.charCodeAt(j)); }
+    wStr(0, "RIFF"); dv.setUint32(4, 36 + numSamples * 2, true); wStr(8, "WAVE");
+    wStr(12, "fmt "); dv.setUint32(16, 16, true); dv.setUint16(20, 1, true); dv.setUint16(22, 1, true);
+    dv.setUint32(24, sr, true); dv.setUint32(28, sr * 2, true); dv.setUint16(32, 2, true); dv.setUint16(34, 16, true);
+    wStr(36, "data"); dv.setUint32(40, numSamples * 2, true);
+    for (var n = 0; n < numSamples; n++) {
+      var tMs = (n * 1000) / sr;
+      var val = 0;
+      for (var k = 0; k < segments.length; k++) {
+        var sg = segments[k];
+        var d0 = sg.delay || 0;
+        var dt = tMs - d0;
+        if (dt >= 0 && dt <= sg.dur) {
+          var env = 1;
+          if (dt < 3) env = dt / 3;
+          else if (dt > sg.dur - 5) env = Math.max(0, (sg.dur - dt) / 5);
+          var ph = 2 * Math.PI * sg.freq * (dt / 1000);
+          var s = Math.sin(ph);
+          if (sg.wave === "gun") s = (s * 0.65) + ((s >= 0 ? 1 : -1) * 0.35);
+          else if (sg.wave === "err") s = ((dt / 1000 * sg.freq) % 1) * 2 - 1;
+          val += s * (sg.vol || 0.9) * env;
+        }
+      }
+      if (val > 0.98) val = 0.98;
+      if (val < -0.98) val = -0.98;
+      dv.setInt16(44 + n * 2, Math.floor(val * 32767), true);
+    }
+    var bytes = new Uint8Array(buf);
+    var bin = "";
+    for (var b = 0; b < bytes.length; b++) bin += String.fromCharCode(bytes[b]);
+    return "data:audio/wav;base64," + btoa(bin);
+  }
+  try {
+    window.__mavroWavUris = {
+      scan: makeWavUri([{ freq: 2750, dur: 88, delay: 0, vol: 0.92, wave: "gun" }]),
+      checkout: makeWavUri([{ freq: 2200, dur: 75, delay: 0, vol: 0.85, wave: "gun" }, { freq: 2850, dur: 100, delay: 95, vol: 0.90, wave: "gun" }]),
+      error: makeWavUri([{ freq: 440, dur: 95, delay: 0, vol: 0.88, wave: "err" }, { freq: 320, dur: 125, delay: 115, vol: 0.88, wave: "err" }])
+    };
+    window.__mavroAudioPool = {
+      scan: new Audio(window.__mavroWavUris.scan),
+      checkout: new Audio(window.__mavroWavUris.checkout),
+      error: new Audio(window.__mavroWavUris.error)
+    };
+    ["scan","checkout","error"].forEach(function(k){
+      try { window.__mavroAudioPool[k].preload = "auto"; window.__mavroAudioPool[k].volume = 1.0; } catch(e){}
+    });
+  } catch(e){}
   function unlock(){
     try {
       var AC = window.AudioContext || window.webkitAudioContext;
-      if (!AC) return;
-      var ctx = window.__mavroAudioCtx || (window.__mavroAudioCtx = new AC());
-      if (ctx.state === "suspended") ctx.resume().catch(function(){});
-      var buf = ctx.createBuffer(1, 1, 22050);
-      var src = ctx.createBufferSource();
-      src.buffer = buf;
-      src.connect(ctx.destination);
-      src.start(0);
+      if (AC) {
+        var ctx = window.__mavroAudioCtx || (window.__mavroAudioCtx = new AC());
+        if (ctx.state === "suspended") ctx.resume().catch(function(){});
+      }
+      if (!window.__mavroHtmlAudioUnlocked && window.__mavroAudioPool && window.__mavroAudioPool.scan) {
+        window.__mavroHtmlAudioUnlocked = true;
+        var a = window.__mavroAudioPool.scan;
+        var prevVol = a.volume;
+        a.volume = 0.001;
+        var p = a.play();
+        if (p && p.then) {
+          p.then(function(){ a.pause(); a.currentTime = 0; a.volume = prevVol || 1.0; }).catch(function(){ a.volume = prevVol || 1.0; window.__mavroHtmlAudioUnlocked = false; });
+        } else {
+          a.pause(); a.currentTime = 0; a.volume = prevVol || 1.0;
+        }
+      }
     } catch(e){}
   }
   document.addEventListener("touchstart", unlock, { passive: true });
@@ -837,7 +902,7 @@ function playMavroBeep(kind){
   } catch(e){}
   var k = kind === "checkout" ? "checkout" : (kind === "error" ? "error" : "scan");
   try { if (navigator.vibrate) navigator.vibrate(k === "error" ? [60, 45, 60] : 40); } catch(_v){}
-  function playWebGunBeep(){
+  function playWebAudioFallback(){
     try {
       var AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return;
@@ -858,33 +923,34 @@ function playMavroBeep(kind){
           osc.start(t0); osc.stop(t1 + 0.015);
         }
         if (k === "checkout") {
-          tone(2200, 75, 0, 0.30, "triangle");
-          tone(2850, 100, 95, 0.34, "square");
+          tone(2200, 75, 0, 0.34, "triangle");
+          tone(2850, 100, 95, 0.38, "square");
         } else if (k === "error") {
-          tone(440, 90, 0, 0.34, "sawtooth");
-          tone(330, 115, 115, 0.34, "sawtooth");
+          tone(440, 95, 0, 0.38, "sawtooth");
+          tone(320, 125, 115, 0.38, "sawtooth");
         } else {
-          // Iconic loud & crisp supermarket POS laser barcode scanner gun beep!
-          tone(2680, 82, 0, 0.36, "square");
-          tone(2680, 82, 0, 0.42, "triangle");
+          tone(2750, 88, 0, 0.40, "square");
+          tone(2750, 88, 0, 0.45, "triangle");
         }
       }
-      if (ctx.state === "suspended") {
-        ctx.resume().then(fire).catch(fire);
-      } else {
-        fire();
+      if (ctx.state === "suspended") ctx.resume().then(fire).catch(fire);
+      else fire();
+    } catch(e){}
+  }
+  try {
+    var pool = window.__mavroAudioPool;
+    var el = pool && pool[k];
+    if (el) {
+      el.volume = 1.0;
+      el.currentTime = 0;
+      var pr = el.play();
+      if (pr && typeof pr.catch === "function") {
+        pr.catch(function(){ playWebAudioFallback(); });
       }
-    } catch(e){}
-  }
-  var pl = getMavroPrinterPlugin();
-  if (k !== "error" && pl && typeof pl.playScannerBeep === "function") {
-    try {
-      var pr = pl.playScannerBeep({ kind: k });
-      if (pr && typeof pr.catch === "function") { pr.catch(playWebGunBeep); }
       return;
-    } catch(e){}
-  }
-  playWebGunBeep();
+    }
+  } catch(e){}
+  playWebAudioFallback();
 }
 var __mavroNativeCode = null;
 function initMavroNativeCaps(){
@@ -6599,14 +6665,23 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             if (!code && (tickCount % 3 === 0)) {
               code = await detectFromVideoFrame(det, vid, scanCanvas);
             }
+            if (!code) {
+              window._mavroPosClearFrames = (window._mavroPosClearFrames || 0) + 1;
+            }
             if (code) {
               var nowTs = Date.now();
-              if (window._mavroPosLastCode === code && (nowTs - (window._mavroPosLastTs || 0)) < 1500) {
-                busy = false;
-                return;
+              if (window._mavroPosLastCode === code) {
+                // Block accidental double/triple scan while product is still held in front of camera!
+                // Cashier must pull product away (>=2 clear frames) AND wait 1.8s before re-scanning same item.
+                if ((window._mavroPosClearFrames || 0) < 2 || (nowTs - (window._mavroPosLastTs || 0)) < 1800) {
+                  window._mavroPosClearFrames = 0;
+                  busy = false;
+                  return;
+                }
               }
               window._mavroPosLastCode = code;
               window._mavroPosLastTs = nowTs;
+              window._mavroPosClearFrames = 0;
               try {
                 var box = document.getElementById("posLiveCamBox");
                 if (box) { box.classList.add("scan-hit"); setTimeout(function(){ var b2 = document.getElementById("posLiveCamBox"); if (b2) b2.classList.remove("scan-hit"); }, 380); }
@@ -6959,6 +7034,11 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var arMap = {"٠":"0","١":"1","٢":"2","٣":"3","٤":"4","٥":"5","٦":"6","٧":"7","٨":"8","٩":"9","۰":"0","۱":"1","۲":"2","۳":"3","۴":"4","۵":"5","۶":"6","۷":"7","۸":"8","۹":"9"};
       var clean = String(code || "").trim().replace(/[٠-٩۰-۹]/g, function(d){ return arMap[d] || d; });
       if (!clean) return;
+      // 900ms anti-double-scan guard (blocks jittery USB/Bluetooth scanner double-triggers)
+      var _bcNow = Date.now();
+      if (window._mavroLastAddedBc === clean && (_bcNow - (window._mavroLastAddedTs || 0)) < 900) return;
+      window._mavroLastAddedBc = clean;
+      window._mavroLastAddedTs = _bcNow;
       var p = (state.products || []).find(function(x){
         return String(x.barcode || "").trim() === clean;
       });
@@ -8325,9 +8405,12 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               var _convHtml = (_fNum > 1 && _qNow > 0) ? ('<div style="font-size:11px;font-weight:900;color:var(--accent);margin-top:4px">= ' + Number((_qNow * _fNum).toFixed(3)) + ' ' + esc(_tBase) + '</div>') : '';
               return '<div style="display:grid;grid-template-columns:'+(_showF?'1fr 1fr':'1fr')+';gap:8px">' +
                 '<div><label class="muted" style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px">⚖️ وحدة الشراء</label>' +
-                '<select style="margin:0" onchange="_mavro.purSetField(\'purchaseUnit\',this.value);_mavro.purSetField(\'purchaseBaseUnit\',\''+escJs(_baseU)+'\');render();">' +
+                '<div style="display:flex;gap:6px;align-items:center">' +
+                '<select style="margin:0;flex:1;min-width:0" onchange="_mavro.purSetField(\'purchaseUnit\',this.value);_mavro.purSetField(\'purchaseBaseUnit\',\''+escJs(_baseU)+'\');render();">' +
                   _uAll.map(function(u){ return '<option value="'+esc(u)+'"'+(u===_curPU?' selected':'')+'>'+esc(u)+'</option>'; }).join("") +
-                '</select></div>' +
+                '</select>' +
+                '<button type="button" class="btn-sm btn-blue" style="white-space:nowrap;padding:10px 10px;font-weight:900;flex-shrink:0" onclick="_mavro.openUnitsManager()">⚙️ إدارة الوحدات</button>' +
+                '</div></div>' +
                 (_showF ? ('<div><label class="muted" style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px">📦 وزن/عدد الـ'+esc(_curPU)+' ('+esc(_tBase)+')</label><input type="number" step="any" dir="ltr" value="'+esc(pf.purchaseFactor||"1")+'" oninput="_mavro.purSetField(\'purchaseFactor\',this.value);_mavro.purSetField(\'purchaseBaseUnit\',\''+escJs(_tBase)+'\')" placeholder="مثال: 50" style="margin:0;text-align:center"/></div>') : '') +
               '</div>' + _convHtml +
               '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
@@ -8900,10 +8983,10 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               '<button type="button" class="btn-sm btn-blue" style="white-space:nowrap;padding:10px 11px;font-weight:900" onclick="_mavro.openUnitsManager()">⚙️ إدارة الوحدات</button>' +
             '</div>' +
             '<input id="emPUnitNew" oninput="_mavro.onProdUnitChange(\'__NEW__\')" style="display:none;margin-bottom:10px" placeholder="اكتب اسم الوحدة الجديدة..."/>' +
-            '<div id="emPPackBox" class="subcard" style="display:'+(_cMeta?'block':'none')+';margin-bottom:10px;padding:10px;border:1.5px dashed rgba(37,99,235,.45);background:rgba(37,99,235,.06)">' +
-              '<div id="emPPackLbl" style="font-size:12px;font-weight:900;color:var(--accent);margin-bottom:6px">📦 '+esc(_cMeta ? _cMeta.label : '')+'</div>' +
-              '<input id="emPPackFactor" type="text" inputmode="decimal" value="'+esc(ei._packFactor||'')+'" placeholder="'+esc(_cMeta ? _cMeta.placeholder : '')+'" style="margin-bottom:6px"/>' +
-              '<div id="emPPackHint" class="muted" style="font-size:11px;line-height:1.45">'+esc(_cMeta ? ('اتركه فارغاً لحفظها كوحدة مقفولة، أو اكتب الرقم للتحويل التلقائي إلى ('+_cMeta.baseUnit+') وإضافة «'+_curU+'» كوحدة فرعية.') : '')+'</div>' +
+            '<div id="emPPackBox" class="subcard" style="display:'+(_cMeta?'block':'none')+';margin-bottom:10px;padding:11px;border:2px solid var(--accent);background:var(--sub);box-shadow:0 2px 10px rgba(37,99,235,.12)">' +
+              '<div id="emPPackLbl" style="font-size:12.5px;font-weight:900;color:var(--txt);margin-bottom:6px">📦 '+esc(_cMeta ? _cMeta.label : '')+'</div>' +
+              '<input id="emPPackFactor" type="text" inputmode="decimal" value="'+esc(ei._packFactor||'')+'" placeholder="'+esc(_cMeta ? _cMeta.placeholder : '')+'" style="margin-bottom:6px;border:1.5px solid var(--accent);font-weight:900"/>' +
+              '<div id="emPPackHint" style="font-size:11.5px;font-weight:700;color:var(--txt);opacity:.85;line-height:1.5">'+esc(_cMeta ? ('اتركه فارغاً لحفظها كوحدة مقفولة، أو اكتب الرقم للتحويل التلقائي إلى ('+_cMeta.baseUnit+') وإضافة «'+_curU+'» كوحدة فرعية.') : '')+'</div>' +
             '</div>';
           })() +
           '<div id="inlineBcBox" style="display:none;margin-bottom:10px;position:relative;border-radius:12px;overflow:hidden;border:2px solid #2563eb;background:#000"><video id="inlineBcVideo" autoplay playsinline muted style="width:100%;height:110px;object-fit:cover;display:block"></video><div style="position:absolute;bottom:4px;left:0;right:0;text-align:center;font-size:12px;font-weight:800;color:#fff;text-shadow:0 1px 4px #000">📷 وجّه الكاميرا نحو باركود المنتج للالتقاط التلقائي</div></div>' +
@@ -10326,4 +10409,4 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </body>
 </html>
 
-<!-- MAVRO-OTA-SIG:DsvXyS9Vf1pRLSIndmnYAP1bF1uPz1RvStAJ7z7fRrrv5C_TY7JXAHfAUiWCX3VIwIb8YA8BJQVGL-AMKuzjBg -->
+<!-- MAVRO-OTA-SIG:kEjwKtb5cnAI8oOLlSWes64xHk6P4WUa1nIdc_tcSTkIXyIBBPym2pnHbNGSiHNMbLkqWLaJrcvQIbfQ5uoFCQ -->
