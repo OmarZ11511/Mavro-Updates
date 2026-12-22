@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.304';
+  var BUNDLED_VER = '48.8.306';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
     var otaVer = localStorage.getItem('mavro_ota_ver') || '';
@@ -682,7 +682,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.304";
+const MAVRO_APP_VERSION = "48.8.306";
 
 // ═══ MAVRO Activity-Aware Smart Units & Composite Pack Engine (13 Activities) ═══
 const MAVRO_SMART_UNITS = (function(){
@@ -6860,7 +6860,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         for (var i = 0; i < state.posCart.length; i++) {
           var ci = state.posCart[i];
           var pr = (state.products || []).find(function(x){ return String(x.id) === String(ci.productId); });
-          if (pr) ci.price = _mavro.posGetUnitPrice(pr);
+          if (pr && !ci.manualPriceOverride && !ci.fromScale) ci.price = _mavro.posGetUnitPrice(pr);
         }
       }
       saveCache();
@@ -6903,10 +6903,14 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var p = (state.products || []).find(function(x){ return String(x.id) === String(prodId); });
       if (!p) return toast("⚠️ الصنف غير موجود");
       var existing = (state.posCart || []).find(function(c){ return String(c.productId) === String(p.id); });
+      var _baseP = _mavro.posGetUnitPrice(p);
+      var _curP = existing && Number(existing.price) > 0 ? Number(existing.price) : _baseP;
       state.posQtyModal = {
         productId: p.id,
         name: p.name,
-        price: _mavro.posGetUnitPrice(p),
+        basePrice: _baseP,
+        price: _curP,
+        priceInput: String(_curP),
         stock: Number(p.stock || 0),
         imageData: resolveRealProductPhoto(p),
         category: p.category || "",
@@ -6943,6 +6947,19 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         remEl.style.color = remVal < 0 ? "#e11d48" : (remVal === 0 ? "#d97706" : "#059669");
       }
     },
+    posSetPriceInput: function(val){
+      if (!state.posQtyModal) return;
+      state.posQtyModal.priceInput = String(val);
+      var pn = Number(val);
+      if (isFinite(pn) && pn > 0) state.posQtyModal.price = Number(pn.toFixed(2));
+      var totEl = document.getElementById("mPosQuickQtyTotal");
+      if (totEl) {
+        var cur = (state.settings && state.settings.currency) || "ج.م";
+        var qn = Math.max(0, Number(state.posQtyModal.qty || 0));
+        var useP = (isFinite(pn) && pn > 0) ? pn : Number(state.posQtyModal.price || 0);
+        totEl.textContent = num(Number((qn * useP).toFixed(2))) + " " + cur;
+      }
+    },
     posApplyQtyModal: function(){
       var qm = state.posQtyModal;
       if (!qm) return;
@@ -6959,17 +6976,26 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       if (!allowNeg && Number(qm.stock || 0) < q) {
         return showCenterAlert("الرصيد غير كافٍ", "الرصيد المتاح من «" + qm.name + "» هو " + qm.stock + " فقط");
       }
+      var rawP = Number(qm.priceInput !== undefined ? qm.priceInput : qm.price);
+      if (!isFinite(rawP) || rawP <= 0 || rawP > 10000000) {
+        return showCenterAlert("سعر غير صالح", "يُرجى إدخال سعر وحدة صحيح أكبر من صفر");
+      }
+      var cleanPrice = Number(rawP.toFixed(2));
+      var isManualPrice = Math.abs(cleanPrice - Number(qm.basePrice || 0)) > 0.001;
       var existing = (state.posCart || []).find(function(c){ return String(c.productId) === String(qm.productId); });
       var cleanQty = Number(q.toFixed(3));
       if (existing) {
         existing.qty = cleanQty;
+        existing.price = cleanPrice;
+        existing.manualPriceOverride = isManualPrice;
       } else {
         var p = (state.products || []).find(function(x){ return String(x.id) === String(qm.productId); });
         state.posCart.push({
           productId: qm.productId,
           name: qm.name,
           barcode: (p && p.barcode) || "",
-          price: Number(qm.price || 0),
+          price: cleanPrice,
+          manualPriceOverride: isManualPrice,
           stock: Number(qm.stock || 0),
           qty: cleanQty
         });
@@ -7255,6 +7281,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           price: Number(c.price || 0),
           qty: Number(c.qty || 1),
           fromScale: Boolean(c.fromScale),
+          manualPriceOverride: Boolean(c.manualPriceOverride),
           total: Number((Number(c.price || 0) * Number(c.qty || 1)).toFixed(2))
         };
       });
@@ -7274,7 +7301,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var cashierLabel = (state.user && (state.user.fullName || state.user.name || state.user.username)) || "كاشير الموبايل";
       var opId = "mpos_" + Date.now().toString(36) + "_" + Math.random().toString(36).slice(2, 8);
       var payload = {
-        items: cartCopy.map(function(c){ return c.fromScale ? { productId: c.productId, qty: c.qty, fromScale: true, overridePrice: c.price } : { productId: c.productId, qty: c.qty }; }),
+        items: cartCopy.map(function(c){ return c.fromScale ? { productId: c.productId, qty: c.qty, fromScale: true, overridePrice: c.price } : (c.manualPriceOverride ? { productId: c.productId, qty: c.qty, manualPriceOverride: true, overridePrice: c.price } : { productId: c.productId, qty: c.qty }); }),
         priceMode: state.posPriceMode || "retail",
         paymentMethod: payMethod,
         customerId: custId || undefined,
@@ -9713,6 +9740,8 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             return '<button type="button" onclick="_mavro.posSetQtyInput('+preset+')" style="padding:7px 2px;border-radius:10px;background:var(--sub);border:1px solid var(--brd);color:var(--txt);font-weight:900;font-size:12px;cursor:pointer">'+preset+'</button>';
           }).join('') +
         '</div>' +
+        '<div class="muted" style="font-size:11.5px;font-weight:800;margin-bottom:5px">سعر الوحدة (تعديل فوري للمدير — زيادة أو خفض):</div>' +
+        '<input id="mPosQuickPriceInp" type="number" inputmode="decimal" min="0.01" step="any" dir="ltr" class="inp" style="margin:0 0 10px;padding:10px;font-size:18px;font-weight:900;text-align:center;border-radius:12px;border:1.5px solid #10b981" value="'+esc(qm.priceInput !== undefined ? qm.priceInput : qm.price)+'" oninput="_mavro.posSetPriceInput(this.value)" onkeydown="if(event.key===\x27Enter\x27){event.preventDefault();_mavro.posApplyQtyModal();}"/>' +
         '<div style="padding:9px 12px;border-radius:12px;background:rgba(5,150,105,.12);border:1px solid rgba(5,150,105,.32);display:flex;align-items:center;justify-content:space-between;margin-bottom:11px">' +
           '<span style="font-size:12px;font-weight:800;color:var(--c-green)">إجمالي الصنف</span>' +
           '<strong id="mPosQuickQtyTotal" style="font-size:16px;font-weight:900;color:var(--c-green)">'+num(estTot)+' '+esc(cur)+'</strong>' +
@@ -10428,4 +10457,4 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </script>
 </body>
 </html>
-<!-- MAVRO-OTA-SIG:QHzDZbl2Wbv9iBgtfjQEtTSp3IN0kAqntCcQrWlsz4KFJfSFMkLESVOQcPM7aw5YtKJd8N5v58mDHXNJJlrWCA -->
+<!-- MAVRO-OTA-SIG:2ldywiotJgwmCg9gP-0O-Mz1bw6X5Xk23naSyxUpbtDIG56HJbPTKktLkqXXpNXLgE6nvO_h4CAaJ-Yg9HhUDQ -->
