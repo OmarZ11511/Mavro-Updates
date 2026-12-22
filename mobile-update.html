@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.301';
+  var BUNDLED_VER = '48.8.304';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
     var otaVer = localStorage.getItem('mavro_ota_ver') || '';
@@ -56,7 +56,7 @@
         window.__MAVRO_OTA_ACTIVE__ = true;
         setTimeout(function(){
           if (!window.__MAVRO_OTA_HEALTHY__) rollbackOta(otaVer, true);
-        }, 6500);
+        }, 15000);
         document.open();
         document.write(otaHtml);
         document.close();
@@ -682,7 +682,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.301";
+const MAVRO_APP_VERSION = "48.8.304";
 
 // ═══ MAVRO Activity-Aware Smart Units & Composite Pack Engine (13 Activities) ═══
 const MAVRO_SMART_UNITS = (function(){
@@ -4649,7 +4649,11 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       if (!r.ok || !r.data || !r.data.username){ state.authErr = formatConnectionError(r, "بيانات الدخول غير صحيحة"); render(); return; }
       if (r.data.role !== "admin"){ state.authErr = "⛔ هذا التطبيق مخصص لمدير النظام فقط"; render(); return; }
       state.user = { fullName: r.data.fullName || "مدير النظام", username: r.data.username, role: r.data.role, sessionToken: r.data.sessionToken || "" };
-      try { vaultSet("mavro_apk_owner_session", JSON.stringify(state.user)); } catch(e){}
+      if (r.data.sessionToken) state.sessionToken = r.data.sessionToken;
+      try {
+        vaultSet("mavro_apk_owner_session", JSON.stringify(state.user));
+        vaultSet("mavro_apk_reauth_creds", JSON.stringify({ u: u, p: p }));
+      } catch(e){}
       render();
       loadTab("home", true);
     },
@@ -6040,7 +6044,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         var pPackFactor = _mavro.parseNum(document.getElementById("emPPackFactor") && document.getElementById("emPPackFactor").value) || 0;
         var pActKey = state.storeActivity || (state.settings && state.settings.activity) || "";
         var pCompMeta = MAVRO_SMART_UNITS.getCompositeMeta(pChosenUnit, pActKey);
-        var finalCost = pcost || Number((pprice * 0.8).toFixed(2));
+        var finalCost = pcost;
         var finalPrice = pprice, finalPrice2 = pprice2, finalPrice3 = pprice3, finalMin = pmin;
         var finalUnit = pChosenUnit;
         var finalIsWeighted = MAVRO_SMART_UNITS.isFractional(pChosenUnit);
@@ -7132,7 +7136,10 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var cartSub = 0;
       for (var i = 0; i < cartArr.length; i++) cartSub += Number(cartArr[i].price || 0) * Number(cartArr[i].qty || 0);
       var discVal = Math.max(0, Number(state.posDiscount || 0));
-      var grandTotal = Math.max(0, Number((cartSub - discVal).toFixed(2)));
+      var _taxBase = Math.max(0, Number((cartSub - discVal).toFixed(2)));
+      var _taxRate = Math.max(0, Number((state.settings && state.settings.taxRate) || 0));
+      var _taxAmt = _taxRate > 0 ? Number((_taxBase * _taxRate / 100).toFixed(2)) : 0;
+      var grandTotal = Number((_taxBase + _taxAmt).toFixed(2));
       var paidNum = Number(state.posPaid || 0);
       var changeVal = paidNum > grandTotal ? Number((paidNum - grandTotal).toFixed(2)) : 0;
       box.innerHTML = '<div><div class="pos-chk-summary-lbl">الإجمالي النهائي</div>'+(changeVal>0?'<div class="pos-chk-summary-chg">الباقي للعميل: '+num(changeVal)+' '+esc(cur)+'</div>':'')+'</div>' +
@@ -7257,7 +7264,10 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       }
       subtotal = Number(subtotal.toFixed(2));
       var disc = Math.max(0, Number(state.posDiscount || 0));
-      var totalEst = Math.max(0, Number((subtotal - disc).toFixed(2)));
+      var taxableBase = Math.max(0, Number((subtotal - disc).toFixed(2)));
+      var taxRate = Math.max(0, Number((state.settings && state.settings.taxRate) || 0));
+      var taxAmt = taxRate > 0 ? Number((taxableBase * taxRate / 100).toFixed(2)) : 0;
+      var totalEst = Number((taxableBase + taxAmt).toFixed(2));
       var payMethod = state.posPayMethod || "cash";
       var custId = state.posCustomerId || "";
       var matchedCust = custId && Array.isArray(state.customers) ? state.customers.find(function(c){ return String(c.id) === String(custId); }) : null;
@@ -7297,7 +7307,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             paymentMethod: payMethod,
             subtotal: subtotal,
             discount: disc,
-            tax: 0,
+            tax: taxAmt,
             total: totalEst,
             cashierName: cashierLabel,
             customerName: matchedCust ? matchedCust.name : "",
@@ -9591,7 +9601,10 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         cartCount += Number(cartArr[ci].qty || 0);
       }
       var discVal = Math.max(0, Number(state.posDiscount || 0));
-      var grandTotal = Math.max(0, Number((cartSub - discVal).toFixed(2)));
+      var _taxBaseM = Math.max(0, Number((cartSub - discVal).toFixed(2)));
+      var _taxRateM = Math.max(0, Number((state.settings && state.settings.taxRate) || 0));
+      var _taxAmtM = _taxRateM > 0 ? Number((_taxBaseM * _taxRateM / 100).toFixed(2)) : 0;
+      var grandTotal = Number((_taxBaseM + _taxAmtM).toFixed(2));
       var paidVal = Number(state.posPaid || 0);
       var changeVal = paidVal > grandTotal ? Number((paidVal - grandTotal).toFixed(2)) : 0;
       return '<div class="modal-bg" style="z-index:11200" onclick="_mavro.posCloseCheckout()"><div class="modal" onclick="event.stopPropagation()" style="max-height:90dvh;display:flex;flex-direction:column;overflow:hidden">' +
@@ -9769,7 +9782,14 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     var _cDlg = document.querySelector(".mavro-confirm-bg");
     if (_cDlg && _cDlg.parentNode) { _cDlg.parentNode.removeChild(_cDlg); return; }
     if (window.__MAVRO_SOLO_ENGINE__ && window.__MAVRO_SOLO_ENGINE__.isLicenseModalOpen && window.__MAVRO_SOLO_ENGINE__.isLicenseModalOpen()) { window.__MAVRO_SOLO_ENGINE__.closeLicenseModal(); return; }
-    if (state.suppliersModal) { state.suppliersModal = false; state.supEditId = null; render(); return; }
+    var _supMod = document.getElementById("mavroSupportModal");
+    if (_supMod && _supMod.parentNode) { _supMod.parentNode.removeChild(_supMod); return; }
+    if (state.deleteAllModal) { state.deleteAllModal = false; render(); return; }
+    if (state.invoiceAuditModal) { state.invoiceAuditModal = null; render(); return; }
+    if (state.suppliersModal) {
+      if (state.supEditId) { state.supEditId = null; render(); return; }
+      state.suppliersModal = false; render(); return;
+    }
     if (state.printerUpgradeModal) { state.printerUpgradeModal = false; render(); return; }
     if (state.scanning) { stopCamera(); render(); return; }
     if (state.barcodeScanTarget) { _mavro.stopBarcodeScan(); return; }
@@ -9789,6 +9809,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     }
     if (state.otpModal || state.receiptModal || state.relinkModal || state.advanceModal || state.empHistoryModal || state.editModal || state.auditDetailModal || state.deliveryReceiptModal) {
       if (window._mavroOtpTimer) { clearInterval(window._mavroOtpTimer); window._mavroOtpTimer = null; }
+      try { if (state.editModal && _mavro && _mavro.stopInlineBarcodeScan) _mavro.stopInlineBarcodeScan(); } catch(e){}
       state.otpModal = null;
       state.receiptModal = null;
       state.deliveryReceiptModal = null;
@@ -9980,7 +10001,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
   setInterval(async function(){
     if (!state.baseUrl || !state.pairToken || !state.user || state.offline) return;
     try {
-      var ar = await api("/api/audit?_t=" + Date.now());
+      var ar = await api("/api/audit?take=20&_t=" + Date.now());
       if (ar && ar.ok && Array.isArray(ar.data) && ar.data.length) {
         var newestA = ar.data[0];
         if (state.lastAuditId && newestA.id !== state.lastAuditId) {
@@ -10243,13 +10264,12 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           _pendingOtaHtml = html;
           state.apkUpdate = { version: latestVer, applying: false };
           var isOutsideScreen = (!state.baseUrl || !state.pairToken || !state.user);
-          if (_isManual() || isOutsideScreen || (!isUserTyping() && !state.posCheckoutModal && !state.posReceipt && !state.suppliersModal)) {
+          if (_isManual() || isOutsideScreen) {
             try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch(_b){}
             toast("🚀 تم العثور على تحديث جديد (v" + latestVer + ") — جاري التثبيت فوراً...");
             setTimeout(function(){ applyOtaUpdate(); }, 600);
           } else {
             render();
-            if (_isManual()) toast("🚀 يتوفر إصدار جديد جاهز للتثبيت (v" + latestVer + ")");
           }
         }
       } else {
@@ -10408,5 +10428,4 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </script>
 </body>
 </html>
-
-<!-- MAVRO-OTA-SIG:-Nt58YwGwfPNe9X0JD4bbW0QjFjUFY5vpj-Gn8Xmhj-PGJObDrlmj6UMuIDvbAzyx-4uMD1uM-Sn70dPOT00DQ -->
+<!-- MAVRO-OTA-SIG:QHzDZbl2Wbv9iBgtfjQEtTSp3IN0kAqntCcQrWlsz4KFJfSFMkLESVOQcPM7aw5YtKJd8N5v58mDHXNJJlrWCA -->
