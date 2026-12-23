@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.306';
+  var BUNDLED_VER = '48.8.307';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
     var otaVer = localStorage.getItem('mavro_ota_ver') || '';
@@ -682,7 +682,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.306";
+const MAVRO_APP_VERSION = "48.8.307";
 
 // ═══ MAVRO Activity-Aware Smart Units & Composite Pack Engine (13 Activities) ═══
 const MAVRO_SMART_UNITS = (function(){
@@ -2297,7 +2297,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           body: (opts && opts.body != null) ? String(opts.body) : null,
           tlsPin: effectivePin,
           timeoutMs: ms
-        }), ms + 1000);
+        }), ms + 600);
         return {
           ok: Boolean(res && res.ok),
           status: Number((res && res.status) || 0),
@@ -2305,10 +2305,18 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           json: async function(){ return JSON.parse(String((res && res.text) || "{}")); }
         };
       } catch(nativeErr) {
-        if (isLan(uStr) && /^https:\/\//i.test(uStr)) throw nativeErr;
+        var neMsg = String((nativeErr && nativeErr.message) || nativeErr || "");
+        if ((isLan(uStr) && /^https:\/\//i.test(uStr)) || (opts && opts._fastPos) || /timeout|abort/i.test(neMsg)) throw nativeErr;
       }
     }
-    return await raceTimeout(fetch(uStr, opts), ms);
+    var ctrl = (typeof AbortController !== "undefined") ? new AbortController() : null;
+    var fetchOpts = ctrl ? Object.assign({}, opts || {}, { signal: ctrl.signal }) : opts;
+    var abortTimer = ctrl ? setTimeout(function(){ try { ctrl.abort(); } catch(e){} }, ms) : null;
+    try {
+      return await raceTimeout(fetch(uStr, fetchOpts), ms);
+    } finally {
+      if (abortTimer) clearTimeout(abortTimer);
+    }
   }
 
   async function _secureFetch(url, opts, timeoutMs, overridePin){
@@ -2326,7 +2334,8 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     } catch(directErr) {
       if (relayUrl) {
         window.__mavroCfRelayStickyUntil = Date.now() + 10 * 60 * 1000;
-        return await _secureFetchOnce(relayUrl, opts, ms, "");
+        var relayMs = (opts && opts._fastPos) ? Math.min(ms, 2200) : ms;
+        return await _secureFetchOnce(relayUrl, opts, relayMs, "");
       }
       throw directErr;
     }
@@ -2616,11 +2625,16 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     if (state.lanUrl && candidates.indexOf(state.lanUrl) === -1) candidates.push(state.lanUrl);
     if (state.baseUrl && candidates.indexOf(state.baseUrl) === -1) candidates.push(state.baseUrl);
     var lastResp = null;
+    var fastDeadline = (opts && opts._fastPos) ? (Date.now() + 4500) : 0;
     for (var i = 0; i < candidates.length; i++) {
       var u = candidates[i];
       if (!u) continue;
+      if (fastDeadline) {
+        var remFast = fastDeadline - Date.now();
+        if (remFast < 600) break;
+      }
       try {
-        var reqTms = (opts && opts.timeoutMs) ? opts.timeoutMs : (opts && opts._fastPos ? (isLan(u) ? 2500 : 4500) : (isLan(u) ? 4000 : 15000));
+        var reqTms = (opts && opts.timeoutMs) ? opts.timeoutMs : (opts && opts._fastPos ? Math.min(fastDeadline - Date.now(), isLan(u) ? 1800 : 3200) : (isLan(u) ? 4000 : 15000));
         var res = await fetchJsonTry(u, path, opts, reqTms);
         if ((res.data && res.data.error === "bad_json") || res.status === 530 || res.status === 502 || res.status === 503 || res.status === 504) {
           lastResp = { ok: false, status: res.status || 502, data: { error: "bad_json", badJson: true } };
@@ -2675,7 +2689,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         // Permanent Stay-Logged-In (48.8.240): on 401 session expiry, await silent re-auth & retry request once!
         if (res.status === 401 && path.indexOf("/api/auth") === -1 && !(opts && opts._retriedAuth)) {
           activeUrl = u;
-          var reOk = await silentAutoReauth();
+          var reOk = await raceTimeout(silentAutoReauth(), (opts && opts._fastPos) ? 2500 : 8000).catch(function(){ return false; });
           if (reOk) {
             var retryOpts = Object.assign({}, opts || {}, { _retriedAuth: true });
             var retryRes = await fetchJsonTry(u, path, retryOpts, reqTms);
@@ -6671,26 +6685,66 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             }
             if (!code) {
               window._mavroPosClearFrames = (window._mavroPosClearFrames || 0) + 1;
+              if (window._mavroPosUnknownHits && (Date.now() - (window._mavroPosUnknownTs || 0)) > 900) {
+                window._mavroPosUnknownCode = "";
+                window._mavroPosUnknownHits = 0;
+              }
             }
             if (code) {
               var nowTs = Date.now();
-              if (window._mavroPosLastCode === code) {
+              var _arM = {"٠":"0","١":"1","٢":"2","٣":"3","٤":"4","٥":"5","٦":"6","٧":"7","٨":"8","٩":"9","۰":"0","۱":"1","۲":"2","۳":"3","۴":"4","۵":"5","۶":"6","۷":"7","۸":"8","۹":"9"};
+              var normCode = String(code).trim().replace(/[٠-٩۰-۹]/g, function(d){ return _arM[d] || d; });
+              var _isKnownMatch = !!(state.products || []).find(function(x){
+                var xb = String(x.barcode || "").trim().replace(/[٠-٩۰-۹]/g, function(d){ return _arM[d] || d; });
+                if (!xb) return false;
+                if (xb === normCode) return true;
+                if (/^\d{12,13}$/.test(normCode) && /^\d{12,13}$/.test(xb)) {
+                  return ("0" + normCode) === xb || normCode === ("0" + xb);
+                }
+                return false;
+              }) || !!_mavro.parseScaleBarcode(normCode);
+              if (!_isKnownMatch) {
+                // Ignore 1-frame motion-blur misreads right after a valid scan (cashier pulling product away)
+                if ((nowTs - (window._mavroPosLastValidTs || 0)) < 750) {
+                  busy = false;
+                  return;
+                }
+                // Require 3 identical frames before interrupting cashier with "not found" modal
+                if (window._mavroPosUnknownCode === normCode && (nowTs - (window._mavroPosUnknownTs || 0)) < 1400) {
+                  window._mavroPosUnknownHits = (window._mavroPosUnknownHits || 0) + 1;
+                } else {
+                  window._mavroPosUnknownCode = normCode;
+                  window._mavroPosUnknownHits = 1;
+                }
+                window._mavroPosUnknownTs = nowTs;
+                if ((window._mavroPosUnknownHits || 0) < 3) {
+                  busy = false;
+                  return;
+                }
+                window._mavroPosUnknownCode = "";
+                window._mavroPosUnknownHits = 0;
+              } else {
+                window._mavroPosUnknownCode = "";
+                window._mavroPosUnknownHits = 0;
+              }
+              if (window._mavroPosLastCode === normCode) {
                 // Block accidental double/triple scan while product is still held in front of camera!
-                // Cashier must pull product away (>=2 clear frames) AND wait 1.8s before re-scanning same item.
-                if ((window._mavroPosClearFrames || 0) < 2 || (nowTs - (window._mavroPosLastTs || 0)) < 1800) {
+                // Cashier pulls product away (>=2 clear frames) AND waits 1.2s before re-scanning same item.
+                if ((window._mavroPosClearFrames || 0) < 2 || (nowTs - (window._mavroPosLastTs || 0)) < 1200) {
                   window._mavroPosClearFrames = 0;
                   busy = false;
                   return;
                 }
               }
-              window._mavroPosLastCode = code;
+              window._mavroPosLastCode = normCode;
               window._mavroPosLastTs = nowTs;
+              if (_isKnownMatch) window._mavroPosLastValidTs = nowTs;
               window._mavroPosClearFrames = 0;
               try {
                 var box = document.getElementById("posLiveCamBox");
                 if (box) { box.classList.add("scan-hit"); setTimeout(function(){ var b2 = document.getElementById("posLiveCamBox"); if (b2) b2.classList.remove("scan-hit"); }, 380); }
               } catch(_fl){}
-              _mavro.posAddByBarcode(code);
+              _mavro.posAddByBarcode(normCode);
             }
           } catch(e){}
           busy = false;
@@ -7070,7 +7124,13 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       window._mavroLastAddedBc = clean;
       window._mavroLastAddedTs = _bcNow;
       var p = (state.products || []).find(function(x){
-        return String(x.barcode || "").trim() === clean;
+        var xb = String(x.barcode || "").trim().replace(/[٠-٩۰-۹]/g, function(d){ return arMap[d] || d; });
+        if (!xb) return false;
+        if (xb === clean) return true;
+        if (/^\d{12,13}$/.test(clean) && /^\d{12,13}$/.test(xb)) {
+          return ("0" + clean) === xb || clean === ("0" + xb);
+        }
+        return false;
       });
       if (p) {
         playMavroBeep("scan");
@@ -7115,6 +7175,9 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       state.notFoundBarcodeModal = null;
       window._mavroPosLastCode = "";
       window._mavroPosLastTs = 0;
+      window._mavroPosUnknownCode = "";
+      window._mavroPosUnknownHits = 0;
+      window._mavroPosUnknownTs = 0;
       render();
     },
     openAddProductFromBarcode: function(bc){
@@ -7312,12 +7375,17 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       state.posBusy = true;
       render();
       try {
-        var r = await api("/api/pos", {
+        var posReqOpts = {
           method: "POST",
           headers: { "Content-Type": "application/json", "x-mavro-op-id": opId },
           body: JSON.stringify(payload),
           _mutationId: opId,
           _fastPos: true
+        };
+        var r = await raceTimeout(api("/api/pos", posReqOpts), 5500).catch(function(){
+          var qSafe = enqueueOfflineWrite("/api/pos", posReqOpts);
+          setTimeout(function(){ try { discoverFromCloudBeacon(true).then(function(){ flushOfflineQueue(false); }).catch(function(){}); } catch(e){} }, 400);
+          return { ok: true, queued: true, queueCount: qSafe, status: 202, data: { ok: true, queued: true } };
         });
         if (!r.ok || (r.data && r.data.error)) {
           toast((r.data && r.data.error) || "⛔ تعذر إتمام الفاتورة — تأكد من البيانات والمحاولة مرة أخرى");
@@ -10457,4 +10525,4 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </script>
 </body>
 </html>
-<!-- MAVRO-OTA-SIG:2ldywiotJgwmCg9gP-0O-Mz1bw6X5Xk23naSyxUpbtDIG56HJbPTKktLkqXXpNXLgE6nvO_h4CAaJ-Yg9HhUDQ -->
+<!-- MAVRO-OTA-SIG:_WZTKBznCnew5ApDk5eXCt3uOuxDYHh6I9LH_CFrtJJ8jZ8mq_eZ0I-Q86eNVogoCl7Zy81meHzwweCongxLBw -->
