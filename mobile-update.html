@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.307';
+  var BUNDLED_VER = '48.8.313';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
     var otaVer = localStorage.getItem('mavro_ota_ver') || '';
@@ -682,7 +682,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.307";
+const MAVRO_APP_VERSION = "48.8.313";
 
 // ═══ MAVRO Activity-Aware Smart Units & Composite Pack Engine (13 Activities) ═══
 const MAVRO_SMART_UNITS = (function(){
@@ -1681,6 +1681,7 @@ function renderThermalReceiptBase64(inv, paperWidthMm){
         if (Array.isArray(wCached.wallets) && wCached.wallets.length) state.fawryWallets = wCached.wallets;
         if (Array.isArray(wCached.txs)) state.fawryTxs = wCached.txs;
         if (wCached.summary) state.fawrySummary = wCached.summary;
+        if (wCached.treasury) state.fawryTreasury = wCached.treasury;
       }
     } catch(_wcErr){}
     if (localStorage.getItem("mavro_apk_dark") === "1") { state.dark = true; document.body.classList.remove("light"); document.documentElement.style.background = "#16181D"; var m0 = document.querySelector('meta[name="theme-color"]'); if (m0) m0.setAttribute("content", "#16181D"); }
@@ -2116,7 +2117,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       localStorage.setItem("mavro_apk_wallets_cache", JSON.stringify({
         wallets: state.fawryWallets || [],
         txs: (state.fawryTxs || []).slice(0, 150),
-        summary: state.fawrySummary || {},
+        summary: state.fawrySummary || {}, treasury: state.fawryTreasury || null,
         savedAt: Date.now()
       }));
     } catch(e){}
@@ -2261,12 +2262,19 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         state.lanUrl = bestLan;
         try { localStorage.setItem("mavro_apk_lan_url", bestLan); } catch(e){}
       }
-      if (bestUrl && bestUrl !== state.baseUrl) {
-        state.baseUrl = bestUrl;
-        try { localStorage.setItem("mavro_apk_base_url", bestUrl); } catch(e){}
+      if (bestUrl) {
+        if (bestUrl !== state.baseUrl) {
+          state.baseUrl = bestUrl;
+          try { localStorage.setItem("mavro_apk_base_url", bestUrl); } catch(e){}
+        }
+        activeUrl = bestUrl;
         return bestUrl;
       }
-      return bestUrl;
+      if (bestLan) {
+        activeUrl = bestLan;
+        return bestLan;
+      }
+      return "";
     } catch(e) {
       return "";
     }
@@ -2518,7 +2526,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       }
     }
     window.addEventListener("online", runInstantAutoSync);
-    document.addEventListener("visibilitychange", function(){ if (!document.hidden) runInstantAutoSync(); });
+    document.addEventListener("visibilitychange", function(){ if (!document.hidden) { if (state.pairToken && state.offline) { discoverFromCloudBeacon(true).catch(function(){}).finally(function(){ runInstantAutoSync(); }); } else { runInstantAutoSync(); } } });
     setInterval(function(){
       if (getOfflineQueue().length > 0) flushOfflineQueue(false);
     }, 5000);
@@ -2782,32 +2790,96 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       // The QR code stays single-use & expiring; a photo of the QR never grants permanent store access.
       var existingDevId = "";
       try { existingDevId = String(localStorage.getItem("mavro_apk_device_id") || "").trim(); } catch(e){}
-      // Try direct origin, Cloudflare Edge Relay (bypasses ISP trycloudflare.com blocks), and LAN URL from QR
+      // One-Scan Forever Pairing (v48.8.311): Parallel Race across LAN + Cloudflare Edge Relay + Direct Origin,
+      // plus automatic Beacon self-heal if PC restarted its tunnel right before scanning!
       var qrLanOrigin = String(u.searchParams.get("lan") || "").trim().replace(/\/+$/, "");
-      var pairBases = [origin];
+      var qrBeaconTopic = String(u.searchParams.get("bt") || "").trim();
+      var pairBases = [];
+      if (qrLanOrigin && /^https?:\/\//i.test(qrLanOrigin)) pairBases.push(qrLanOrigin);
       try {
         var relayOrigin = (typeof _toCfEdgeRelayUrl === "function") ? _toCfEdgeRelayUrl(origin).replace(/\/+$/, "") : "";
         if (relayOrigin && relayOrigin !== origin && pairBases.indexOf(relayOrigin) === -1) pairBases.push(relayOrigin);
       } catch(e){}
-      if (qrLanOrigin && /^https?:\/\//i.test(qrLanOrigin) && pairBases.indexOf(qrLanOrigin) === -1) pairBases.push(qrLanOrigin);
+      if (origin && pairBases.indexOf(origin) === -1) pairBases.push(origin);
+
+      var _raceExchangeBases = function(basesList) {
+        return new Promise(function(resolve, reject) {
+          if (!basesList || !basesList.length) return reject(new Error("no_bases"));
+          var settled = false;
+          var remaining = basesList.length;
+          var firstErr = null;
+          var fallbackResp = null;
+          var finishFail = function(err) {
+            if (!firstErr) firstErr = err;
+            remaining--;
+            if (remaining <= 0 && !settled) {
+              settled = true;
+              if (fallbackResp) resolve(fallbackResp);
+              else reject(firstErr || new Error("pair_failed"));
+            }
+          };
+          for (var i = 0; i < basesList.length; i++) {
+            (function(tryBase) {
+              _secureFetch(tryBase + "/api/mobile-pair", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ action: "exchangeCode", code: rawSecret, deviceName: devName, currentDeviceId: existingDevId, currentToken: state.pairToken || "" }),
+                cache: "no-store"
+              }, 7000, qrTlsPin).then(function(resp) {
+                return resp.json().catch(function(){ return {}; }).then(function(data) {
+                  if (settled) return;
+                  if (resp && resp.ok && data && data.ok && data.pairToken) {
+                    settled = true;
+                    resolve({ r: resp, d: data, workingOrigin: tryBase });
+                  } else {
+                    if (!fallbackResp) fallbackResp = { r: resp, d: data, workingOrigin: tryBase };
+                    finishFail(new Error((data && data.error) || ("HTTP " + (resp ? resp.status : 0))));
+                  }
+                });
+              }).catch(function(pe) {
+                if (!settled) finishFail(pe);
+              });
+            })(basesList[i]);
+          }
+        });
+      };
 
       var workingOrigin = origin;
       var lastPairErr = null;
-      for (var pbi = 0; pbi < pairBases.length; pbi++) {
-        var tryBase = pairBases[pbi];
-        try {
-          r = await _secureFetch(tryBase + "/api/mobile-pair", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ action: "exchangeCode", code: rawSecret, deviceName: devName, currentDeviceId: existingDevId, currentToken: state.pairToken || "" }),
-            cache: "no-store"
-          }, 9000, qrTlsPin);
-          d = await r.json().catch(function(){ return {}; });
-          workingOrigin = tryBase;
-          lastPairErr = null;
-          break;
-        } catch(pe) {
-          lastPairErr = pe;
+      try {
+        var raceWin = await _raceExchangeBases(pairBases);
+        r = raceWin.r; d = raceWin.d; workingOrigin = raceWin.workingOrigin;
+      } catch(pe) {
+        lastPairErr = pe;
+        // Self-heal on first scan: if QR carries beaconTopic (&bt=), pull fresh PC URLs from Beacon and race again
+        if (qrBeaconTopic) {
+          try {
+            var bPoll = await _otaNativeGet("https://mavro-beacon.dh85023.workers.dev/" + qrBeaconTopic + "/json?poll=1", 5500).catch(function(){ return null; });
+            if (bPoll && bPoll.ok) {
+              var bTxt = await raceTimeout(bPoll.text(), 3500).catch(function(){ return ""; });
+              var bLines = String(bTxt || "").trim().split(/\r?\n/).filter(Boolean);
+              var freshBases = [];
+              for (var bi = bLines.length - 1; bi >= 0; bi--) {
+                try {
+                  var brow = JSON.parse(bLines[bi]);
+                  var bmsg = brow && brow.message ? JSON.parse(brow.message) : null;
+                  if (bmsg && bmsg.lan && isAllowedBeaconUrl(bmsg.lan) && freshBases.indexOf(bmsg.lan) === -1) freshBases.push(bmsg.lan.replace(/\/+$/, ""));
+                  if (bmsg && bmsg.url && isAllowedBeaconUrl(bmsg.url)) {
+                    var fu = bmsg.url.replace(/\/+$/, "");
+                    var fr = (typeof _toCfEdgeRelayUrl === "function") ? _toCfEdgeRelayUrl(fu).replace(/\/+$/, "") : "";
+                    if (fr && freshBases.indexOf(fr) === -1) freshBases.push(fr);
+                    if (freshBases.indexOf(fu) === -1) freshBases.push(fu);
+                  }
+                  if (freshBases.length >= 3) break;
+                } catch(_be){}
+              }
+              if (freshBases.length) {
+                var healWin = await _raceExchangeBases(freshBases);
+                r = healWin.r; d = healWin.d; workingOrigin = healWin.workingOrigin;
+                lastPairErr = null;
+              }
+            }
+          } catch(_bh){}
         }
       }
       if (!r && lastPairErr) throw lastPairErr;
@@ -2847,7 +2919,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var finalPin = String((d && d.tlsPin) || qrTlsPin || "").trim().toLowerCase();
       if (finalPin) { state.tlsPin = finalPin; vaultSet("mavro_apk_tls_pin", finalPin); }
       state.pairToken = finalToken;
-      if (d && d.beaconTopic) { state.beaconTopic = String(d.beaconTopic); try { localStorage.setItem("mavro_apk_beacon_topic", state.beaconTopic); } catch(e){} }
+      var resolvedBt = String((d && d.beaconTopic) || qrBeaconTopic || "").trim(); if (resolvedBt) { state.beaconTopic = resolvedBt; try { localStorage.setItem("mavro_apk_beacon_topic", state.beaconTopic); } catch(e){} }
       if (d && d.beaconKey) { state.beaconKey = String(d.beaconKey); vaultSet("mavro_apk_beacon_key", state.beaconKey); }
       state.storeId = d.storeId || sid || "";
       state.relinkModal = false;
@@ -4224,18 +4296,20 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     editSupplierInModal: function(supId){
       var sObj = (state.suppliers || []).find(function(x){ return String(x.id) === String(supId); });
       if (!sObj) return;
+      var curB = Number(sObj.balance || 0);
       state.suppliersModal = {
         editId: sObj.id,
         name: String(sObj.name || ""),
         phone: String(sObj.phone || ""),
-        balance: Number(sObj.balance || 0) ? String(Number(sObj.balance || 0)) : "",
+        balance: curB ? String(Math.abs(curB)) : "",
+        balanceDir: curB < 0 ? "credit_us" : "owe_supplier",
         busy: false
       };
       render();
       setTimeout(function(){ var el = document.getElementById("smSupName"); if (el) el.focus(); }, 40);
     },
     cancelEditSupplierInModal: function(){
-      state.suppliersModal = { editId: "", name: "", phone: "", balance: "", busy: false };
+      state.suppliersModal = { editId: "", name: "", phone: "", balance: "", balanceDir: "owe_supplier", busy: false };
       render();
     },
     selectSupplierFromModal: function(supId){
@@ -4251,9 +4325,11 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var name = String((document.getElementById("smSupName") && document.getElementById("smSupName").value) || "").trim();
       var phone = String((document.getElementById("smSupPhone") && document.getElementById("smSupPhone").value) || "").trim();
       var balRaw = String((document.getElementById("smSupBal") && document.getElementById("smSupBal").value) || "").trim();
-      var balNum = balRaw === "" ? 0 : Number(balRaw);
+      var balDir = String((document.getElementById("smSupBalDir") && document.getElementById("smSupBalDir").value) || "owe_supplier");
+      var balNum = balRaw === "" ? 0 : Math.abs(Number(balRaw));
       if (!name) return toast("⚠️ أدخل اسم المورد أولاً");
       if (!Number.isFinite(balNum)) balNum = 0;
+      if (balDir === "credit_us" && balNum > 0) balNum = -balNum;
       sm.busy = true;
       render();
       try {
@@ -4278,7 +4354,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             var pf = _mavro.purInitForm();
             pf.supplierId = saved.id;
           }
-          state.suppliersModal = { editId: "", name: "", phone: "", balance: "", busy: false };
+          state.suppliersModal = { editId: "", name: "", phone: "", balance: "", balanceDir: "owe_supplier", busy: false };
           await _mavro.loadPurchasesData();
           render();
         } else {
@@ -4302,6 +4378,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             state.fawryWallets = Array.isArray(r.data.wallets) ? r.data.wallets : (state.fawryWallets || []);
             state.fawryTxs = Array.isArray(r.data.transactions) ? r.data.transactions : (state.fawryTxs || []);
             state.fawrySummary = r.data.summary || state.fawrySummary || {};
+            if (r.data.walletTreasury) state.fawryTreasury = r.data.walletTreasury;
             saveWalletsCache();
           }
           if (!state.fawrySelWallet && state.fawryWallets.length) state.fawrySelWallet = state.fawryWallets[0].id;
@@ -4314,6 +4391,50 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       state.fawryTxType = txType;
       state.fawryServiceLabel = label || "";
       render();
+    },
+    toggleFawrySepTreasury: async function(){
+      var curEn = !!(state.fawryTreasury && state.fawryTreasury.enabled);
+      var nextEn = !curEn;
+      var r = await api("/api/wallets", { method: "POST", body: JSON.stringify({ action: "set_treasury_mode", enabled: nextEn }) });
+      if (r && r.ok) {
+        if (!state.fawryTreasury) state.fawryTreasury = { enabled: nextEn, balance: 0, totalIn: 0, totalOut: 0, transactions: [] };
+        state.fawryTreasury.enabled = nextEn;
+        toast(nextEn ? "✅ تم فصل خزينة المحافظ عن الرئيسية" : "✅ تم دمج خزينة المحافظ مع الرئيسية");
+        await _mavro.loadWalletsFawry(false);
+      } else {
+        toast((r && r.data && r.data.error) || "تعذر تغيير وضع خزينة المحافظ", "err");
+      }
+    },
+    toggleFawryTransferBox: function(){
+      state.fawryTransferOpen = !state.fawryTransferOpen;
+      render();
+    },
+    submitFawryTreasuryTransfer: async function(e){
+      e.preventDefault();
+      var dirEl = document.getElementById("mWtDir");
+      var amtEl = document.getElementById("mWtAmt");
+      var noteEl = document.getElementById("mWtNote");
+      var direction = (dirEl && dirEl.value) || "main_to_wallet";
+      var amount = Number(amtEl && amtEl.value);
+      if (!Number.isFinite(amount) || amount <= 0) { toast("أدخل مبلغ تحويل صحيح", "err"); return; }
+      var r = await api("/api/wallets", {
+        method: "POST",
+        body: JSON.stringify({
+          action: "transfer_treasury",
+          direction: direction,
+          amount: amount,
+          notes: (noteEl && noteEl.value || "").trim(),
+          createdBy: (state.user && state.user.name) || "الموبايل"
+        })
+      });
+      if (r && r.ok) {
+        state.fawryTransferOpen = false;
+        toast(direction === "main_to_wallet" ? "✅ تم التحويل لخزينة المحافظ" : "✅ تم التحويل للخزينة الرئيسية");
+        await _mavro.loadWalletsFawry(false);
+        if (typeof _mavro.refresh === "function") _mavro.refresh(true);
+      } else {
+        toast((r && r.data && r.data.error) || "تعذر تنفيذ التحويل", "err");
+      }
     },
     toggleFawryAddForm: function(){
       state.fawryAddOpen = !state.fawryAddOpen;
@@ -8743,6 +8864,30 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             '<div><div style="font-size:10px;opacity:.85">معاملات اليوم</div><div style="font-size:13px;font-weight:900">'+fCountToday+'</div></div>' +
           '</div></div>';
 
+        var fWt = state.fawryTreasury || { enabled: false, balance: 0, totalIn: 0, totalOut: 0, transactions: [] };
+        bodyHtml += '<div class="card" style="border:1px solid rgba(99,102,241,.35)">' +
+          '<div class="row" style="align-items:center;justify-content:space-between;gap:8px">' +
+            '<div style="min-width:0"><div style="font-size:12px;font-weight:900">🏦 خزينة الشحن والمحافظ وفوري</div><div style="font-size:11px;color:var(--mut);margin-top:2px">'+(fWt.enabled?'منفصلة عن الخزينة الرئيسية':'مدمجة مع الخزينة الرئيسية')+'</div></div>' +
+            '<button type="button" onclick="_mavro.toggleFawrySepTreasury()" style="background:'+(fWt.enabled?'#10b981':'#334155')+';color:#fff;border:none;padding:7px 12px;border-radius:10px;font-size:11px;font-weight:900;cursor:pointer;white-space:nowrap">'+(fWt.enabled?'✅ منفصلة':'⚪ تفعيل الفصل')+'</button>' +
+          '</div>' +
+          ((fWt.enabled || Number(fWt.balance||0) !== 0) ? (
+            '<div class="row" style="margin-top:10px;padding-top:8px;border-top:1px solid var(--brd);align-items:center;justify-content:space-between;gap:8px">' +
+              '<div><div style="font-size:10px;color:var(--mut)">رصيد خزينة المحافظ</div><div style="font-size:16px;font-weight:900;color:#6366f1">'+num(fWt.balance||0)+' ج.م</div></div>' +
+              '<button type="button" onclick="_mavro.toggleFawryTransferBox()" style="background:#4f46e5;color:#fff;border:none;padding:7px 12px;border-radius:10px;font-size:11px;font-weight:900;cursor:pointer">🔄 تحويل بين الخزينتين</button>' +
+            '</div>'
+          ) : '') +
+        '</div>';
+        if (state.fawryTransferOpen) {
+          bodyHtml += '<form class="card" onsubmit="_mavro.submitFawryTreasuryTransfer(event)"><strong>🔄 تحويل نقدي بين الخزينتين (قيد مزدوج)</strong><div style="margin-top:8px">' +
+            '<select id="mWtDir" style="width:100%;padding:10px;border-radius:12px;border:1px solid var(--brd);background:var(--sub);color:var(--txt);margin-bottom:8px;font-family:inherit">' +
+              '<option value="main_to_wallet">من الخزينة الرئيسية ⬅️ إلى خزينة المحافظ</option>' +
+              '<option value="wallet_to_main">من خزينة المحافظ ⬅️ إلى الخزينة الرئيسية</option>' +
+            '</select>' +
+            '<input id="mWtAmt" type="number" step="0.01" min="0.01" required placeholder="أدخل المبلغ المراد تحويله"/>' +
+            '<input id="mWtNote" placeholder="ملاحظة (اختياري)"/>' +
+            '<button type="submit" class="btn">✅ تأكيد التحويل</button></div></form>';
+        }
+
         if (state.fawryAddOpen) {
           bodyHtml += '<form class="card" onsubmit="_mavro.createFawryWallet(event)"><strong>➕ إضافة محفظة أو ماكينة شحن جديدة</strong><div style="margin-top:8px">' +
             '<input id="mWalName" required placeholder="اسم المحفظة / الماكينة (مثلاً: فوري 1 أو فودافون كاش)"/>' +
@@ -8922,7 +9067,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           (state.suppliers.length ? state.suppliers.map(function(s){
             var sBal = Number(s.balance || 0);
             return '<div class="subcard"><div class="row"><div><strong>'+esc(s.name)+'</strong><div class="muted">'+esc(s.company||'مورد عام')+' • '+esc(s.phone||'بدون هاتف')+'</div></div>' +
-              (sBal > 0 ? '<span class="badge b-amber">له '+num(sBal)+' '+esc(cur)+'</span>' : '<span class="badge b-blue">مورد</span>') +
+              (sBal > 0 ? '<span class="badge b-amber">المورد له '+num(sBal)+' '+esc(cur)+'</span>' : sBal < 0 ? '<span class="badge b-green">المورد عليه '+num(Math.abs(sBal))+' '+esc(cur)+'</span>' : '<span class="badge b-blue">خالص</span>') +
             '</div><div class="row" style="margin-top:7px;justify-content:flex-end;gap:6px"><button type="button" class="btn-sm btn-blue" style="padding:5px 10px;font-size:11.5px" onclick="_mavro.openSuppliersModal(\''+escJs(s.id)+'\')">✏️ تعديل</button><button type="button" class="btn-sm btn-rose" style="padding:5px 10px;font-size:11.5px" onclick="_mavro.deleteSupplier(\''+escJs(s.id)+'\',\''+escJs(s.name)+'\')">🗑️ حذف</button></div></div>';
           }).join("") : '<div class="muted" style="text-align:center;padding:14px">لا يوجد موردون مسجلون بعد</div>') + '</div></div>';
         bodyHtml += '<div class="card"><strong>📦 آخر فواتير المشتريات ('+state.purchases.length+')</strong><div style="margin-top:8px">' +
@@ -9763,9 +9908,13 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '</div>' +
           '<div style="display:flex;flex-direction:column;gap:8px">' +
             '<input id="smSupName" type="text" value="'+esc(sm.name)+'" placeholder="اسم المورد" style="margin:0"/>' +
-            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
-              '<input id="smSupPhone" type="text" dir="ltr" value="'+esc(sm.phone)+'" placeholder="رقم الهاتف (اختياري)" style="margin:0;text-align:center"/>' +
-              '<input id="smSupBal" type="number" step="any" dir="ltr" value="'+esc(sm.balance)+'" placeholder="رصيد آجل (اختياري)" style="margin:0;text-align:center"/>' +
+            '<input id="smSupPhone" type="text" dir="ltr" value="'+esc(sm.phone)+'" placeholder="رقم الهاتف (اختياري)" style="margin:0;text-align:center"/>' +
+            '<div style="display:grid;grid-template-columns:1.1fr 0.9fr;gap:8px">' +
+              '<select id="smSupBalDir" style="margin:0">' +
+                '<option value="owe_supplier"'+(sm.balanceDir!=="credit_us"?' selected':'')+'>🟠 المورد له</option>' +
+                '<option value="credit_us"'+(sm.balanceDir==="credit_us"?' selected':'')+'>💚 المورد عليه</option>' +
+              '</select>' +
+              '<input id="smSupBal" type="number" step="any" min="0" dir="ltr" value="'+esc(sm.balance)+'" placeholder="المبلغ (اختياري)" style="margin:0;text-align:center"/>' +
             '</div>' +
             '<button type="submit" class="btn" style="padding:10px;border-radius:12px;margin:0;background:'+(isEdit?'linear-gradient(135deg,#2563eb,#1d4ed8)':'linear-gradient(135deg,#059669,#0d9488)')+'" '+(sm.busy?'disabled':'')+'>'+(sm.busy ? '⏳ جاري الحفظ...' : (isEdit ? '💾 حفظ التعديلات' : '✅ إضافة المورد'))+'</button>' +
           '</div>' +
@@ -9777,7 +9926,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           return '<div class="subcard" style="padding:10px 11px;border-radius:13px;'+(isCurEdit?'border:1.5px solid var(--accent);background:rgba(37,99,235,.06)':'')+'">' +
             '<div class="row" style="gap:8px">' +
               '<div style="min-width:0;flex:1"><strong style="font-size:13px">'+esc(s.name)+'</strong><div class="muted" style="font-size:11.5px;margin-top:2px">رقم الهاتف: '+(String(s.phone||"").trim() ? '<span dir="ltr" style="font-family:monospace;font-weight:800">'+esc(String(s.phone).trim())+'</span>' : 'لم يتم تسجيل رقم هاتف لهذا المورد')+'</div></div>' +
-              (sBal > 0 ? '<span class="badge b-amber">له '+num(sBal)+' '+esc(cur)+'</span>' : '<span class="badge b-blue">مورد</span>') +
+              (sBal > 0 ? '<span class="badge b-amber">المورد له '+num(sBal)+' '+esc(cur)+'</span>' : sBal < 0 ? '<span class="badge b-green">المورد عليه '+num(Math.abs(sBal))+' '+esc(cur)+'</span>' : '<span class="badge b-blue">خالص</span>') +
             '</div>' +
             '<div class="row" style="margin-top:8px;justify-content:flex-end;gap:6px;flex-wrap:wrap">' +
               (state.tab === "inventory" && state.invView === "purchases" ? '<button type="button" class="btn-sm" style="padding:5px 10px;font-size:11.5px;background:linear-gradient(135deg,#059669,#0d9488);color:#fff" onclick="_mavro.selectSupplierFromModal(\''+escJs(s.id)+'\')">✓ اختيار</button>' : '') +
