@@ -1168,7 +1168,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.364";
+const MAVRO_APP_VERSION = "48.8.367";
 
 // ═══ MAVRO Activity-Aware Smart Units & Composite Pack Engine (13 Activities) ═══
 const MAVRO_SMART_UNITS = (function(){
@@ -2144,6 +2144,7 @@ function renderThermalReceiptBase64(inv, paperWidthMm){
       if (Array.isArray(cached.hiddenTabs)) state.hiddenTabs = cached.hiddenTabs;
       if (typeof cached.walletsVisible === "boolean") state.walletsVisible = cached.walletsVisible;
       if (cached.stats) state.stats = cached.stats;
+      if (cached.visaSummary) state.visaSummary = cached.visaSummary;
       if (typeof cached.lowStockCount === "number") state.lowStockCount = cached.lowStockCount;
       if (cached.invoices) state.invoices = cached.invoices;
       if (cached.products) state.products = cached.products;
@@ -3022,6 +3023,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             api("/api/mobile-sync?tab=home&period=" + encodeURIComponent(state.period || "all") + "&_t=" + Date.now()).then(function(hr){
               if (hr && hr.ok && hr.data) {
                 if (hr.data.stats) state.stats = hr.data.stats;
+        if (hr.data.visaSummary) state.visaSummary = hr.data.visaSummary;
                 if (hr.data.invoices) state.invoices = hr.data.invoices;
                 if (hr.data.audits) state.audits = hr.data.audits;
                 saveCache();
@@ -9207,6 +9209,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var u = state.user || {};
       var isAdmin = (u.role === "admin" || u.role === "developer");
       if (!isAdmin && u.assignedWarehouseId) return String(u.assignedWarehouseId).trim();
+      if ((state.warehouses || []).length <= 1) return "";
       return String(state.posDispatchWarehouseId || "").trim();
     },
     _getPosProdStock: function(p){
@@ -10066,6 +10069,34 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       render();
       toast(whId ? "✅ تم تحديد مخزن الصرف للمستخدم بنجاح" : "✅ تم فك ربط المستخدم بمخزن محدد");
     },
+    fillAllVisaSettle: function(){
+      var av = Number((state.visaSummary && state.visaSummary.availableBalance) || 0);
+      var el = document.getElementById("mVisaAmt");
+      if (el && av > 0) el.value = String(av);
+    },
+    settleVisaToTreasury: async function(e){
+      if (e && e.preventDefault) e.preventDefault();
+      var amt = Number(((document.getElementById("mVisaAmt")||{}).value||"0"));
+      var note = ((document.getElementById("mVisaNote")||{}).value||"").trim();
+      if (!Number.isFinite(amt) || amt <= 0) return toast("⚠️ أدخل مبلغاً صحيحاً أكبر من الصفر");
+      var r = await api("/api/shifts", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "settleCardToTreasury", amount: amt, note: note })
+      });
+      if (!r || !r.ok || (r.data && r.data.error)) {
+        return toast((r && r.data && r.data.error) || "⛔ تعذر تحويل رصيد الفيزا للخزينة");
+      }
+      if (r.data && r.data.visaSummary) state.visaSummary = r.data.visaSummary;
+      try {
+        var aEl = document.getElementById("mVisaAmt"); if (aEl) aEl.value = "";
+        var nEl = document.getElementById("mVisaNote"); if (nEl) nEl.value = "";
+      } catch(_e){}
+      saveCache();
+      render();
+      toast("✅ تم تحويل " + num(amt) + " ج.م من الفيزا إلى الخزينة بنجاح");
+      loadTab("home", true).catch(function(){});
+    },
     transferWarehouseStock: async function(e){
       if (e && e.preventDefault) e.preventDefault();
       var pid = String((document.getElementById("whTrProd") && document.getElementById("whTrProd").value) || "").trim();
@@ -10455,6 +10486,23 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         '<div class="kpi"><div class="lbl">🧾 عدد الفواتير</div><div class="val">'+(st.invoiceCount||0)+'</div></div>' +
         '<div class="kpi"><div class="lbl">💸 المصروفات</div><div class="val" style="color:var(--red)">'+num(st.totalExpenses)+' ج.م</div></div>' +
         '</div>';
+      bodyHtml += (function(){
+        var _vs = state.visaSummary || { totalCardSales: 0, totalCardSettled: 0, availableBalance: 0 };
+        var _av = Number(_vs.availableBalance || 0);
+        var _isAdm = state.user && (state.user.role === "admin" || state.user.role === "developer");
+        return '<div class="card" style="border:1.5px solid rgba(99,102,241,.38)">' +
+          '<div class="row"><div><strong style="color:#6366f1">💳 رصيد الفيزا والبطاقات</strong><div class="muted" style="font-size:11px;margin-top:2px">إجمالي الفيزا: '+num(_vs.totalCardSales||0)+' ج.م • المحوّل: '+num(_vs.totalCardSettled||0)+' ج.م</div></div>' +
+          '<span class="badge b-blue" style="font-size:13px;padding:5px 10px">'+num(_av)+' ج.م</span></div>' +
+          (_isAdm ? ('<form onsubmit="_mavro.settleVisaToTreasury(event)" style="display:flex;flex-direction:column;gap:7px;margin-top:9px">' +
+            '<div style="display:grid;grid-template-columns:1fr auto;gap:6px">' +
+              '<input id="mVisaAmt" type="number" min="0.01" step="any" class="inp" style="margin:0" placeholder="المبلغ المراد تحويله للخزينة"/>' +
+              (_av > 0 ? '<button type="button" class="btn-sm btn-blue" style="padding:0 12px" onclick="_mavro.fillAllVisaSettle()">الكل</button>' : '') +
+            '</div>' +
+            '<input id="mVisaNote" class="inp" style="margin:0" placeholder="ملاحظة اختيارية (مثلاً: سحب نقدي للخزنة)"/>' +
+            '<button type="submit" class="btn btn-blue" style="margin:0"'+(_av<=0?' disabled':'')+'>🔄 تحويل من الفيزا إلى الخزينة</button>' +
+          '</form>') : '') +
+        '</div>';
+      })();
       var hf = state.homeFeedFilter || "all";
       var _pCut = _getPeriodStartTs(state.period || "all");
       var rawAudits = state.audits || [];
@@ -10586,7 +10634,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               : '<div style="width:48px;height:48px;border-radius:13px;background:'+icoBg+';display:flex;align-items:center;justify-content:center;font-size:22px;flex-shrink:0">'+ico+'</div>';
             var _pq = esc((String(p.name||'')+' '+String(p.barcode||'')).toLowerCase()); return '<div data-pos-q="'+_pq+'" onclick="_mavro.posAddProduct(\''+esc(p.id)+'\')" style="position:relative;text-align:center;padding:8px 8px 7px;border-radius:15px;background:var(--card);border:'+(inCartQty>0?'2px solid #059669':'1px solid var(--brd)')+';color:var(--txt);cursor:pointer;display:flex;flex-direction:column;justify-content:space-between;gap:6px;box-shadow:0 2px 8px rgba(0,0,0,.05)">' +
               '<div style="display:flex;align-items:center;justify-content:space-between;gap:4px">' +
-                '<span class="pos-stk-pill '+(remStk<=0?'out':'ok')+'">'+remStk+'</span>' +
+                '<span class="pos-stk-pill '+(remStk<=0?'out':'ok')+'">'+remStk+((state.user && (state.user.role==='admin'||state.user.role==='developer') && _mavro._getEffectivePosWhId()) ? (' <span style="opacity:.82;font-size:9.5px;font-weight:800">(الكل: '+Number((Number(p.stock||0)-inCartQty).toFixed(3))+')</span>') : '')+'</span>' +
                 '<button type="button" class="pos-qty-btn'+(inCartQty>0?' active':'')+'" onclick="_mavro.posOpenQtyModal(\''+esc(p.id)+'\',event)" title="تحديد كمية مخصصة">'+(inCartQty>0 ? ('×'+inCartQty+' ✏️') : '× كمية')+'</button>' +
               '</div>' +
               '<div style="display:flex;flex-direction:column;align-items:center;gap:4px">' +
@@ -12780,6 +12828,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         ((function(){
           var _uRole = (state.user && state.user.role) || "";
           var _uLockWh = (_uRole !== "admin" && _uRole !== "developer" && state.user && state.user.assignedWarehouseId) ? String(state.user.assignedWarehouseId) : "";
+          if (!_uLockWh && (state.warehouses || []).length <= 1) return "";
           var _effWh = _uLockWh || String(state.posDispatchWarehouseId || "");
           if (_uLockWh) {
             var _lw = (state.warehouses || []).find(function(x){ return String(x.id) === _uLockWh; });
@@ -13768,5 +13817,3 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </script>
 </body>
 </html>
-
-<!-- MAVRO-OTA-SIG:lCUQdum3Nho8JFJHKxp9mvP78GvVgzCTHm7mmWgEx1e0u-DiX53AOdNQWydVizB0gq32Y1Xyc6c31v46jpCoDA -->
