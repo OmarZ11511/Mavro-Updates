@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.315';
+  var BUNDLED_VER = '48.8.316';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
     var otaVer = localStorage.getItem('mavro_ota_ver') || '';
@@ -355,179 +355,225 @@ body.light{--mut:#475569;--c-green:#047857;--c-blue:#1d4ed8;--c-amber:#b45309;--
   body.light ::-webkit-scrollbar-thumb:hover{background:rgba(15,23,42,.42)}
   ::-webkit-scrollbar-corner{background:transparent}
 
-/* ═══ MAVRO SIGNATURE LUXURY THEME v48.8.315 (Pure CSS — Zero Logic Changes) ═══ */
+/* ═══ MAVRO ROYAL SAPPHIRE EXECUTIVE THEME v48.8.316 (Pure CSS — Zero Logic Changes) ═══ */
 :root{
-  --bg:#060C1D;
-  --card:rgba(15,27,58,.90);
-  --sub:rgba(9,17,39,.72);
-  --brd:rgba(99,149,255,.24);
+  --bg:#050D24;
+  --card:rgba(13,29,68,.92);
+  --sub:rgba(8,19,48,.78);
+  --brd:rgba(96,165,250,.28);
   --txt:#F8FAFC;
-  --mut:#9FB2D4;
+  --mut:#A5B8DA;
   --accent:#3B82F6;
   --gold:#FACC15;
 }
 html,body{
-  background:radial-gradient(circle at 50% -8%,#183072 0%,#0A1534 44%,#050A18 100%) fixed !important;
+  background:radial-gradient(circle at 50% -10%,#16388A 0%,#08173D 45%,#040A1C 100%) fixed !important;
   color:var(--txt);
   -webkit-font-smoothing:antialiased;
 }
 body.light{
-  --bg:#EEF3FB;
-  --card:rgba(255,255,255,.94);
-  --sub:#F3F7FE;
-  --brd:rgba(37,99,235,.15);
-  --txt:#0F172A;
-  --mut:#526480;
+  --bg:#EAF0FA;
+  --card:#FFFFFF;
+  --sub:#F2F6FE;
+  --brd:rgba(15,43,107,.14);
+  --txt:#0B1B3A;
+  --mut:#4E6284;
   --accent:#1D4ED8;
-  background:linear-gradient(180deg,#E8F0FC 0%,#F5F8FE 48%,#ECF2FA 100%) fixed !important;
+  background:linear-gradient(180deg,#E6EEF9 0%,#F3F7FD 50%,#E8F0FA 100%) fixed !important;
 }
 
-/* Executive Frosted Topbar */
-.topbar{
-  background:linear-gradient(180deg,rgba(11,22,52,.94),rgba(8,16,38,.88)) !important;
-  backdrop-filter:blur(18px);
-  -webkit-backdrop-filter:blur(18px);
-  border-bottom:1px solid rgba(250,204,21,.22) !important;
-  box-shadow:0 10px 28px rgba(2,6,23,.40);
+/* 1. Royal Sapphire Curved Executive Topbar (Light & Dark) */
+.topbar,body.light .topbar{
+  background:linear-gradient(140deg,#061742 0%,#0C2C75 56%,#1545AD 100%) !important;
+  color:#FFFFFF !important;
+  border-bottom:1.5px solid rgba(250,204,21,.46) !important;
+  border-radius:0 0 22px 22px !important;
+  box-shadow:0 12px 28px rgba(6,23,66,.34),inset 0 -1px 0 rgba(255,255,255,.12) !important;
+  padding-bottom:10px !important;
 }
-body.light .topbar{
-  background:rgba(255,255,255,.88) !important;
-  border-bottom:1px solid rgba(37,99,235,.14) !important;
-  box-shadow:0 8px 24px rgba(15,23,42,.06);
+.topbar span,.topbar strong,body.light .topbar span,body.light .topbar strong{
+  color:#FFFFFF !important;
 }
-
-/* Glassmorphic Luxury Cards & KPIs */
-.card,.kpi,.inv-tile,.modal{
-  background:linear-gradient(155deg,rgba(20,36,78,.90),rgba(10,19,44,.95)) !important;
-  border:1px solid rgba(110,162,255,.25) !important;
-  border-radius:20px !important;
-  box-shadow:0 12px 28px rgba(2,6,23,.42),inset 0 1px 0 rgba(255,255,255,.09) !important;
-  transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease;
+.topbar #mSyncStatusText,body.light .topbar #mSyncStatusText{
+  color:#CBD9F5 !important;
+  font-weight:700 !important;
 }
-.card:hover,.kpi:hover,.inv-tile:hover{
-  border-color:rgba(147,197,253,.38) !important;
+.topbar .bell-btn,body.light .topbar .bell-btn{
+  background:rgba(255,255,255,.12) !important;
+  border:1px solid rgba(255,255,255,.24) !important;
+  color:#FFFFFF !important;
+  border-radius:12px !important;
+  backdrop-filter:blur(8px);
 }
-body.light .card,body.light .kpi,body.light .inv-tile,body.light .modal{
-  background:linear-gradient(180deg,#FFFFFF 0%,#FAFDFE 100%) !important;
-  border:1px solid rgba(37,99,235,.14) !important;
-  box-shadow:0 8px 24px rgba(15,23,42,.06),inset 0 1px 0 #FFFFFF !important;
+.topbar .bell-btn.hot,body.light .topbar .bell-btn.hot{
+  background:linear-gradient(135deg,#E11D48,#BE123C) !important;
+  border-color:rgba(253,164,175,.55) !important;
+  color:#FFFFFF !important;
 }
-.subcard{
-  background:rgba(7,14,32,.66) !important;
-  border:1px solid rgba(99,149,255,.18) !important;
-  border-radius:15px !important;
-}
-body.light .subcard{
-  background:#F4F8FF !important;
-  border:1px solid rgba(37,99,235,.12) !important;
+.topbar .bell-btn.warn,body.light .topbar .bell-btn.warn{
+  background:linear-gradient(135deg,#F59E0B,#D97706) !important;
+  border-color:rgba(254,240,138,.6) !important;
+  color:#FFFFFF !important;
 }
 
-/* Signature Buttons & Champagne Gold Accents */
-.btn,.btn-blue{
-  background:linear-gradient(135deg,#2563EB 0%,#1D4ED8 55%,#1E40AF 100%) !important;
-  border:1px solid rgba(147,197,253,.34) !important;
-  border-radius:16px !important;
-  box-shadow:0 10px 24px rgba(29,78,216,.38),inset 0 1px 0 rgba(255,255,255,.22) !important;
-  transition:transform .14s ease,filter .14s ease !important;
+/* 2. Royal Sapphire & Gold Hero Performance Card */
+.mavro-hero-card{
+  margin:0 0 13px !important;
+  padding:16px 14px !important;
+  border-radius:22px !important;
+  background:radial-gradient(circle at 85% 0%,rgba(250,204,21,.22) 0%,transparent 48%),linear-gradient(140deg,#071A4D 0%,#0E3184 52%,#184CC0 100%) !important;
+  color:#FFFFFF !important;
+  border:1.5px solid rgba(250,204,21,.44) !important;
+  box-shadow:0 14px 32px rgba(7,26,77,.32),inset 0 1px 0 rgba(255,255,255,.22) !important;
 }
-.btn:active,.btn-sm:active{transform:scale(.982);filter:brightness(.96)}
-.btn-amber{
-  background:linear-gradient(135deg,#FDE047 0%,#F59E0B 60%,#D97706 100%) !important;
-  color:#0F172A !important;
-  border:1px solid rgba(254,240,138,.6) !important;
-  box-shadow:0 8px 20px rgba(245,158,11,.34),inset 0 1px 0 rgba(255,255,255,.45) !important;
+.mavro-hero-card > div:first-child span{
+  color:#FDE047 !important;
+  font-size:13px !important;
+  letter-spacing:.2px;
 }
-.btn-rose{
-  background:linear-gradient(135deg,#F43F5E 0%,#E11D48 60%,#BE123C 100%) !important;
-  border:1px solid rgba(253,164,175,.32) !important;
-  box-shadow:0 8px 20px rgba(225,29,72,.34) !important;
+.mavro-hero-card > div:last-child > div{
+  background:rgba(255,255,255,.11) !important;
+  border:1px solid rgba(255,255,255,.20) !important;
+  border-radius:14px !important;
+  padding:10px 6px !important;
+  backdrop-filter:blur(8px);
+}
+.mavro-hero-card > div:last-child > div > div:first-child{
+  color:#DCE8FF !important;
+  font-weight:700 !important;
+  opacity:1 !important;
+}
+.mavro-hero-card > div:last-child > div > div:last-child{
+  color:#FFFFFF !important;
+  font-size:14.5px !important;
+  font-weight:900 !important;
+  text-shadow:0 1px 6px rgba(0,0,0,.22);
 }
 
-/* Filter Pills */
+/* 3. Filter Pills — 100% Contrast-Locked in Both Light & Dark Modes */
 .pill{
-  background:rgba(15,27,58,.78) !important;
-  border:1px solid rgba(110,162,255,.24) !important;
+  background:rgba(13,29,68,.86) !important;
+  color:#DCE8FF !important;
+  border:1px solid rgba(96,165,250,.28) !important;
   border-radius:999px !important;
+  font-weight:800 !important;
   transition:all .15s ease;
 }
 body.light .pill{
   background:#FFFFFF !important;
-  border:1px solid rgba(37,99,235,.16) !important;
+  color:#0F2557 !important;
+  border:1px solid rgba(15,43,107,.16) !important;
+  box-shadow:0 2px 8px rgba(11,27,58,.05) !important;
 }
-.pill.active{
-  background:linear-gradient(135deg,#2563EB,#1D4ED8) !important;
+.pill.active,body.light .pill.active{
+  background:linear-gradient(135deg,#0B276B 0%,#1D4ED8 100%) !important;
   color:#FFFFFF !important;
-  border-color:rgba(147,197,253,.55) !important;
-  box-shadow:0 6px 16px rgba(37,99,235,.40) !important;
+  border:1.5px solid rgba(250,204,21,.62) !important;
+  box-shadow:0 6px 16px rgba(13,43,122,.34) !important;
 }
 
-/* Inputs & Focus Glow (keeping faint thin placeholders intact) */
+/* 4. Sculpted Executive KPI & Content Cards */
+.card,.kpi,.inv-tile,.modal{
+  background:linear-gradient(155deg,rgba(17,36,84,.92),rgba(8,19,48,.96)) !important;
+  border:1px solid rgba(96,165,250,.26) !important;
+  border-radius:20px !important;
+  box-shadow:0 12px 28px rgba(2,6,23,.44),inset 0 1px 0 rgba(255,255,255,.10) !important;
+  transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease;
+}
+body.light .card,body.light .kpi,body.light .inv-tile,body.light .modal{
+  background:linear-gradient(180deg,#FFFFFF 0%,#F9FBFF 100%) !important;
+  border:1px solid rgba(15,43,107,.13) !important;
+  box-shadow:0 8px 22px rgba(11,27,58,.07),inset 0 1px 0 #FFFFFF !important;
+}
+.kpi-grid .kpi:nth-child(1){border-top:3px solid #2563EB !important}
+.kpi-grid .kpi:nth-child(2){border-top:3px solid #0EA5E9 !important}
+.kpi-grid .kpi:nth-child(3){border-top:3px solid #F59E0B !important}
+.kpi-grid .kpi:nth-child(4){border-top:3px solid #E11D48 !important}
+.kpi .lbl{font-weight:800 !important}
+.kpi .val{font-weight:900 !important;letter-spacing:-.2px}
+
+.subcard{
+  background:rgba(7,16,40,.72) !important;
+  border:1px solid rgba(96,165,250,.20) !important;
+  border-radius:16px !important;
+}
+body.light .subcard{
+  background:#F4F8FF !important;
+  border:1px solid rgba(29,78,216,.13) !important;
+}
+
+/* 5. Executive Signature Buttons */
+.btn,.btn-blue{
+  background:linear-gradient(135deg,#0E3184 0%,#1D4ED8 60%,#2563EB 100%) !important;
+  color:#FFFFFF !important;
+  border:1px solid rgba(147,197,253,.38) !important;
+  border-radius:14px !important;
+  box-shadow:0 8px 20px rgba(29,78,216,.34),inset 0 1px 0 rgba(255,255,255,.22) !important;
+  transition:transform .14s ease,filter .14s ease !important;
+}
+.btn:active,.btn-sm:active{transform:scale(.978);filter:brightness(.95)}
+.btn-amber{
+  background:linear-gradient(135deg,#FDE047 0%,#F59E0B 62%,#D97706 100%) !important;
+  color:#0B1B3A !important;
+  border:1px solid rgba(254,240,138,.65) !important;
+  box-shadow:0 8px 20px rgba(245,158,11,.32),inset 0 1px 0 rgba(255,255,255,.45) !important;
+}
+.btn-rose{
+  background:linear-gradient(135deg,#F43F5E 0%,#E11D48 60%,#BE123C 100%) !important;
+  color:#FFFFFF !important;
+  border:1px solid rgba(253,164,175,.35) !important;
+  box-shadow:0 8px 18px rgba(225,29,72,.32) !important;
+}
+
+/* 6. Inputs & Focus Glow (preserving thin faint placeholders) */
 input:not([type="checkbox"]):not([type="radio"]),select,textarea{
   border-radius:14px !important;
   transition:border-color .15s ease,box-shadow .15s ease;
 }
 input:not([type="checkbox"]):not([type="radio"]):focus,select:focus,textarea:focus{
   outline:none !important;
-  border-color:#60A5FA !important;
-  box-shadow:0 0 0 3px rgba(59,130,246,.26) !important;
+  border-color:#2563EB !important;
+  box-shadow:0 0 0 3px rgba(37,99,235,.22) !important;
 }
 input::placeholder,textarea::placeholder{font-weight:400 !important;opacity:.62 !important}
 
-/* Frosted Floating Bottom Navigation Dock */
-.nav{
-  background:linear-gradient(180deg,rgba(12,24,56,.94),rgba(7,14,34,.98)) !important;
-  backdrop-filter:blur(20px);
-  -webkit-backdrop-filter:blur(20px);
-  border-top:1px solid rgba(110,162,255,.28) !important;
-  box-shadow:0 -10px 30px rgba(2,6,23,.48) !important;
+/* 7. Royal Sapphire & Gold Bottom Navigation Dock (Both Light & Dark) */
+.nav,body.light .nav{
+  background:linear-gradient(180deg,#081D52 0%,#051234 100%) !important;
+  border-top:1.5px solid rgba(250,204,21,.40) !important;
+  box-shadow:0 -10px 28px rgba(5,18,52,.36) !important;
   padding:6px 6px calc(10px + env(safe-area-inset-bottom,0px)) !important;
 }
-body.light .nav{
-  background:rgba(255,255,255,.94) !important;
-  border-top:1px solid rgba(37,99,235,.16) !important;
-  box-shadow:0 -8px 26px rgba(15,23,42,.08) !important;
-}
-.nav button{
+.nav button,body.light .nav button{
+  color:#CBD9F5 !important;
   border-radius:14px !important;
   margin:0 2px;
   padding:5px 2px !important;
+  font-weight:800 !important;
   transition:all .16s ease;
 }
-.nav button.active{
+.nav button.active,body.light .nav button.active{
   color:#FDE047 !important;
-  background:linear-gradient(135deg,rgba(37,99,235,.28),rgba(250,204,21,.14)) !important;
-  border:1px solid rgba(250,204,21,.34) !important;
-  box-shadow:0 4px 14px rgba(37,99,235,.28);
+  background:linear-gradient(145deg,rgba(37,99,235,.48),rgba(250,204,21,.18)) !important;
+  border:1.5px solid rgba(250,204,21,.56) !important;
+  box-shadow:0 6px 16px rgba(37,99,235,.38),inset 0 1px 0 rgba(255,255,255,.2) !important;
   transform:translateY(-2px);
 }
-body.light .nav button.active{
-  color:#1D4ED8 !important;
-  background:linear-gradient(135deg,rgba(37,99,235,.13),rgba(245,158,11,.10)) !important;
-  border:1px solid rgba(37,99,235,.24) !important;
-  box-shadow:0 4px 12px rgba(37,99,235,.12);
-}
 
-/* Luxury Toast & Bell Badges */
+/* 8. Luxury Toast & Auth Card */
 .toast{
-  background:linear-gradient(135deg,#0F1D42,#09122B) !important;
-  border:1px solid rgba(250,204,21,.36) !important;
+  background:linear-gradient(135deg,#0A1D4D,#061130) !important;
+  color:#FFFFFF !important;
+  border:1px solid rgba(250,204,21,.45) !important;
   border-radius:16px !important;
   box-shadow:0 16px 36px rgba(2,6,23,.55) !important;
 }
-.bell-btn{
-  border-radius:12px !important;
-  background:rgba(15,27,58,.75) !important;
-  border:1px solid rgba(110,162,255,.24) !important;
-}
-body.light .bell-btn{
-  background:#F8FAFF !important;
-  border:1px solid rgba(37,99,235,.16) !important;
-}
 .auth-card{
-  background:linear-gradient(160deg,rgba(19,35,76,.94),rgba(9,17,40,.98)) !important;
-  border:1px solid rgba(250,204,21,.28) !important;
+  background:linear-gradient(160deg,#0E2459 0%,#071436 100%) !important;
+  color:#F8FAFC !important;
+  border:1.5px solid rgba(250,204,21,.38) !important;
   border-radius:26px !important;
-  box-shadow:0 24px 60px rgba(2,6,23,.65),inset 0 1px 0 rgba(255,255,255,.12) !important;
+  box-shadow:0 24px 60px rgba(2,6,23,.65),inset 0 1px 0 rgba(255,255,255,.14) !important;
 }
 
 </style>
@@ -858,7 +904,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.315";
+const MAVRO_APP_VERSION = "48.8.316";
 
 // ═══ MAVRO Activity-Aware Smart Units & Composite Pack Engine (13 Activities) ═══
 const MAVRO_SMART_UNITS = (function(){
@@ -8260,7 +8306,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var _margin = _ts > 0 ? ((_np / _ts) * 100).toFixed(1) : "0.0";
       var _avgInv = _ic > 0 ? (_ts / _ic).toFixed(0) : "0";
       var _netFinal = _np - _ex;
-      bodyHtml += '<div style="margin:0 0 12px;padding:14px;border-radius:18px;background:linear-gradient(135deg,#4f46e5,#7c3aed);color:#fff;box-shadow:0 8px 22px rgba(79,70,229,.28)">' +
+      bodyHtml += '<div class="mavro-hero-card">' +
         '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:10px"><span style="font-size:12px;font-weight:900">💎 ملخص الأداء الذكي</span></div>' +
         '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center">' +
           '<div style="background:rgba(255,255,255,.14);border-radius:12px;padding:8px 4px"><div style="font-size:12px;opacity:.9">📊 هامش الربح</div><div style="font-size:13.5px;font-weight:900;margin-top:2px">'+_margin+'%</div></div>' +
@@ -10873,4 +10919,4 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </script>
 </body>
 </html>
-<!-- MAVRO-OTA-SIG:ovWssysxv5DNX1whjen_Pfmsq2XWg18cJN6W8FwbG9L_VF9t5JKZtqwtnd-zVU2q_UJS24d09gmLct5-lnmXBg -->
+<!-- MAVRO-OTA-SIG:_WZTKBznCnew5ApDk5eXCt3uOuxDYHh6I9LH_CFrtJJ8jZ8mq_eZ0I-Q86eNVogoCl7Zy81meHzwweCongxLBw -->
