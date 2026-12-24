@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.327';
+  var BUNDLED_VER = '48.8.328';
   if (window.__MAVRO_OTA_ACTIVE__) {
     try {
       var _maxTid = setTimeout(function(){}, 0);
@@ -1071,7 +1071,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.327";
+const MAVRO_APP_VERSION = "48.8.328";
 
 // ═══ MAVRO Activity-Aware Smart Units & Composite Pack Engine (13 Activities) ═══
 const MAVRO_SMART_UNITS = (function(){
@@ -11271,7 +11271,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           _pendingOtaHtml = html;
           state.apkUpdate = { version: latestVer, applying: false };
           var isOutsideScreen = (!state.baseUrl || !state.pairToken || !state.user);
-          var isBusyWorking = isUserTyping() || _hasOpenModal() || (state.tab === "pos" && (state.posCart || []).length > 0) || (getOfflineQueue().length > 0);
+          var isBusyWorking = isUserTyping() || _hasOpenModal() || (state.tab === "pos" && (state.posCart || []).length > 0) || !!__flushingQueue;
           if (_isManual() || isOutsideScreen || !isBusyWorking) {
             try { if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); } catch(_b){}
             toast("🚀 تم العثور على تحديث جديد (v" + latestVer + ") — جاري التثبيت تلقائياً...");
@@ -11445,5 +11445,3 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </script>
 </body>
 </html>
-
-<!-- MAVRO-OTA-SIG:vm0TG56j3l5ScOmIUYrw7zm8me0GjizT5gREGCcUAJstu-K3oG96HHti6FlH39orS34B_RKq2-9syPSVovgyAw -->
