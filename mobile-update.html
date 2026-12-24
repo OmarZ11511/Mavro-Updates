@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.355';
+  var BUNDLED_VER = '48.8.356';
   if (window.__MAVRO_OTA_ACTIVE__) {
     try {
       var _maxTid = setTimeout(function(){}, 0);
@@ -732,7 +732,7 @@ input::placeholder,textarea::placeholder{font-weight:400 !important;opacity:.62 
 }
 
 
-/* === IRONCLAD WHITE PAPER INVOICES & FULL-SYSTEM CONTRAST SAFEGUARD (v48.8.355) === */
+/* === IRONCLAD WHITE PAPER INVOICES & FULL-SYSTEM CONTRAST SAFEGUARD (v48.8.356) === */
 .modal.modal-receipt-white,
 body.light .modal.modal-receipt-white,
 body:not(.light) .modal.modal-receipt-white{
@@ -1164,7 +1164,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.355";
+const MAVRO_APP_VERSION = "48.8.356";
 
 // ═══ MAVRO Activity-Aware Smart Units & Composite Pack Engine (13 Activities) ═══
 const MAVRO_SMART_UNITS = (function(){
@@ -5169,11 +5169,11 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
                     '<span>📅 '+esc(dt(pr.createdAt))+'</span>' +
                     '<span style="font-weight:800;color:'+(isPaidFull?'var(--green)':'var(--amber)')+'">'+(isPaidFull?'✅ مسدد بالكامل':(paidShow<=0.01?'🟠 آجل (لم يُسدد)':'⏳ متبقي '+num(rr)))+'</span>' +
                   '</div>' +
-                  '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px">' +
-                    '<button type="button" class="btn-sm btn-blue" style="padding:7px 4px;font-size:11px;font-weight:900;white-space:nowrap;border-radius:9px" onclick="_mavro.openPurchaseDetails(\''+escJs(pr.id)+'\')">📋 تفاصيل</button>' +
-                    '<button type="button" class="btn-sm" style="padding:7px 4px;font-size:11px;font-weight:900;white-space:nowrap;border-radius:9px;background:'+(isPaidFull?'#059669':'#d97706')+';color:#fff;border:0" onclick="_mavro.openPurPayModal(\''+escJs(pr.id)+'\')">'+(isPaidFull?'✅ مسدد':'💳 حالة السداد')+'</button>' +
-                    '<button type="button" class="btn-sm" style="padding:7px 4px;font-size:11px;font-weight:900;white-space:nowrap;border-radius:9px;background:#2563eb;color:#fff;border:0" onclick="_mavro.openPurEditModal(\''+escJs(pr.id)+'\')">✏️ تعديل</button>' +
-                    '<button type="button" class="btn-sm btn-rose" style="padding:7px 4px;font-size:11px;font-weight:900;white-space:nowrap;border-radius:9px" onclick="_mavro.purDelete(\''+escJs(pr.id)+'\')">🗑️ حذف</button>' +
+                  '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:2px">' +
+                    '<button type="button" class="btn-sm btn-blue" style="padding:9px 8px;font-size:12px;font-weight:900;white-space:nowrap;border-radius:10px;width:100%" onclick="_mavro.openPurchaseDetails(\''+escJs(pr.id)+'\')">📋 التفاصيل</button>' +
+                    '<button type="button" class="btn-sm" style="padding:9px 8px;font-size:12px;font-weight:900;white-space:nowrap;border-radius:10px;width:100%;background:'+(isPaidFull?'#059669':'#d97706')+';color:#fff;border:0" onclick="_mavro.openPurPayModal(\''+escJs(pr.id)+'\')">'+(isPaidFull?'✅ مسدد':'💳 حالة السداد')+'</button>' +
+                    '<button type="button" class="btn-sm" style="padding:9px 8px;font-size:12px;font-weight:900;white-space:nowrap;border-radius:10px;width:100%;background:#2563eb;color:#fff;border:0" onclick="_mavro.openPurEditModal(\''+escJs(pr.id)+'\')">✏️ تعديل</button>' +
+                    '<button type="button" class="btn-sm btn-rose" style="padding:9px 8px;font-size:12px;font-weight:900;white-space:nowrap;border-radius:10px;width:100%" onclick="_mavro.purDelete(\''+escJs(pr.id)+'\')">🗑️ حذف</button>' +
                   '</div>' +
                 '</div>';
               }).join("") +
@@ -13168,6 +13168,19 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             setTimeout(function(){ applyOtaUpdate(); }, 600);
           } else {
             render();
+            if (!window.__mavroOtaIdleWatcher) {
+              window.__mavroOtaIdleWatcher = setInterval(function(){
+                if (!state.apkUpdate || !_pendingOtaHtml || state.apkUpdate.applying) {
+                  clearInterval(window.__mavroOtaIdleWatcher); window.__mavroOtaIdleWatcher = null; return;
+                }
+                var _stillBusy = isUserTyping() || _hasOpenModal() || (state.tab === "pos" && (state.posCart || []).length > 0) || !!__flushingQueue;
+                if (!_stillBusy) {
+                  clearInterval(window.__mavroOtaIdleWatcher); window.__mavroOtaIdleWatcher = null;
+                  toast("🚀 جاري تثبيت التحديث الجديد (v" + state.apkUpdate.version + ") تلقائياً...");
+                  setTimeout(function(){ applyOtaUpdate(); }, 500);
+                }
+              }, 2500);
+            }
           }
         }
       } else {
@@ -13245,22 +13258,23 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
   try {
     var _lastSoftOtaCheck = 0;
     function _calmOtaCheck(delayMs){
-      if (Date.now() - _lastSoftOtaCheck < 120000) return;
+      if (Date.now() - _lastSoftOtaCheck < 20000) return;
       _lastSoftOtaCheck = Date.now();
       window.__mavroLastShaTs = 0;
       setTimeout(function(){ checkApkUpdate(false); }, delayMs);
     }
     document.addEventListener("visibilitychange", function(){
-      if (document.visibilityState === "visible") _calmOtaCheck(800);
+      if (document.visibilityState === "visible") _calmOtaCheck(600);
     });
-    window.addEventListener("online", function(){ _calmOtaCheck(1200); });
-    window.addEventListener("focus", function(){ _calmOtaCheck(1000); });
+    window.addEventListener("online", function(){ _calmOtaCheck(800); });
+    window.addEventListener("focus", function(){ _calmOtaCheck(800); });
   } catch(e){}
   setInterval(function(){
     if (!document.hidden && (typeof navigator === "undefined" || navigator.onLine !== false)) {
+      window.__mavroLastShaTs = 0;
       checkApkUpdate(false);
     }
-  }, 5 * 60 * 1000);
+  }, 60 * 1000);
   setTimeout(function(){ checkApkUpdate(false); }, 600);
 })();
 
@@ -13335,5 +13349,3 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </script>
 </body>
 </html>
-
-<!-- MAVRO-OTA-SIG:J0pjJ0lQ5DOuxCGDzmg2_dCkF9HjSaotsia_Jcd_fbNh2zmkPSvv-CGyFbPAnOeR-R0nSUe-B7Kq1FeB38e1DQ -->
