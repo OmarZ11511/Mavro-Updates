@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.334';
+  var BUNDLED_VER = '48.8.337';
   if (window.__MAVRO_OTA_ACTIVE__) {
     try {
       var _maxTid = setTimeout(function(){}, 0);
@@ -104,7 +104,7 @@
         window.__MAVRO_OTA_ACTIVE__ = true;
         setTimeout(function(){
           if (!window.__MAVRO_OTA_HEALTHY__) rollbackOta(otaVer, true);
-        }, 15000);
+        }, 3000);
         document.open();
         document.write(otaHtml);
         document.close();
@@ -732,7 +732,7 @@ input::placeholder,textarea::placeholder{font-weight:400 !important;opacity:.62 
 }
 
 
-/* === IRONCLAD WHITE PAPER INVOICES & FULL-SYSTEM CONTRAST SAFEGUARD (v48.8.334) === */
+/* === IRONCLAD WHITE PAPER INVOICES & FULL-SYSTEM CONTRAST SAFEGUARD (v48.8.337) === */
 .modal.modal-receipt-white,
 body.light .modal.modal-receipt-white,
 body:not(.light) .modal.modal-receipt-white{
@@ -1120,7 +1120,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.334";
+const MAVRO_APP_VERSION = "48.8.337";
 
 // ═══ MAVRO Activity-Aware Smart Units & Composite Pack Engine (13 Activities) ═══
 const MAVRO_SMART_UNITS = (function(){
@@ -4194,14 +4194,10 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       state.auditSearch = String(v || "");
       var q = state.auditSearch.trim().toLowerCase();
       var cards = document.querySelectorAll("[data-audit-q]");
-      if (cards && cards.length) {
-        for (var i = 0; i < cards.length; i++) {
-          var hay = String(cards[i].getAttribute("data-audit-q") || "");
-          cards[i].style.display = (!q || hay.indexOf(q) !== -1) ? "" : "none";
-        }
-        return;
+      for (var i = 0; i < cards.length; i++) {
+        var hay = String(cards[i].getAttribute("data-audit-q") || "");
+        cards[i].style.display = (!q || hay.indexOf(q) !== -1) ? "" : "none";
       }
-      render();
     },
     addEmployee: async function(e){
       e.preventDefault();
@@ -4404,14 +4400,10 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       state.invSearch = String(v || "");
       var q = state.invSearch.trim().toLowerCase();
       var cards = document.querySelectorAll("[data-inv-q]");
-      if (cards && cards.length) {
-        for (var i = 0; i < cards.length; i++) {
-          var hay = String(cards[i].getAttribute("data-inv-q") || "");
-          cards[i].style.display = (!q || hay.indexOf(q) !== -1) ? "" : "none";
-        }
-        return;
+      for (var i = 0; i < cards.length; i++) {
+        var hay = String(cards[i].getAttribute("data-inv-q") || "");
+        cards[i].style.display = (!q || hay.indexOf(q) !== -1) ? "" : "none";
       }
-      render();
     },
     setProdSearch: function(v){
       state.prodSearch = String(v || "");
@@ -4589,7 +4581,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         _mavro._updatePurDynamicUI();
         return;
       }
-      if (k === "qty" || k === "cost" || k === "paidAmount" || k === "expiry" || k === "supplierId") {
+      if (k === "qty" || k === "cost" || k === "sellPrice" || k === "purchaseFactor" || k === "purchaseBaseUnit" || k === "paidAmount" || k === "expiry" || k === "supplierId") {
         _mavro._updatePurDynamicUI();
         return;
       }
@@ -4756,6 +4748,10 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         }
       } catch(e){ toast("⚠️ تعذر الحذف"); }
     },
+    deleteSupplierFromModal: function(supId){
+      var s = (state.suppliers || []).find(function(x){ return String(x.id) === String(supId); });
+      return this.deleteSupplier(supId, s ? s.name : "");
+    },
     deleteSupplier: async function(supId, supName){
       var ok = await mavroConfirm("هل أنت متأكد من حذف المورد «" + (supName || "") + "» نهائياً؟", true);
       if (!ok) return;
@@ -4785,7 +4781,15 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     },
     supToggleAdd: function(){ state.supEditId = ""; state.supShowAddForm = !state.supShowAddForm; render(); },
     supCloseAdd: function(){ state.supEditId = ""; state.supShowAddForm = false; render(); },
-    supSetSearch: function(v){ state.supPageSearch = String(v || ""); render(); },
+    supSetSearch: function(v){
+      state.supPageSearch = String(v || "");
+      var q = state.supPageSearch.trim().toLowerCase();
+      var cards = document.querySelectorAll("[data-sup-q]");
+      for (var i = 0; i < cards.length; i++) {
+        var hay = String(cards[i].getAttribute("data-sup-q") || "");
+        cards[i].style.display = (!q || hay.indexOf(q) !== -1) ? "" : "none";
+      }
+    },
     supSetFilter: function(v){ state.supPageFilter = String(v || "all"); render(); },
     supSetSort: function(v){ state.supPageSort = String(v || "bal_desc"); render(); },
     supPickForPurchase: function(id){
@@ -4799,7 +4803,20 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     },
     supStartEdit: function(id){ state.supEditId = String(id || ""); state.supShowAddForm = true; render(); },
     supBackToList: function(){ state.manageSub = "suppliers"; render(); },
-    supLedgerSetGroup: function(g){ if (state.supLedger) { state.supLedger.groupBy = g; state.supLedger.period = ""; state.supLedger.exactDate = ""; render(); } },
+    supLedgerSetGroup: function(g){
+      if (!state.supLedger) return;
+      state.supLedger.groupBy = g;
+      state.supLedger.exactDate = "";
+      if (g === "all") {
+        state.supLedger.period = "";
+      } else {
+        var self = this;
+        var raw = state.supLedger.entries || [];
+        var ks = Array.from(new Set(raw.map(function(e){ return self._supPeriodKey(e.date, g); }))).filter(Boolean).sort().reverse();
+        state.supLedger.period = ks.length ? ks[0] : "";
+      }
+      render();
+    },
     supLedgerSetPeriod: function(p){ if (state.supLedger) { state.supLedger.period = p; state.supLedger.exactDate = ""; render(); } },
     supLedgerSetExactDate: function(d){ if (state.supLedger) { state.supLedger.exactDate = String(d || "").trim(); if (state.supLedger.exactDate) { state.supLedger.groupBy = "day"; state.supLedger.period = ""; } render(); } },
     supLedgerSetType: function(t){ if (state.supLedger) { state.supLedger.type = t; render(); } },
@@ -4812,7 +4829,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       render();
       window._mavroExportBannerTmr = setTimeout(function(){
         if (state.exportBanner === cfg) { state.exportBanner = null; render(); }
-      }, 15000);
+      }, 3000);
     },
     closeExportBanner: function(){
       try { if (window._mavroExportBannerTmr) clearTimeout(window._mavroExportBannerTmr); } catch(_e){}
@@ -4926,7 +4943,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         var cs = cols.map(function(ch, ci){
           var raw = (r && r[ci] != null) ? r[ci] : "";
           var st = String(raw).trim();
-          var isNum = st !== "" && /^-?\d+(\.\d+)?$/.test(st) && !/^0\d+/.test(st) && st.length <= 12 && !/(هاتف|باركود|كود|رقم)/i.test(String(ch));
+          var isNum = typeof raw === "number" && isFinite(raw) && !/(اسم|مورد|عميل|صنف|هاتف|باركود|كود|رقم)/i.test(String(ch));
           return mkCell(self._xlsxColLetter(ci)+rNum, raw, isNum ? (z ? 7 : 6) : (z ? 5 : 4), isNum);
         });
         sRows.push('<row r="'+rNum+'" ht="24" customHeight="1">'+cs.join("")+'</row>');
@@ -4934,7 +4951,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var fRow = (rows ? rows.length : 0) + 4;
       sRows.push(mkMerged(fRow, 26, "إجمالي السجلات: " + (rows ? rows.length : 0), 2));
       var sheetXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0" rightToLeft="1" showGridLines="1"><pane ySplit="3" topLeftCell="A4" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><sheetFormatPr defaultRowHeight="24"/>'+colsXml+'<sheetData>'+sRows.join("")+'</sheetData><autoFilter ref="A3:'+lastCol+Math.max(3, (rows ? rows.length : 0)+3)+'"/><mergeCells count="3"><mergeCell ref="A1:'+lastCol+'1"/><mergeCell ref="A2:'+lastCol+'2"/><mergeCell ref="A'+fRow+':'+lastCol+fRow+'"/></mergeCells></worksheet>';
-      var stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="165" formatCode="#,##0.##"/></numFmts><fonts count="4"><font><sz val="11"/><color rgb="FF0F172A"/><name val="Calibri"/></font><font><b/><sz val="14"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="10.5"/><color rgb="FF1B365D"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="7"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1B365D"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEEF2F7"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2C4D75"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFFFFF"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF8FAFC"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/></border><border><left style="thin"><color rgb="FFD6DEE8"/></left><right style="thin"><color rgb="FFD6DEE8"/></right><top style="thin"><color rgb="FFD6DEE8"/></top><bottom style="thin"><color rgb="FFD6DEE8"/></bottom></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" readingOrder="2"/></xf><xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" readingOrder="2"/></xf><xf numFmtId="0" fontId="3" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="2"/></xf><xf numFmtId="0" fontId="0" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center" wrapText="1" readingOrder="2"/></xf><xf numFmtId="0" fontId="0" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="right" vertical="center" wrapText="1" readingOrder="2"/></xf><xf numFmtId="165" fontId="0" fillId="5" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" readingOrder="2"/></xf><xf numFmtId="165" fontId="0" fillId="6" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" readingOrder="2"/></xf></cellXfs></styleSheet>';
+      var stylesXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><styleSheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main"><numFmts count="1"><numFmt numFmtId="165" formatCode="#,##0.##"/></numFmts><fonts count="4"><font><sz val="11"/><color rgb="FF0F172A"/><name val="Calibri"/></font><font><b/><sz val="14"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font><font><b/><sz val="10.5"/><color rgb="FF1B365D"/><name val="Calibri"/></font><font><b/><sz val="11"/><color rgb="FFFFFFFF"/><name val="Calibri"/></font></fonts><fills count="7"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FF1B365D"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFEEF2F7"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FF2C4D75"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFFFFF"/></patternFill></fill><fill><patternFill patternType="solid"><fgColor rgb="FFF8FAFC"/></patternFill></fill></fills><borders count="2"><border><left/><right/><top/><bottom/></border><border><left style="thin"><color rgb="FFD6DEE8"/></left><right style="thin"><color rgb="FFD6DEE8"/></right><top style="thin"><color rgb="FFD6DEE8"/></top><bottom style="thin"><color rgb="FFD6DEE8"/></bottom></border></borders><cellStyleXfs count="1"><xf numFmtId="0" fontId="0" fillId="0" borderId="0"/></cellStyleXfs><cellXfs count="8"><xf numFmtId="0" fontId="0" fillId="0" borderId="0" xfId="0"/><xf numFmtId="0" fontId="1" fillId="2" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" readingOrder="2"/></xf><xf numFmtId="0" fontId="2" fillId="3" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" readingOrder="2"/></xf><xf numFmtId="0" fontId="3" fillId="4" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="2"/></xf><xf numFmtId="0" fontId="0" fillId="5" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="2"/></xf><xf numFmtId="0" fontId="0" fillId="6" borderId="1" xfId="0" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" wrapText="1" readingOrder="2"/></xf><xf numFmtId="165" fontId="0" fillId="5" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" readingOrder="2"/></xf><xf numFmtId="165" fontId="0" fillId="6" borderId="1" xfId="0" applyNumberFormat="1" applyFont="1" applyFill="1" applyBorder="1" applyAlignment="1"><alignment horizontal="center" vertical="center" readingOrder="2"/></xf></cellXfs></styleSheet>';
       var ctXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/></Types>';
       var relsXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships"><Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/></Relationships>';
       var wbXml = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?><workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships"><sheets><sheet name="MAVRO" sheetId="1" r:id="rId1"/></sheets></workbook>';
@@ -5084,15 +5101,19 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var pl = getMavroPrinterPlugin();
       if (pl && typeof pl.printHtml === "function") {
         try {
-          toast("🖨️ جاري فتح نافذة الطباعة وحفظ PDF...");
-          await pl.printHtml({ html: fullHtml, jobName: jobName });
+          toast("🖨️ اختر «حفظ بتنسيق PDF» أو الطابعة من شاشة أندرويد");
+          var prRes = await pl.printHtml({ html: fullHtml, jobName: jobName });
           state.pdfPreviewModal = null;
-          this._showExportBanner({
-            kind: "pdf",
-            title: "✅ نجحت الطباعة / تجهيز ملف PDF",
-            sub: cfg.title || jobName,
-            reportCfg: cfg
-          });
+          if (prRes && prRes.completed === true) {
+            this._showExportBanner({
+              kind: "pdf",
+              title: "✅ تمت الطباعة / حفظ PDF بنجاح",
+              sub: cfg.title || jobName,
+              reportCfg: cfg
+            });
+          } else {
+            render();
+          }
           return;
         } catch(e){
           showCenterAlert((e && e.message) || "⚠️ تعذر فتح شاشة الطباعة على الأندرويد");
@@ -5126,83 +5147,153 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       doc.open(); doc.write(fullHtml); doc.close();
       var selfPrint = this;
       setTimeout(function(){
-        try { ifr.contentWindow.focus(); ifr.contentWindow.print(); } catch(_p){ try { window.print(); } catch(_p2){} }
+        try {
+          if (ifr.contentWindow) {
+            ifr.contentWindow.onafterprint = function(){
+              selfPrint._showExportBanner({
+                kind: "pdf",
+                title: "✅ تمت الطباعة / حفظ PDF بنجاح",
+                sub: cfg.title || jobName,
+                reportCfg: cfg
+              });
+            };
+            ifr.contentWindow.focus();
+            ifr.contentWindow.print();
+          }
+        } catch(_p){ try { window.print(); } catch(_p2){} }
         state.pdfPreviewModal = null;
-        selfPrint._showExportBanner({
-          kind: "pdf",
-          title: "✅ نجحت الطباعة / تجهيز ملف PDF",
-          sub: cfg.title || jobName,
-          reportCfg: cfg
-        });
+        render();
         setTimeout(function(){ try { ifr.remove(); } catch(_r){} }, 8000);
       }, 300);
     },
     exportSection: function(section, fmt){
-      var cols = [], rows = [], title = "", fname = "mavro_" + section, summary = [];
+      var cols = [], rows = [], title = "", fname = "mavro_" + section, summary = [], filterNote = "";
       if (section === "suppliers") {
-        title = "قائمة الموردين والأرصدة"; fname = "mavro_suppliers";
-        var sups = state.suppliers || [];
+        var sq = String(state.supPageSearch || state.supSearch || "").trim().toLowerCase();
+        var sf = state.supPageFilter || state.supFilter || "all";
+        var ss = state.supPageSort || state.supSort || "bal_desc";
+        var sups = (state.suppliers || []).filter(function(x){
+          var b = Number(x.balance || 0);
+          if (sf === "owe" && !(b > 0)) return false;
+          if (sf === "credit" && !(b < 0)) return false;
+          if (sf === "settled" && b !== 0) return false;
+          if (sq && String(x.name || "").toLowerCase().indexOf(sq) < 0 && String(x.phone || "").indexOf(sq) < 0) return false;
+          return true;
+        }).slice().sort(function(a, b){
+          if (ss === "name") return String(a.name || "").localeCompare(String(b.name || ""), "ar");
+          if (ss === "bal_asc") return Math.abs(Number(a.balance || 0)) - Math.abs(Number(b.balance || 0));
+          return Math.abs(Number(b.balance || 0)) - Math.abs(Number(a.balance || 0));
+        });
+        var fMap = { all: "", owe: "المورد له", credit: "المورد عليه", settled: "خالص" };
+        filterNote = (fMap[sf] || "") + (sq ? ((fMap[sf] ? " • " : "") + "بحث: " + sq) : "");
+        title = "قائمة الموردين والأرصدة" + (filterNote ? " (" + filterNote + ")" : "");
+        fname = "mavro_suppliers" + (sf !== "all" ? ("_" + sf) : "");
         var totOwe = 0, totCred = 0;
-        sups.forEach(function(s){ var b = Number(s.balance || 0); if (b > 0) totOwe += b; else if (b < 0) totCred += Math.abs(b); });
+        sups.forEach(function(x){ var b = Number(x.balance || 0); if (b > 0) totOwe += b; else if (b < 0) totCred += Math.abs(b); });
         summary = [
           { label: "عدد الموردين", value: String(sups.length) },
           { label: "إجمالي المورد له", value: num(totOwe) + " ج.م" },
           { label: "إجمالي المورد عليه", value: num(totCred) + " ج.م" }
         ];
         cols = ["اسم المورد", "رقم الهاتف", "الحالة", "الرصيد"];
-        rows = sups.map(function(s){
-          var b = Number(s.balance || 0);
-          return [s.name || "", s.phone || "بدون هاتف", b > 0 ? "المورد له" : b < 0 ? "المورد عليه" : "خالص", Math.abs(b)];
+        rows = sups.map(function(x){
+          var b = Number(x.balance || 0);
+          return [String(x.name || ""), String(x.phone || "بدون هاتف"), b > 0 ? "المورد له" : b < 0 ? "المورد عليه" : "خالص", Math.abs(b)];
         });
       } else if (section === "invoices") {
         var sub = state.invSubTab || "sales";
+        var iq = String(state.invSearch || "").trim().toLowerCase();
         if (sub === "purchases") {
-          title = "فواتير المشتريات والتوريد"; fname = "mavro_purchases";
-          var ps = state.purchases || [];
+          var ps = (state.purchases || []).filter(function(p){
+            if (!iq) return true;
+            var sn = String((p.supplier && p.supplier.name) || p.supplierName || "").toLowerCase();
+            var itemsTxt = (p.items || []).map(function(it){ return String((it.product && it.product.name) || it.name || ""); }).join(" ").toLowerCase();
+            return sn.indexOf(iq) >= 0 || itemsTxt.indexOf(iq) >= 0;
+          });
+          filterNote = iq ? ("بحث: " + iq) : "";
+          title = "فواتير المشتريات والتوريد" + (filterNote ? " (" + filterNote + ")" : "");
+          fname = "mavro_purchases";
+          var pTot = ps.reduce(function(a, x){ return a + Number(x.total || 0); }, 0);
+          summary = [{ label: "عدد الفواتير", value: String(ps.length) }, { label: "الإجمالي", value: num(pTot) + " ج.م" }];
           cols = ["التاريخ", "المورد", "النوع", "الإجمالي", "المدفوع", "المتبقي"];
           rows = ps.map(function(p){
-            return [_mavro._fmtDT(p.createdAt || p.date), (p.supplier && p.supplier.name) || p.supplierName || "مورد", (p.type === "return" || p.isReturn) ? "مرتجع" : "توريد", Number(p.total || 0), Number(p.paidAmount || 0), Number(p.remaining || 0)];
+            return [_mavro._fmtDT(p.createdAt || p.date), String((p.supplier && p.supplier.name) || p.supplierName || "مورد"), (p.type === "return" || p.isReturn) ? "مرتجع" : "توريد", Number(p.total || 0), Number(p.paidAmount || 0), Number(p.remaining || 0)];
           });
         } else {
           var invs = (state.invoices || []).filter(function(iv){
             var isRet = iv.status === "returned" || iv.status === "partial_return" || Number(iv.returnedAmount || 0) > 0;
-            return sub === "returns" ? isRet : true;
+            if (sub === "returns" && !isRet) return false;
+            if (iq) {
+              var numS = String(iv.invoiceNumber || iv.id || "").toLowerCase();
+              var cS = String((iv.customer && iv.customer.name) || iv.customerName || iv.cashierName || "").toLowerCase();
+              if (numS.indexOf(iq) < 0 && cS.indexOf(iq) < 0) return false;
+            }
+            return true;
           });
-          title = sub === "returns" ? "فواتير المرتجعات" : "فواتير المبيعات";
+          filterNote = iq ? ("بحث: " + iq) : "";
+          title = (sub === "returns" ? "فواتير المرتجعات" : "فواتير المبيعات") + (filterNote ? " (" + filterNote + ")" : "");
           fname = "mavro_" + sub;
           var sumTot = invs.reduce(function(a, x){ return a + Number(x.total || 0); }, 0);
           summary = [{ label: "عدد الفواتير", value: String(invs.length) }, { label: "الإجمالي", value: num(sumTot) + " ج.م" }];
           cols = ["رقم الفاتورة", "التاريخ", "العميل", "طريقة الدفع", "الإجمالي", "الحالة"];
           rows = invs.map(function(iv){
-            return [iv.invoiceNumber || iv.id || "", _mavro._fmtDT(iv.createdAt), (iv.customer && iv.customer.name) || iv.customerName || "عميل نقدي", iv.paymentMethod || "كاش", Number(iv.total || 0), iv.status || "مكتملة"];
+            return [String(iv.invoiceNumber || iv.id || ""), _mavro._fmtDT(iv.createdAt), String((iv.customer && iv.customer.name) || iv.customerName || "عميل نقدي"), String(iv.paymentMethod || "كاش"), Number(iv.total || 0), String(iv.status || "مكتملة")];
           });
         }
       } else if (section === "customers") {
-        title = "قائمة العملاء والأرصدة"; fname = "mavro_customers";
-        var cs = state.customers || [];
+        var cq = String(state.custSearch || "").trim().toLowerCase();
+        var cs = (state.customers || []).filter(function(c){
+          return !cq || String(c.name || "").toLowerCase().indexOf(cq) >= 0 || String(c.phone || "").indexOf(cq) >= 0;
+        });
+        filterNote = cq ? ("بحث: " + cq) : "";
+        title = "قائمة العملاء والأرصدة" + (filterNote ? " (" + filterNote + ")" : "");
+        fname = "mavro_customers";
+        summary = [{ label: "عدد العملاء", value: String(cs.length) }];
         cols = ["اسم العميل", "رقم الهاتف", "الرصيد / المديونية"];
-        rows = cs.map(function(c){ return [c.name || "", c.phone || "بدون هاتف", Number(c.balance || 0)]; });
+        rows = cs.map(function(c){ return [String(c.name || ""), String(c.phone || "بدون هاتف"), Number(c.balance || 0)]; });
       } else if (section === "expenses") {
-        title = "سجل المصروفات"; fname = "mavro_expenses";
-        var ex = state.expenses || [];
+        var eq = String(state.expSearch || "").trim().toLowerCase();
+        var ex = (state.expenses || []).filter(function(e){
+          return !eq || String(e.title || e.note || "").toLowerCase().indexOf(eq) >= 0;
+        });
+        filterNote = eq ? ("بحث: " + eq) : "";
+        title = "سجل المصروفات" + (filterNote ? " (" + filterNote + ")" : "");
+        fname = "mavro_expenses";
         var exTot = ex.reduce(function(a, x){ return a + Number(x.amount || 0); }, 0);
         summary = [{ label: "عدد المصروفات", value: String(ex.length) }, { label: "الإجمالي", value: num(exTot) + " ج.م" }];
         cols = ["التاريخ", "البند", "المبلغ", "بواسطة"];
-        rows = ex.map(function(e){ return [_mavro._fmtDT(e.createdAt), e.title || e.note || "", Number(e.amount || 0), e.createdBy || ""]; });
+        rows = ex.map(function(e){ return [_mavro._fmtDT(e.createdAt), String(e.title || e.note || ""), Number(e.amount || 0), String(e.createdBy || "")]; });
       } else if (section === "inventory") {
-        title = "جرد أصناف المخزن"; fname = "mavro_inventory";
-        var pr = state.products || [];
+        var pq = String(state.prodSearch || "").trim().toLowerCase();
+        var isLow = !!state.lowOnly || state.invView === "low";
+        var pr = (state.products || []).filter(function(p){
+          if (isLow && Number(p.stock || 0) > Number(p.minStock || 5)) return false;
+          if (pq && String(p.name || "").toLowerCase().indexOf(pq) < 0 && String(p.barcode || "").toLowerCase().indexOf(pq) < 0) return false;
+          return true;
+        });
+        filterNote = (isLow ? "النواقص فقط" : "") + (pq ? ((isLow ? " • " : "") + "بحث: " + pq) : "");
+        title = "جرد أصناف المخزن" + (filterNote ? " (" + filterNote + ")" : "");
+        fname = "mavro_inventory" + (isLow ? "_low" : "");
         summary = [{ label: "عدد الأصناف", value: String(pr.length) }];
         cols = ["اسم الصنف", "القسم", "الباركود", "سعر الشراء", "سعر البيع", "الرصيد"];
-        rows = pr.map(function(p){ return [p.name || "", p.category || "", p.barcode || "", Number(p.cost || 0), Number(p.price || 0), Number(p.stock || 0)]; });
+        rows = pr.map(function(p){ return [String(p.name || ""), String(p.category || ""), String(p.barcode || ""), Number(p.cost || 0), Number(p.price || 0), Number(p.stock || 0)]; });
       } else if (section === "audit") {
-        title = "سجل الرقابة والأحداث"; fname = "mavro_audit";
-        var au = state.auditLogs || [];
+        var af = state.auditFilter || "الكل";
+        var aq = String(state.auditSearch || "").trim().toLowerCase();
+        var au = (state.auditLogs || []).filter(function(a){
+          if (af !== "الكل" && String(a.username || a.actorName || a.userName || "").toLowerCase() !== String(af).toLowerCase()) return false;
+          if (aq && (String(a.action || "") + " " + String(a.details || "") + " " + String(a.username || "")).toLowerCase().indexOf(aq) < 0) return false;
+          return true;
+        });
+        filterNote = (af !== "الكل" ? ("المستخدم: " + af) : "") + (aq ? ((af !== "الكل" ? " • " : "") + "بحث: " + aq) : "");
+        title = "سجل الرقابة والأحداث" + (filterNote ? " (" + filterNote + ")" : "");
+        fname = "mavro_audit";
+        summary = [{ label: "عدد الأحداث", value: String(au.length) }];
         cols = ["التاريخ", "الإجراء", "المستخدم", "التفاصيل"];
-        rows = au.map(function(a){ return [_mavro._fmtDT(a.createdAt), a.action || "", a.actorName || a.userName || "", a.details || ""]; });
+        rows = au.map(function(a){ return [_mavro._fmtDT(a.createdAt), String(a.action || ""), String(a.actorName || a.userName || a.username || ""), String(a.details || "")]; });
       }
       if (fmt === "xlsx") return this.exportXlsx(fname, title, cols, rows);
-      this.openPdfReport({ title: title, subtitle: "MAVRO SYSTEM", summary: summary, columns: cols, rows: rows, filename: fname });
+      this.openPdfReport({ title: title, subtitle: "MAVRO SYSTEM" + (filterNote ? (" • " + filterNote) : ""), summary: summary, columns: cols, rows: rows, filename: fname });
     },
     _normSupName: function(v){
       return String(v || "").trim().toLowerCase().replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/\s+/g, " ");
@@ -5367,9 +5458,12 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var list = this._getFilteredSupLedger();
       var sName = (sl.supplier && sl.supplier.name) || "مورد";
       var isFilt = !!(sl.exactDate || sl.period || (sl.type && sl.type !== "all"));
-      var perLabel = sl.exactDate ? ("يوم " + this._supPeriodLabel(sl.exactDate, "day")) : sl.period ? this._supPeriodLabel(sl.period, sl.groupBy) : "";
+      var typeMap = { purchase: "توريدات فقط", "return": "مرتجعات فقط", payment: "دفعات وسندات فقط" };
+      var tLbl = (sl.type && sl.type !== "all") ? (typeMap[sl.type] || sl.type) : "";
+      var pOnly = sl.exactDate ? ("يوم " + this._supPeriodLabel(sl.exactDate, "day")) : sl.period ? this._supPeriodLabel(sl.period, sl.groupBy) : "";
+      var perLabel = [pOnly, tLbl].filter(Boolean).join(" • ");
       var perTxt = perLabel ? " (" + perLabel + ")" : "";
-      var fSuffix = sl.exactDate ? ("_" + sl.exactDate) : sl.period ? ("_" + sl.period) : "";
+      var fSuffix = (sl.exactDate ? ("_" + sl.exactDate) : sl.period ? ("_" + sl.period) : "") + (sl.type && sl.type !== "all" ? ("_" + sl.type) : "");
       var title = "سجل المورد: " + sName + perTxt;
       var cols = ["التاريخ", "النوع", "البيان / الأصناف", "المورد له", "سداد / المورد عليه", "الرصيد التراكمي"];
       var rows = list.map(function(e){
@@ -7801,8 +7895,13 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       }
     },
     setTrashSearch: function(v){
-      state.trashSearch = v;
-      render();
+      state.trashSearch = String(v || "");
+      var q = state.trashSearch.trim().toLowerCase();
+      var cards = document.querySelectorAll("[data-trash-q]");
+      for (var i = 0; i < cards.length; i++) {
+        var hay = String(cards[i].getAttribute("data-trash-q") || "");
+        cards[i].style.display = (!q || hay.indexOf(q) !== -1) ? "" : "none";
+      }
     },
     restoreTrashItem: async function(id){
       var r = await api("/api/trash", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "restore", id: id }) });
@@ -9413,10 +9512,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           if ("checked" in _snap[_k]) _el.checked = _snap[_k].checked;
           else if (_el.value === "") _el.value = _snap[_k].value;
         }
-        if (_activeId) {
-          var _ae = document.getElementById(_activeId);
-          if (_ae && _ae.focus) { try { _ae.focus({ preventScroll: true }); } catch(ef) { _ae.focus(); } }
-        }
+        // BUG-061: NEVER force-focus inputs inside render() — calling .focus() on DOM rebuild causes Android keyboard to pop up by itself after user dismisses it.
       } catch(e){}
     }
     var toastHtml = '';
@@ -10175,11 +10271,11 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         });
         bodyHtml += '<div class="inv-back"><button type="button" class="btn-sm btn-blue" onclick="_mavro.setInvView(\'hub\')">رجوع للمخازن والجرد</button><strong style="font-size:14px">سلة المهملات ('+(state.trashItems||[]).length+')</strong></div>';
         bodyHtml += '<div class="row" style="margin-bottom:8px;gap:6px">' +
-          '<input style="margin:0;flex:1" value="'+esc(state.trashSearch||"")+'" oninput="_mavro.setTrashSearch(this.value)" placeholder="بحث في سلة المهملات..."/>' +
+          '<input id="mTrashSearchInp" style="margin:0;flex:1" value="'+esc(state.trashSearch||"")+'" oninput="_mavro.setTrashSearch(this.value)" placeholder="بحث في سلة المهملات..."/>' +
           ((state.trashItems||[]).length ? '<button type="button" class="btn-sm btn-rose" style="padding:10px 10px" onclick="_mavro.purgeAllTrash()">تفريغ السلة</button>' : '') +
         '</div>';
         bodyHtml += (tList.length ? tList.map(function(it){
-          return '<div class="card">' +
+          return '<div class="card" data-trash-q="'+esc((String(it.title||"")+" "+String(it.details||"")+" "+String(it.typeLabel||"")+" "+String(it.deletedBy||"")).toLowerCase())+'">' +
             '<div class="row" style="margin-bottom:4px"><span class="badge b-rose">'+esc(it.typeLabel||"محذوف")+'</span><span class="muted" style="font-size:12px">'+esc(it.deletedBy||"")+'</span></div>' +
             '<div style="font-weight:900;font-size:14px;margin-bottom:4px">'+esc(it.title||"")+'</div>' +
             '<div class="muted" style="font-size:12px;margin-bottom:8px">'+esc(it.details||"")+'</div>' +
@@ -10205,7 +10301,6 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       }
     } else if (state.tab === "manage"){
       var manageHubItems = [
-        { id: "suppliers",  icon: "🚚", label: "الموردين وسجلهم", bg: "linear-gradient(135deg,rgba(245,158,11,.18),rgba(217,119,6,.10))", brd: "rgba(245,158,11,.42)", icBg: "linear-gradient(135deg,#f59e0b,#d97706)" },
         { id: "wallets",    icon: "💳", label: "المحافظ والشحن", bg: "linear-gradient(135deg,rgba(37,99,235,.18),rgba(79,70,229,.10))",  brd: "rgba(59,130,246,.38)", icBg: "linear-gradient(135deg,#2563eb,#4f46e5)" },
         { id: "employees",  icon: "👷", label: "الموظفين",        bg: "linear-gradient(135deg,rgba(16,185,129,.18),rgba(13,148,136,.10))", brd: "rgba(16,185,129,.38)", icBg: "linear-gradient(135deg,#059669,#0d9488)" },
         { id: "printers",   icon: "🖨️", label: "الطابعات",        bg: "linear-gradient(135deg,rgba(14,165,233,.18),rgba(2,132,199,.10))",  brd: "rgba(14,165,233,.38)", icBg: "linear-gradient(135deg,#0284c7,#0ea5e9)" },
@@ -10459,7 +10554,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           return Math.abs(Number(b.balance || 0)) - Math.abs(Number(a.balance || 0));
         });
         bodyHtml += '<div class="card" style="padding:10px;margin-bottom:10px">' +
-          '<input value="'+esc(state.supPageSearch || "")+'" oninput="_mavro.supSetSearch(this.value)" placeholder="🔍 ابحث باسم المورد أو رقم الهاتف..." style="margin-bottom:8px"/>' +
+          '<input id="mSupSearchInp" value="'+esc(state.supPageSearch || "")+'" oninput="_mavro.supSetSearch(this.value)" placeholder="🔍 ابحث باسم المورد أو رقم الهاتف..." style="margin-bottom:8px"/>' +
           '<div style="display:flex;gap:5px;flex-wrap:wrap;align-items:center">' +
             [["all","الكل"],["owe","المورد له"],["credit","المورد عليه"],["settled","خالص"]].map(function(it){
               return '<button type="button" class="btn-sm '+(_sf===it[0]?'btn-blue':'')+'" style="padding:5px 9px;font-size:11px;'+(_sf!==it[0]?'background:var(--sub);color:var(--txt);border:1px solid var(--brd)':'')+'" onclick="_mavro.supSetFilter(\''+it[0]+'\')">'+it[1]+'</button>';
@@ -10473,9 +10568,9 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         '</div>';
         bodyHtml += '<div style="display:flex;flex-direction:column;gap:8px">' + (_filtSups.length ? _filtSups.map(function(s){
           var b = Number(s.balance || 0);
-          var bTxt = b > 0 ? ("المورد له " + num(b) + " ج.م") : b < 0 ? ("المورد عليه " + num(Math.abs(b)) + " ج.م") : "خالص";
+          var bTxt = b > 0 ? ("المورد له: " + num(b) + " ج.م") : b < 0 ? ("المورد عليه: " + num(Math.abs(b)) + " ج.م") : "خالص";
           var bClr = b > 0 ? "background:rgba(245,158,11,.18);color:#f59e0b" : b < 0 ? "background:rgba(16,185,129,.18);color:#10b981" : "background:rgba(148,163,184,.18);color:var(--muted)";
-          return '<div class="card" style="margin:0;padding:12px">' +
+          return '<div class="card" data-sup-q="'+esc((String(s.name||"")+" "+String(s.phone||"")).toLowerCase())+'" style="margin:0;padding:12px">' +
             '<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;margin-bottom:8px">' +
               '<div><div style="font-weight:900;font-size:14px">'+esc(s.name)+'</div><div class="muted" style="font-size:11.5px;margin-top:2px">📞 '+esc(s.phone || "بدون هاتف")+'</div></div>' +
               '<span style="padding:4px 9px;border-radius:10px;font-size:11px;font-weight:900;white-space:nowrap;'+bClr+'">'+bTxt+'</span>' +
@@ -10484,7 +10579,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               '<button type="button" class="btn-sm btn-blue" style="flex:1;padding:8px 10px;font-weight:900" onclick="_mavro.openSupplierLedgerPage(\''+esc(s.id)+'\')">📋 سجل المورد</button>' +
               (state._supFromPurchases ? '<button type="button" class="btn-sm" style="background:#059669;color:#fff;padding:8px 10px;font-weight:900" onclick="_mavro.supPickForPurchase(\''+esc(s.id)+'\')">✓ اختيار</button>' : '') +
               '<button type="button" class="btn-sm" style="background:rgba(59,130,246,.16);color:#60a5fa;border:1px solid rgba(59,130,246,.32);padding:8px 10px;font-weight:800" onclick="_mavro.supStartEdit(\''+esc(s.id)+'\')">✏️ تعديل</button>' +
-              '<button type="button" class="btn-sm" style="background:rgba(225,29,72,.16);color:#fb7185;border:1px solid rgba(225,29,72,.32);padding:8px 10px;font-weight:800" onclick="_mavro.deleteSupplierFromModal(\''+esc(s.id)+'\')">🗑️</button>' +
+              '<button type="button" class="btn-sm" style="background:rgba(225,29,72,.16);color:#fb7185;border:1px solid rgba(225,29,72,.32);padding:8px 10px;font-weight:800" onclick="_mavro.deleteSupplier(\''+escJs(s.id)+'\',\''+escJs(s.name)+'\')">🗑️</button>' +
             '</div>' +
           '</div>';
         }).join("") : '<div class="card" style="text-align:center;padding:24px" class="muted">لا يوجد موردين مطابقين للبحث</div>') + '</div>';
@@ -10508,8 +10603,8 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             '<div style="background:var(--sub);border:1px solid var(--brd);border-radius:10px;padding:7px;text-align:center"><div class="muted" style="font-size:10px">'+esc(stot.balanceLabel || "الرصيد")+'</div><div style="font-weight:900;color:#f59e0b;font-size:13px">'+num(stot.netBalance || 0)+' ج.م</div></div>' +
           '</div>' +
           '<div style="display:flex;gap:6px">' +
-            '<button type="button" class="btn-sm btn-blue" style="flex:1;padding:9px;font-weight:900" onclick="_mavro.exportSupLedger(\'pdf\')">🖨️ طباعة / PDF'+(_actPerBadge ? ' (الفترة)' : '')+'</button>' +
-            '<button type="button" class="btn-sm" style="flex:1;background:#059669;color:#fff;border:0;padding:9px;font-weight:900" onclick="_mavro.exportSupLedger(\'xlsx\')">📊 تصدير Excel'+(_actPerBadge ? ' (الفترة)' : '')+'</button>' +
+            '<button type="button" class="btn-sm btn-blue" style="flex:1;padding:9px;font-weight:900" onclick="_mavro.exportSupLedger(\'pdf\')">🖨️ طباعة / PDF'+(_isFilt ? ' (مفلتر)' : '')+'</button>' +
+            '<button type="button" class="btn-sm" style="flex:1;background:#059669;color:#fff;border:0;padding:9px;font-weight:900" onclick="_mavro.exportSupLedger(\'xlsx\')">📊 تصدير Excel'+(_isFilt ? ' (مفلتر)' : '')+'</button>' +
           '</div>' +
         '</div>';
         bodyHtml += '<div class="card" style="padding:9px;margin-bottom:10px">' +
@@ -10797,7 +10892,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     } else if (state.dupSupModal) {
       var _dm = state.dupSupModal, _ex = _dm.existing || {};
       var _eb = Number(_ex.balance || 0);
-      var _ebTxt = _eb > 0 ? ("المورد له " + num(_eb) + " ج.م") : _eb < 0 ? ("المورد عليه " + num(Math.abs(_eb)) + " ج.م") : "خالص (0 ج.م)";
+      var _ebTxt = _eb > 0 ? ("المورد له: " + num(_eb) + " ج.م") : _eb < 0 ? ("المورد عليه: " + num(Math.abs(_eb)) + " ج.م") : "خالص (0 ج.م)";
       modalHtml = '<div class="modal-bg" onclick="if(event.target===this)_mavro.closeDupSupModal()"><div class="modal" onclick="event.stopPropagation()">' +
         '<div style="font-weight:900;font-size:15px;color:#f59e0b;margin-bottom:6px">⚠️ هذا المورد مسجّل بالفعل</div>' +
         '<div class="muted" style="font-size:12px;margin-bottom:10px">'+esc(_dm.reason || "")+'</div>' +
@@ -11905,6 +12000,27 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     document.addEventListener("scroll", _markScroll, { passive: true, capture: true });
     window.addEventListener("touchmove", _markScroll, { passive: true });
     window.addEventListener("touchstart", _markScroll, { passive: true });
+    // BUG-061: Track Android soft keyboard open/close via visualViewport; when user dismisses keyboard, blur active input so it never pops back up
+    if (window.visualViewport) {
+      window._mavroKbBaseH = Math.max(window.innerHeight || 0, window.visualViewport.height || 0);
+      window._mavroKbOpen = false;
+      window.visualViewport.addEventListener("resize", function(){
+        try {
+          var curH = window.visualViewport.height || window.innerHeight || 0;
+          if (curH > (window._mavroKbBaseH || 0)) window._mavroKbBaseH = curH;
+          var diff = (window._mavroKbBaseH || curH) - curH;
+          if (diff > 120) {
+            window._mavroKbOpen = true;
+          } else if (window._mavroKbOpen && diff < 80) {
+            window._mavroKbOpen = false;
+            var ae = document.activeElement;
+            if (ae && (ae.tagName === "INPUT" || ae.tagName === "TEXTAREA")) {
+              try { ae.blur(); } catch(_be){}
+            }
+          }
+        } catch(_ve){}
+      });
+    }
   } catch(e){}
   function _isUserScrolling(){ return (Date.now() - (window._mavroLastScrollTs || 0)) < 5000; }
   setInterval(function(){ if(!document.hidden && !state.offline && state.baseUrl && state.pairToken && state.user && !isUserTyping() && !_isUserScrolling() && !_hasOpenModal() && !(state.tab === "pos" && !state.posCamPaused)) { loadTab(state.tab, false); if (state.tab === "manage" && state.manageSub === "wallets" && window._mavro) window._mavro.loadWalletsFawry(true); } }, 60000);
@@ -12348,5 +12464,3 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </script>
 </body>
 </html>
-
-<!-- MAVRO-OTA-SIG:CItI5t18yyafODrp42waot9GHJM8UYWa1pesI2xSWiakPyS6-bSFjWLm3ZorqoUyJemTvijfbM26feb9TnuzBQ -->
