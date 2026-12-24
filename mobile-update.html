@@ -524,18 +524,20 @@ body.light .pill{
 }
 
 /* 4. Sculpted Executive KPI & Content Cards */
-.card,.kpi,.inv-tile,.modal{
+.card:not(.card-colored),.kpi,.inv-tile,.modal{
   background:linear-gradient(155deg,rgba(17,36,84,.92),rgba(8,19,48,.96)) !important;
   border:1px solid rgba(96,165,250,.26) !important;
   border-radius:20px !important;
   box-shadow:0 12px 28px rgba(2,6,23,.44),inset 0 1px 0 rgba(255,255,255,.10) !important;
   transition:transform .16s ease,box-shadow .16s ease,border-color .16s ease;
 }
-body.light .card,body.light .kpi,body.light .inv-tile,body.light .modal{
+body.light .card:not(.card-colored),body.light .kpi,body.light .inv-tile,body.light .modal{
   background:linear-gradient(180deg,#FFFFFF 0%,#F9FBFF 100%) !important;
   border:1px solid rgba(15,43,107,.13) !important;
   box-shadow:0 8px 22px rgba(11,27,58,.07),inset 0 1px 0 #FFFFFF !important;
 }
+.card-colored{border-radius:20px;box-shadow:0 10px 24px rgba(15,23,42,.22);color:#ffffff !important}
+.card-colored strong,.card-colored div,.card-colored span{color:inherit}
 .kpi-grid .kpi:nth-child(1){border-top:3px solid #2563EB !important}
 .kpi-grid .kpi:nth-child(2){border-top:3px solid #0EA5E9 !important}
 .kpi-grid .kpi:nth-child(3){border-top:3px solid #F59E0B !important}
@@ -1166,7 +1168,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.358";
+const MAVRO_APP_VERSION = "48.8.362";
 
 // ═══ MAVRO Activity-Aware Smart Units & Composite Pack Engine (13 Activities) ═══
 const MAVRO_SMART_UNITS = (function(){
@@ -4417,6 +4419,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var password = ((document.getElementById("accPass")||{}).value||"").trim();
       var password2 = document.getElementById("accPass2") ? (document.getElementById("accPass2").value||"").trim() : password;
       var role = ((document.getElementById("accRole")||{}).value||"cashier").trim();
+      var assignedWarehouseId = ((document.getElementById("accWh")||{}).value||"").trim() || null;
       if(!username || !password) return showAccMsg("⚠️ يرجى إدخال اسم المستخدم وكلمة المرور", false);
       if(password.length < 6) return showAccMsg("⚠️ يجب أن تتكون كلمة المرور من 6 أحرف أو أرقام على الأقل", false);
       if(password !== password2) return showAccMsg("⚠️ كلمة المرور وتأكيد كلمة المرور غير متطابقتين", false);
@@ -4441,7 +4444,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           }
           return;
         }
-        var r = await api("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"create",fullName:fullName||username,username:username,password:password,role:role})});
+        var r = await api("/api/auth",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({action:"create",fullName:fullName||username,username:username,password:password,role:role,assignedWarehouseId:assignedWarehouseId})});
         if(r && r.ok){
           if (r.queued) {
             state.users = (state.users || []).concat([{ id: "local_u_" + Date.now(), fullName: fullName || username, username: username, role: role, _pendingSync: true }]);
@@ -9490,7 +9493,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         priceMode: state.posPriceMode || "retail",
         paymentMethod: payMethod,
         customerId: custId || undefined,
-        dispatchWarehouseId: state.posDispatchWarehouseId || undefined,
+        dispatchWarehouseId: ((state.user && state.user.role !== "admin" && state.user.role !== "developer" && state.user.assignedWarehouseId) ? state.user.assignedWarehouseId : (state.posDispatchWarehouseId || undefined)),
         discount: disc,
         cashAmount: payMethod === "cash" ? (Number(state.posPaid || 0) > 0 ? Number(state.posPaid) : totalEst) : 0,
         cardAmount: (payMethod === "card" || payMethod === "wallet") ? totalEst : 0
@@ -9811,6 +9814,119 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       if (window._mavroInlineBcStream) { try { window._mavroInlineBcStream.getTracks().forEach(function(t){ t.stop(); }); } catch(e){} window._mavroInlineBcStream = null; }
       var box = document.getElementById("inlineBcBox");
       if (box) box.style.display = "none";
+    },
+    openWhContents: function(whId){
+      var w = (state.warehouses || []).find(function(x){ return String(x.id) === String(whId); });
+      if (!w) return;
+      state.whContentsModal = { warehouseId: w.id, warehouseName: w.name, search: "" };
+      render();
+    },
+    closeWhContents: function(){
+      state.whContentsModal = null;
+      render();
+    },
+    setWhContentsSearch: function(val){
+      if (!state.whContentsModal) return;
+      state.whContentsModal.search = String(val || "");
+      render();
+      try {
+        var inp = document.getElementById("whContSearch");
+        if (inp) { inp.focus(); inp.setSelectionRange(inp.value.length, inp.value.length); }
+      } catch(_e){}
+    },
+    saveWhProduct: async function(e){
+      if (e && e.preventDefault) e.preventDefault();
+      var m = state.whContentsModal;
+      if (!m || !m.warehouseId) return;
+      var pid = ((document.getElementById("whContProd")||{}).value||"").trim();
+      var q = Number(((document.getElementById("whContQty")||{}).value||""));
+      if (!pid) return toast("⚠️ اختر الصنف أولاً");
+      if (!Number.isFinite(q) || q < 0) return toast("⚠️ أدخل كمية صحيحة (0 أو أكثر)");
+      var r = await api("/api/warehouses", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "setWarehouseProduct", warehouseId: m.warehouseId, productId: pid, qty: q })
+      });
+      if (!r || !r.ok || (r.data && r.data.error)) {
+        return toast((r && r.data && r.data.error) || "⛔ تعذر تحديث رصيد الصنف بالمخزن");
+      }
+      if (r.data && r.data.warehouseStocks) state.warehouseStocks = r.data.warehouseStocks;
+      if (r.data && r.data.newTotalStock !== undefined) {
+        state.products = (state.products || []).map(function(p){
+          return String(p.id) === String(pid) ? Object.assign({}, p, { stock: r.data.newTotalStock }) : p;
+        });
+      }
+      try { var qe = document.getElementById("whContQty"); if (qe) qe.value = ""; } catch(_e){}
+      saveCache();
+      render();
+      toast("✅ تم حفظ رصيد الصنف داخل المخزن بنجاح");
+    },
+    removeWhProduct: async function(whId, pid, prodName){
+      var ok = await mavroConfirm("إزالة الصنف من المخزن", "تصفير وإزالة «" + (prodName || "الصنف") + "» من هذا المخزن؟");
+      if (!ok) return;
+      var r = await api("/api/warehouses", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "setWarehouseProduct", warehouseId: whId, productId: pid, qty: 0 })
+      });
+      if (!r || !r.ok || (r.data && r.data.error)) {
+        return toast((r && r.data && r.data.error) || "⛔ تعذر إزالة الصنف");
+      }
+      if (r.data && r.data.warehouseStocks) state.warehouseStocks = r.data.warehouseStocks;
+      if (r.data && r.data.newTotalStock !== undefined) {
+        state.products = (state.products || []).map(function(p){
+          return String(p.id) === String(pid) ? Object.assign({}, p, { stock: r.data.newTotalStock }) : p;
+        });
+      }
+      saveCache();
+      render();
+      toast("✅ تمت إزالة الصنف من المخزن");
+    },
+    setUserWarehouse: async function(userId, warehouseId){
+      var whId = String(warehouseId || "").trim();
+      var r = await api("/api/auth", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "setUserWarehouse", userId: userId, warehouseId: whId || null })
+      });
+      if (!r || !r.ok || (r.data && r.data.error)) {
+        return toast((r && r.data && r.data.error) || "⛔ تعذر ربط المستخدم بالمخزن");
+      }
+      state.users = (state.users || []).map(function(u){
+        return String(u.id) === String(userId) ? Object.assign({}, u, { assignedWarehouseId: whId || null }) : u;
+      });
+      if (state.user && String(state.user.id) === String(userId)) {
+        state.user.assignedWarehouseId = whId || null;
+        try { vaultSet("mavro_apk_owner_session", JSON.stringify(state.user)); } catch(_e){}
+      }
+      saveCache();
+      render();
+      toast(whId ? "✅ تم تحديد مخزن الصرف للمستخدم بنجاح" : "✅ تم فك ربط المستخدم بمخزن محدد");
+    },
+    transferWarehouseStock: async function(e){
+      if (e && e.preventDefault) e.preventDefault();
+      var pid = String((document.getElementById("whTrProd") && document.getElementById("whTrProd").value) || "").trim();
+      var fromId = String((document.getElementById("whTrFrom") && document.getElementById("whTrFrom").value) || "").trim();
+      var toId = String((document.getElementById("whTrTo") && document.getElementById("whTrTo").value) || "").trim();
+      var qty = _mavro.parseNum((document.getElementById("whTrQty") && document.getElementById("whTrQty").value) || "");
+      if (!pid || !fromId || !toId) return toast("⚠️ اختر الصنف والمخزن المصدر والمخزن الوجهة");
+      if (fromId === toId) return toast("⚠️ لا يمكن التحويل إلى نفس المخزن");
+      if (!qty || qty <= 0) return toast("⚠️ أدخل كمية صحيحة أكبر من الصفر");
+      var btn = e && e.target && e.target.querySelector ? e.target.querySelector('button[type="submit"]') : null;
+      if (btn) { btn.disabled = true; btn.textContent = "⏳ جاري التحويل..."; }
+      var r = await api("/api/warehouses", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ action: "transferStock", productId: pid, fromWarehouseId: fromId, toWarehouseId: toId, qty: qty })
+      });
+      if (btn) { btn.disabled = false; btn.textContent = "🔄 تأكيد التحويل بين المخازن"; }
+      if (r && r.ok) {
+        try { var qEl = document.getElementById("whTrQty"); if (qEl) qEl.value = ""; } catch(_e){}
+        toast("✅ تم تحويل البضاعة بين المخازن بنجاح");
+        loadTab("inventory", true);
+      } else {
+        toast((r && r.data && r.data.error) || "⚠️ تعذر التحويل بين المخازن");
+      }
     },
     deleteWarehouse: async function(id, name){
       if (!(await mavroConfirm("هل أنت متأكد من حذف المخزن: " + name + "؟"))) return;
@@ -10869,12 +10985,30 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         bodyHtml += '<form class="card" onsubmit="_mavro.addWarehouse(event)"><strong>➕ إضافة مخزن جديد</strong><div style="margin-top:8px">' +
           '<div class="row"><input id="whName" placeholder="اسم المخزن" style="margin-bottom:10px"/><input id="whLoc" placeholder="الموقع / الفرع" style="margin-bottom:10px"/></div>' +
           '<button type="submit" class="btn">إضافة المخزن</button></div></form>';
+        if ((state.warehouses || []).length >= 2) {
+          bodyHtml += '<form class="card" onsubmit="_mavro.transferWarehouseStock(event)"><strong>🔄 تحويل بضاعة بين المخازن</strong><div style="margin-top:9px;display:flex;flex-direction:column;gap:8px">' +
+            '<select id="whTrProd" class="inp" style="margin:0"><option value="">— اختر الصنف —</option>' +
+              (state.products || []).slice(0, 300).map(function(pr){ return '<option value="'+esc(pr.id)+'">'+esc(pr.name)+' (رصيد: '+num(pr.stock)+')</option>'; }).join('') +
+            '</select>' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+              '<select id="whTrFrom" class="inp" style="margin:0"><option value="">📤 من مخزن</option>' +
+                (state.warehouses || []).map(function(w){ return '<option value="'+esc(w.id)+'">'+esc(w.name)+'</option>'; }).join('') +
+              '</select>' +
+              '<select id="whTrTo" class="inp" style="margin:0"><option value="">📥 إلى مخزن</option>' +
+                (state.warehouses || []).map(function(w){ return '<option value="'+esc(w.id)+'">'+esc(w.name)+'</option>'; }).join('') +
+              '</select>' +
+            '</div>' +
+            '<input id="whTrQty" type="text" inputmode="decimal" class="inp" style="margin:0" placeholder="الكمية المطلوب تحويلها..."/>' +
+            '<button type="submit" class="btn btn-blue">🔄 تأكيد التحويل بين المخازن</button>' +
+          '</div></form>';
+        }
         bodyHtml += '<div class="card">' +
           (state.warehouses.length ? state.warehouses.map(function(w){
             var _wm = state.warehouseStocks || {}, _wu = 0;
             Object.keys(_wm).forEach(function(pid){ if (_wm[pid] && _wm[pid][w.id] !== undefined) _wu += Number(_wm[pid][w.id] || 0); });
             return '<div class="subcard"><div class="row"><div><strong>🏭 '+esc(w.name)+'</strong><div class="muted" style="margin-top:3px">'+esc(w.location||'المخزن الرئيسي')+'</div></div><div style="display:flex;gap:4px;align-items:center">'+(_wu > 0 ? '<span class="badge b-blue">📦 '+Number(_wu.toFixed(2))+'</span>' : '')+'<span class="badge b-green">نشط</span></div></div>' +
               '<div class="row" style="margin-top:8px;justify-content:flex-start;gap:6px">' +
+                '<button type="button" class="btn-sm btn-green" onclick="_mavro.openWhContents(\''+escJs(w.id)+'\')">📦 فتح وإضافة أصناف</button>' +
                 '<button type="button" class="btn-sm btn-blue" onclick="_mavro.openEditModal(\'warehouse\',\''+escJs(w.id)+'\')">✏️ تعديل</button>' +
                 '<button type="button" class="btn-sm btn-rose" onclick="_mavro.deleteWarehouse(\''+escJs(w.id)+'\',\''+escJs(w.name)+'\')">🗑️ حذف</button>' +
               '</div></div>';
@@ -10916,7 +11050,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         var pCfg = loadMavroPrinterCfg();
         var hasNat = !!getMavroPrinterPlugin();
         var btDevs = Array.isArray(state.btDevices) ? state.btDevices : [];
-        bodyHtml += '<div class="card" style="background:'+(hasNat?'linear-gradient(135deg,#059669,#0d9488)':'linear-gradient(135deg,#2563eb,#4f46e5)')+';color:#fff;border:none">' +
+        bodyHtml += '<div class="card card-colored" style="background:'+(hasNat?'linear-gradient(135deg,#059669,#0d9488)':'linear-gradient(135deg,#2563eb,#4f46e5)')+';color:#fff;border:none">' +
           '<div style="font-weight:900;font-size:14px">'+(hasNat?'✅ محرك الطباعة المباشرة 3 في 1 مفعّل':'⬇️ يلزم تحديث ملف التطبيق لتفعيل الطباعة المباشرة')+'</div>' +
           '<div style="font-size:12px;opacity:.93;margin-top:4px;line-height:1.5">'+(hasNat?'يمكنك الطباعة مباشرة على ماكينات التصوير وطابعات الواي فاي (A4/A5) أو طابعات الكاشير الحرارية (واي فاي 9100 أو بلوتوث).':'اضغط بالأسفل لتحميل التحديث وتثبيته فوق النسخة الحالية في 3 ثوانٍ دون فقدان أي بيانات.')+'</div>' +
           (hasNat ? '' : '<button type="button" onclick="_mavro.openNativeApkDownload()" style="margin-top:9px;width:100%;padding:9px;border-radius:11px;border:none;background:#fff;color:#1d4ed8;font-weight:900;font-size:13px;cursor:pointer">⬇️ تحميل وتحديث التطبيق الآن</button>') +
@@ -10997,7 +11131,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           { type: "settle_to_cash", label: "تصفية رصيد للدرج", icon: "💰" }
         ];
         var provNames = { fawry:"فوري", aman:"أمان", vodafone_cash:"فودافون كاش", orange_cash:"أورنج كاش", etisalat_cash:"اتصالات كاش", instapay:"إنستاباي", we_pay:"وي باي", momken:"ممكن", masary:"مصاري", other:"محفظة أخرى" };
-        bodyHtml += '<div class="card" style="background:linear-gradient(135deg,#1d4ed8,#4f46e5);color:#fff;border:none">' +
+        bodyHtml += '<div class="card card-colored" style="background:linear-gradient(135deg,#1d4ed8,#4f46e5);color:#ffffff;border:none">' +
           '<div class="row" style="align-items:center;gap:10px"><div style="min-width:0"><div style="font-size:12px;opacity:.92;font-weight:800">💳 المحافظ والشحن (فوري) — مزامنة لحظية</div><div style="font-size:22px;font-weight:900;margin-top:4px">'+num(fTotalBal)+' ج.م</div><div style="font-size:11px;opacity:.9;margin-top:2px">'+fWals.length+' محفظة / ماكينة نشطة</div></div>' +
           '<button type="button" onclick="_mavro.toggleFawryAddForm()" style="background:#ffffff;color:#1d4ed8;border:none;padding:9px 14px;border-radius:12px;font-weight:900;font-size:12px;white-space:nowrap;flex-shrink:0;cursor:pointer;box-shadow:0 4px 14px rgba(0,0,0,.22)">'+(state.fawryAddOpen?'✕ إغلاق':'➕ إضافة محفظة')+'</button></div>' +
           '<div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-top:10px;padding-top:10px;border-top:1px solid rgba(255,255,255,.2);text-align:center">' +
@@ -11299,6 +11433,9 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             '<div><label class="acc-lbl" for="accPass">كلمة المرور</label><div style="position:relative"><input id="accPass" type="password" dir="auto" placeholder="6 أحرف فأكثر" style="margin-bottom:0;padding-left:36px"/><button type="button" onclick="_mavro.togglePw(\'accPass\',this)" style="position:absolute;left:6px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:16px;cursor:pointer;padding:3px">👁️</button></div></div>' +
             '<div><label class="acc-lbl" for="accPass2">تأكيد كلمة المرور</label><div style="position:relative"><input id="accPass2" type="password" dir="auto" placeholder="أعد كتابة كلمة المرور" style="margin-bottom:0;padding-left:36px"/><button type="button" onclick="_mavro.togglePw(\'accPass2\',this)" style="position:absolute;left:6px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:16px;cursor:pointer;padding:3px">👁️</button></div></div>' +
           '</div>' +
+          '<div style="margin-bottom:8px"><label class="acc-lbl" for="accWh">🏭 مخزن الصرف الافتراضي (اختياري)</label><select id="accWh" style="margin-bottom:0"><option value="">بدون تقييد (يختار من الكاشير)</option>' +
+            (state.warehouses || []).map(function(w){ return '<option value="'+esc(w.id)+'">📌 '+esc(w.name)+'</option>'; }).join('') +
+          '</select></div>' +
           '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
             '<select id="accRole" style="margin-bottom:0"><option value="cashier">إضافة كاشير</option><option value="admin">إضافة مدير للنظام</option></select>' +
             '<button id="btnSaveAcc" type="button" onclick="_mavro.addAccount(event)" class="btn btn-blue" style="margin-bottom:0;padding:10px 8px">💾 حفظ الحساب</button>' +
@@ -11309,11 +11446,15 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           state.users.map(function(u){
             var isAdm = u.role === "admin" || u.role === "developer";
             var isLastAdmin = isAdm && state.users.filter(function(x){ return x.role === "admin"; }).length <= 1;
-            return '<div class="subcard row"><div><strong>'+esc(u.fullName||u.username)+'</strong> <span class="badge '+(isAdm?'b-green':'b-amber')+'">'+(isAdm?'مالك / مدير':'كاشير')+'</span>'+(u._pendingSync?' <span class="badge b-amber">⏳ بانتظار المزامنة</span>':'')+'<div class="muted" dir="ltr" style="text-align:right">@'+esc(u.username)+'</div></div>' +
+            var _uWh = u.assignedWarehouseId || "";
+            return '<div class="subcard"><div class="row"><div><strong>'+esc(u.fullName||u.username)+'</strong> <span class="badge '+(isAdm?'b-green':'b-amber')+'">'+(isAdm?'مالك / مدير':'كاشير')+'</span>'+(u._pendingSync?' <span class="badge b-amber">⏳ بانتظار المزامنة</span>':'')+'<div class="muted" dir="ltr" style="text-align:right">@'+esc(u.username)+'</div></div>' +
               '<div class="row" style="gap:5px;flex-shrink:0">' +
               '<button type="button" class="btn-sm btn-amber" onclick="_mavro.openResetPw(\''+escJs(u.id)+'\',\''+escJs(u.username)+'\',\''+escJs(u.fullName||u.username)+'\')">🔑 تغيير كلمة المرور</button>' +
               (!isLastAdmin ? '<button type="button" class="btn-sm btn-rose" onclick="_mavro.deleteAccount(\''+escJs(u.id)+'\',\''+escJs(u.username)+'\')">🗑️</button>' : '<span class="badge b-green">🔒 رئيسي</span>') +
-              '</div>' +
+              '</div></div>' +
+              ((state.warehouses || []).length ? ('<div style="margin-top:8px"><select class="inp" style="margin:0;padding:7px 9px;font-size:12px'+(_uWh?';border-color:#10b981;font-weight:900':'')+'" onchange="_mavro.setUserWarehouse(\''+escJs(u.id)+'\',this.value)"><option value="">🏭 مخزن الصرف: غير مقيد (تلقائي)</option>' +
+                (state.warehouses || []).map(function(w){ return '<option value="'+esc(w.id)+'"'+(String(_uWh)===String(w.id)?' selected':'')+'>🔒 يصرف من: '+esc(w.name)+'</option>'; }).join('') +
+              '</select></div>') : '') +
               '</div>';
           }).join("") + '</div></div>';
       } else if (state.manageSub === "expenses"){
@@ -12325,7 +12466,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       '</div>' +
       (state.apkUpdate ? '<div style="margin:10px 12px 0;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,#059669,#0d9488);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 4px 12px rgba(5,150,105,.25)"><div style="font-size:12px;font-weight:900;line-height:1.4">🚀 يتوفر تحديث فوري لتطبيق ماڤرو (v'+esc(state.apkUpdate.version)+')</div><div style="display:flex;align-items:center;gap:6px;flex-shrink:0"><button type="button" onclick="_mavro.applyOtaUpdate()" style="padding:7px 12px;border-radius:10px;background:#fff;border:none;color:#065f46;font-weight:900;font-size:12.5px;cursor:pointer;white-space:nowrap">'+(state.apkUpdate.applying ? '⏳ جاري التحديث...' : '⚡ تحديث الآن')+'</button><button type="button" onclick="_mavro.dismissApkUpdate()" style="padding:5px 8px;border-radius:9px;background:rgba(255,255,255,.2);border:none;color:#fff;font-weight:900;cursor:pointer">✕</button></div></div>' : '') +
       (needsNativePrintApkUpdate() && !state.nativeApkBannerDismissed ? '<div style="margin:10px 12px 0;padding:10px 12px;border-radius:14px;background:linear-gradient(135deg,#2563eb,#4f46e5);color:#fff;display:flex;align-items:center;justify-content:space-between;gap:8px;box-shadow:0 4px 14px rgba(37,99,235,.28)"><div style="font-size:12px;font-weight:900;line-height:1.45">🖨️ يتوفر إصدار جديد للتطبيق يدعم الطباعة المباشرة (واي فاي + بلوتوث + ماكينات التصوير)</div><div style="display:flex;align-items:center;gap:6px;flex-shrink:0"><button type="button" onclick="_mavro.openNativeApkDownload()" style="padding:7px 11px;border-radius:10px;background:#fff;border:none;color:#1d4ed8;font-weight:900;font-size:12px;cursor:pointer;white-space:nowrap">⬇️ تحديث الآن</button><button type="button" onclick="_mavro.dismissNativeApkBanner()" style="padding:5px 8px;border-radius:9px;background:rgba(255,255,255,.2);border:none;color:#fff;font-weight:900;cursor:pointer">✕</button></div></div>' : '') +
-      (state.liveAlert ? '<div class="card" style="background:linear-gradient(135deg,#be123c,#e11d48);color:#fff;border:none;margin:10px 12px 0;padding:12px 14px"><div class="row" style="gap:8px;align-items:flex-start"><div style="min-width:0;flex:1"><div style="font-weight:900;font-size:13.5px;line-height:1.45">🔔 تنبيه رقابة فوري: '+esc(state.liveAlert.action)+'</div><div style="font-size:12.5px;margin-top:5px;opacity:.95">👤 تم بواسطة: <strong>'+esc(state.liveAlert.user)+'</strong> • 🕒 '+esc(state.liveAlert.time)+'</div></div><button type="button" class="btn-sm" style="background:rgba(255,255,255,.2);color:#fff;flex-shrink:0" onclick="_mavro.dismissAlert()">✕</button></div><div class="row" style="margin-top:9px;gap:6px"><button type="button" onclick="_mavro.openLiveAlertDetail()" style="flex:1;padding:8px 10px;border-radius:11px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.38);color:#fff;font-weight:900;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">📋 التفاصيل الكاملة</button>' + (/نواقص/.test(String(state.liveAlert.action||"")) ? '<button type="button" onclick="_mavro.dismissAlert();_mavro.setInvView(\'low\')" style="flex:1;padding:8px 10px;border-radius:11px;background:#fff;border:none;color:#be123c;font-weight:900;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">📦 فتح النواقص</button>' : '') + '</div></div>' : '') +
+      (state.liveAlert ? '<div class="card card-colored" style="background:linear-gradient(135deg,#be123c,#e11d48);color:#ffffff;border:none;margin:10px 12px 0;padding:12px 14px"><div class="row" style="gap:8px;align-items:flex-start"><div style="min-width:0;flex:1;color:#ffffff"><div style="font-weight:900;font-size:13.5px;line-height:1.45;color:#ffffff">🔔 تنبيه رقابة فوري: '+esc(state.liveAlert.action)+'</div><div style="font-size:12.5px;margin-top:5px;color:#ffe4e6">👤 تم بواسطة: <strong style="color:#ffffff">'+esc(state.liveAlert.user)+'</strong> • 🕒 '+esc(state.liveAlert.time)+'</div></div><button type="button" style="background:rgba(255,255,255,.22);color:#ffffff;border:1px solid rgba(255,255,255,.45);border-radius:10px;padding:6px 11px;font-weight:900;font-size:13px;cursor:pointer;flex-shrink:0" onclick="_mavro.dismissAlert()">✕</button></div><div class="row" style="margin-top:9px;gap:6px"><button type="button" onclick="_mavro.openLiveAlertDetail()" style="flex:1;padding:8px 10px;border-radius:11px;background:rgba(255,255,255,.18);border:1px solid rgba(255,255,255,.38);color:#fff;font-weight:900;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">📋 التفاصيل الكاملة</button>' + (/نواقص/.test(String(state.liveAlert.action||"")) ? '<button type="button" onclick="_mavro.dismissAlert();_mavro.setInvView(\'low\')" style="flex:1;padding:8px 10px;border-radius:11px;background:#fff;border:none;color:#be123c;font-weight:900;font-size:12px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">📦 فتح النواقص</button>' : '') + '</div></div>' : '') +
 
       '<div class="wrap">' + failedBannerHtml + bodyHtml + '</div>' +
       '<div class="nav">' +
@@ -12335,7 +12476,52 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         (isModEnabled("invoices") ? '<button class="'+(state.tab==="invoices"?"active":"")+'" onclick="_mavro.setTab(\'invoices\')"><span class="ic">🧾</span>الفواتير</button>' : '') +
         ((isModEnabled("inventory") || isModEnabled("warehouses") || isModEnabled("trash")) ? '<button class="'+(state.tab==="inventory"?"active":"")+'" onclick="_mavro.setTab(\'inventory\')"><span class="ic">📦</span>المخازن</button>' : '') +
         ((isModEnabled("staff") || isModEnabled("shifts")) ? '<button class="'+(state.tab==="manage"?"active":"")+'" onclick="_mavro.setTab(\'manage\')"><span class="ic">⚙️</span>الإدارة</button>' : '') +
-      '</div>' + modalHtml + (state.structuredDetailModal ? (function(){
+      '</div>' + modalHtml + (state.whContentsModal ? (function(){
+      var _wm = state.whContentsModal;
+      var _whId = _wm.warehouseId;
+      var _map = state.warehouseStocks || {};
+      var _q = String(_wm.search || "").trim().toLowerCase();
+      var _rows = [];
+      (state.products || []).forEach(function(p){
+        var _pq = (_map[p.id] && _map[p.id][_whId] !== undefined) ? Number(_map[p.id][_whId] || 0) : 0;
+        if (_pq > 0) {
+          if (!_q || String(p.name||"").toLowerCase().indexOf(_q) >= 0 || String(p.barcode||"").toLowerCase().indexOf(_q) >= 0) {
+            _rows.push({ p: p, qty: _pq });
+          }
+        }
+      });
+      return '<div class="modal-bg" style="z-index:265" onclick="if(event.target===this)_mavro.closeWhContents()"><div class="modal" style="max-width:480px;max-height:88vh;display:flex;flex-direction:column;gap:10px">' +
+        '<div class="row" style="border-bottom:1px solid var(--brd);padding-bottom:8px">' +
+          '<div style="min-width:0"><strong style="font-size:15px;color:var(--accent)">📦 محتويات المخزن: '+esc(_wm.warehouseName)+'</strong><div class="muted" style="font-size:11.5px;margin-top:2px">عدد الأصناف الموجودة: '+_rows.length+' صنف</div></div>' +
+          '<button type="button" class="btn-sm btn-rose" onclick="_mavro.closeWhContents()">✕</button>' +
+        '</div>' +
+        '<form onsubmit="_mavro.saveWhProduct(event)" style="display:flex;flex-direction:column;gap:7px;padding:9px;border-radius:12px;background:var(--sub);border:1px solid var(--brd)">' +
+          '<strong style="font-size:12.5px">➕ إضافة أو تعديل كمية صنف داخل هذا المخزن</strong>' +
+          '<select id="whContProd" class="inp" style="margin:0"><option value="">— اختر الصنف —</option>' +
+            (state.products || []).slice(0, 400).map(function(pr){
+              var _cur = (_map[pr.id] && _map[pr.id][_whId] !== undefined) ? Number(_map[pr.id][_whId] || 0) : 0;
+              return '<option value="'+esc(pr.id)+'">'+esc(pr.name)+' (بالمخزن: '+_cur+' | إجمالي: '+num(pr.stock)+')</option>';
+            }).join('') +
+          '</select>' +
+          '<div style="display:grid;grid-template-columns:1fr auto;gap:7px">' +
+            '<input id="whContQty" type="number" min="0" step="any" class="inp" style="margin:0" placeholder="الكمية الجديدة بالمخزن"/>' +
+            '<button type="submit" class="btn btn-green" style="margin:0;padding:0 14px">💾 حفظ</button>' +
+          '</div>' +
+        '</form>' +
+        '<input id="whContSearch" class="inp" style="margin:0" placeholder="🔍 ابحث باسم الصنف أو الباركود داخل المخزن..." value="'+esc(_wm.search||"")+'" oninput="_mavro.setWhContentsSearch(this.value)"/>' +
+        '<div style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:6px;max-height:42vh">' +
+          (_rows.length ? _rows.map(function(it){
+            return '<div class="subcard row" style="padding:8px 10px">' +
+              '<div style="min-width:0"><strong style="font-size:13px">'+esc(it.p.name)+'</strong><div class="muted" style="font-size:11px">الباركود: '+esc(it.p.barcode||"-")+' • الإجمالي الكلي: '+num(it.p.stock)+'</div></div>' +
+              '<div class="row" style="gap:6px;flex-shrink:0">' +
+                '<span class="badge b-blue" style="font-size:12px">'+Number(it.qty.toFixed(2))+'</span>' +
+                '<button type="button" class="btn-sm btn-rose" onclick="_mavro.removeWhProduct(\''+escJs(_whId)+'\',\''+escJs(it.p.id)+'\',\''+escJs(it.p.name)+'\')">🗑️</button>' +
+              '</div>' +
+            '</div>';
+          }).join('') : '<div class="muted" style="text-align:center;padding:18px">لا توجد أصناف مسجلة داخل هذا المخزن بعد — أضف صنفاً من الأعلى</div>') +
+        '</div>' +
+      '</div></div>';
+    })() : '') + (state.structuredDetailModal ? (function(){
       var _sdm = state.structuredDetailModal;
       return '<div class="modal-bg" style="z-index:260" onclick="if(event.target===this)_mavro.closeStructuredDetail()"><div class="modal" style="max-width:460px;max-height:86vh;display:flex;flex-direction:column;gap:10px">' +
         '<div class="row" style="border-bottom:1px solid var(--brd);padding-bottom:8px">' +
@@ -12399,12 +12585,19 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             return '<button type="button" onclick="_mavro.posSetPayMethod(\''+pm[0]+'\')" style="padding:9px 4px;border-radius:11px;font-size:11.5px;font-weight:900;cursor:pointer;border:1.5px solid '+(active?'#2563eb':'var(--brd)')+';background:'+(active?'#2563eb':'var(--sub)')+';color:'+(active?'#fff':'var(--txt)')+'">'+pm[1]+'</button>';
           }).join('') +
         '</div>' +
-        ((state.warehouses || []).length > 0
-          ? '<div style="margin-top:9px"><select class="inp" style="margin:0'+(state.posDispatchWarehouseId?';border-color:#10b981;font-weight:900':'')+'" onchange="_mavro.posSetDispatchWarehouse(this.value)"><option value="">🏭 مخزن الصرف: التلقائي (الرئيسي)</option>' +
+        ((function(){
+          var _uRole = (state.user && state.user.role) || "";
+          var _uLockWh = (_uRole !== "admin" && _uRole !== "developer" && state.user && state.user.assignedWarehouseId) ? String(state.user.assignedWarehouseId) : "";
+          var _effWh = _uLockWh || String(state.posDispatchWarehouseId || "");
+          if (_uLockWh) {
+            var _lw = (state.warehouses || []).find(function(x){ return String(x.id) === _uLockWh; });
+            return '<div style="margin-top:9px"><select class="inp" disabled style="margin:0;border-color:#10b981;font-weight:900;opacity:0.95"><option value="'+esc(_uLockWh)+'" selected>🔒 مخزن الصرف المحدد لك: '+esc(_lw ? _lw.name : _uLockWh)+'</option></select></div>';
+          }
+          return '<div style="margin-top:9px"><select class="inp" style="margin:0'+(_effWh?';border-color:#10b981;font-weight:900':'')+'" onchange="_mavro.posSetDispatchWarehouse(this.value)"><option value="">'+((state.warehouses||[]).length?'🏭 مخزن الصرف: التلقائي (الرئيسي)':'🏭 مخزن الصرف: المخزن الرئيسي (أضف مخازن من المخازن)')+'</option>' +
             (state.warehouses || []).map(function(w){
-              return '<option value="'+esc(w.id)+'"'+(String(state.posDispatchWarehouseId||"")===String(w.id)?' selected':'')+'>📌 الصرف من: '+esc(w.name)+'</option>';
-            }).join('') + '</select></div>'
-          : '') +
+              return '<option value="'+esc(w.id)+'"'+(_effWh===String(w.id)?' selected':'')+'>📌 الصرف من: '+esc(w.name)+'</option>';
+            }).join('') + '</select></div>';
+        })()) +
         (state.posPayMethod === "credit"
           ? '<div style="margin-top:9px"><select class="inp" style="margin:0" onchange="_mavro.posSetCustomer(this.value)"><option value="">— اختر العميل (مطلوب للآجل) —</option>' +
             (state.customers || []).map(function(cu){
@@ -12562,6 +12755,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     if (state.supPayModal) { _mavro.closeSupPayModal(); return; }
     if (state.purPayModal) { _mavro.closePurPayModal(); return; }
     if (state.purEditModal) { _mavro.closePurEditModal(); return; }
+    if (state.whContentsModal) { _mavro.closeWhContents(); return; }
     if (state.structuredDetailModal) { _mavro.closeStructuredDetail(); return; }
     if (state.purCamOpen) { _mavro.closePurScanner(); return; }
     if (state.purchaseDetailsModal) { state.purchaseDetailsModal = null; render(); return; }
@@ -13382,5 +13576,3 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </script>
 </body>
 </html>
-
-<!-- MAVRO-OTA-SIG:j_6wLhXyjcS2yanMKCN0OJy8Fi7HPADf4uJo2aYTHLr9dP7MVQ6x9MtoqMKDYV4R-IuTpm2gM-pt94t0XXfuCw -->
