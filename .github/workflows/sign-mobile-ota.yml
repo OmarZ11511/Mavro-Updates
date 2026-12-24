@@ -1,0 +1,90 @@
+name: Auto-Sign Mobile OTA (Ed25519)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mobile-update.html"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sign-mobile-ota-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  sign-ota:
+    runs-on: ubuntu-latest
+    if: "!contains(github.event.head_commit.message, '[skip-ota-sign]')"
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 1
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Sign mobile-update.html with Ed25519
+        id: sign
+        env:
+          MAVRO_PRIVATE_PEM: ${{ secrets.MAVRO_PRIVATE_PEM }}
+        run: |
+          node - << 'EOF'
+          const fs = require("node:fs");
+          const crypto = require("node:crypto");
+
+          const filePath = "mobile-update.html";
+          if (!fs.existsSync(filePath)) {
+            console.log("mobile-update.html not found, skipping.");
+            process.exit(0);
+          }
+
+          const cleanPem = String(process.env.MAVRO_PRIVATE_PEM || "").trim().replace(/\\n/g, "\n");
+          if (!cleanPem) {
+            console.error("ERROR: Missing MAVRO_PRIVATE_PEM secret in repository settings.");
+            process.exit(1);
+          }
+
+          const privKey = crypto.createPrivateKey(cleanPem);
+          const pubKey = crypto.createPublicKey(privKey);
+          const sigRe = /\n?<!--\s*MAVRO-OTA-SIG:([A-Za-z0-9_-]+)\s*-->\s*$/;
+          const content = fs.readFileSync(filePath, "utf8");
+          const raw = content.replace(sigRe, "");
+          const rawBuf = Buffer.from(raw, "utf8");
+
+          const existing = content.match(sigRe);
+          if (existing) {
+            try {
+              if (crypto.verify(null, rawBuf, pubKey, Buffer.from(existing[1], "base64url"))) {
+                console.log("Already validly signed with Ed25519. No changes needed.");
+                process.exit(0);
+              }
+            } catch {}
+          }
+
+          const sig = crypto.sign(null, rawBuf, privKey).toString("base64url");
+          if (!crypto.verify(null, rawBuf, pubKey, Buffer.from(sig, "base64url"))) {
+            console.error("ERROR: Ed25519 self-verification failed.");
+            process.exit(1);
+          }
+
+          fs.writeFileSync(filePath, `${raw}\n<!-- MAVRO-OTA-SIG:${sig} -->\n`, "utf8");
+          console.log(`Signed mobile-update.html successfully (sig=${sig.slice(0, 16)}...)`);
+          EOF
+
+      - name: Commit and push signed mobile-update.html
+        run: |
+          if git diff --quiet mobile-update.html; then
+            echo "No changes to commit."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add mobile-update.html
+          git commit -m "Auto-sign mobile-update.html with Ed25519 [skip-ota-sign] [skip ci]"
+          git push
