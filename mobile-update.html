@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.319';
+  var BUNDLED_VER = '48.8.320';
   if (window.__MAVRO_OTA_ACTIVE__) {
     try {
       var _maxTid = setTimeout(function(){}, 0);
@@ -362,9 +362,9 @@ body.light .btn-gallery-emerald{background:#ecfdf5;color:#065f46;border:1px soli
 .pos-cam-bar{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:7px 11px;background:var(--card);border-bottom:1px solid var(--brd)}
 .pos-cam-stage{position:relative;width:100%;height:132px;background:#020617;overflow:hidden;contain:strict;transform:translateZ(0)}
 .pos-cam-stage video{width:100%;height:100%;object-fit:cover;display:block;transform:translateZ(0);will-change:transform}
-.pos-cam-reticle{position:absolute;inset:14px 18%;border:2px solid rgba(56,189,248,.65);border-radius:12px;pointer-events:none;box-shadow:0 0 0 999px rgba(2,6,23,.28);transform:translateZ(0)}
-.pos-cam-laser{position:absolute;left:19%;right:19%;top:22px;height:2.5px;border-radius:99px;background:linear-gradient(90deg,transparent,#10b981,#34d399,#10b981,transparent);box-shadow:0 0 10px rgba(16,185,129,.85);will-change:transform;transform:translate3d(0,0,0);animation:mavroScanLine 1.85s ease-in-out infinite;pointer-events:none}
-@keyframes mavroScanLine{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,82px,0)}}
+.pos-cam-reticle{position:absolute;inset:14px 18%;border:2px solid rgba(56,189,248,.78);border-radius:12px;pointer-events:none;background:rgba(56,189,248,.04);transform:translateZ(0)}
+.pos-cam-laser{position:absolute;left:19%;right:19%;top:20px;height:3px;border-radius:99px;background:linear-gradient(90deg,transparent 0%,#10b981 18%,#6ee7b7 50%,#10b981 82%,transparent 100%);will-change:transform;backface-visibility:hidden;-webkit-backface-visibility:hidden;transform:translate3d(0,0,0);animation:mavroScanLine 1.8s cubic-bezier(.45,.05,.55,.95) infinite;pointer-events:none}
+@keyframes mavroScanLine{0%,100%{transform:translate3d(0,0,0)}50%{transform:translate3d(0,86px,0)}}
 
 /* === HIGH-CONTRAST DUAL-THEME POS CHECKOUT MODAL === */
 .pos-chk-sub{color:#cbd5e1;font-size:12px;font-weight:700}
@@ -1058,7 +1058,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.319";
+const MAVRO_APP_VERSION = "48.8.320";
 
 // ═══ MAVRO Activity-Aware Smart Units & Composite Pack Engine (13 Activities) ═══
 const MAVRO_SMART_UNITS = (function(){
@@ -3636,6 +3636,27 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       return st;
     } catch(_hd) {
       return await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+    }
+  }
+
+  async function openSmoothPosCamera(){
+    try {
+      var st = await navigator.mediaDevices.getUserMedia({
+        video: { facingMode: { ideal: "environment" }, width: { ideal: 960, max: 1280 }, height: { ideal: 540, max: 720 }, frameRate: { ideal: 30, max: 30 } },
+        audio: false
+      });
+      try {
+        var tr = st.getVideoTracks && st.getVideoTracks()[0];
+        if (tr && tr.applyConstraints) {
+          var caps = tr.getCapabilities ? tr.getCapabilities() : {};
+          var adv = [];
+          if (caps && caps.focusMode && caps.focusMode.indexOf("continuous") >= 0) adv.push({ focusMode: "continuous" });
+          if (adv.length) await tr.applyConstraints({ advanced: adv });
+        }
+      } catch(_fc){}
+      return st;
+    } catch(_e) {
+      return await openHdRearCamera();
     }
   }
 
@@ -7143,7 +7164,8 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       render();
     },
     stopPosLiveCam: function(){
-      if (window._mavroPosCamTimer) { clearInterval(window._mavroPosCamTimer); window._mavroPosCamTimer = null; }
+      window._mavroPosCamActiveRun = 0;
+      if (window._mavroPosCamTimer) { clearTimeout(window._mavroPosCamTimer); clearInterval(window._mavroPosCamTimer); window._mavroPosCamTimer = null; }
       if (window._mavroPosCamStream) {
         try { window._mavroPosCamStream.getTracks().forEach(function(t){ t.stop(); }); } catch(e){}
         window._mavroPosCamStream = null;
@@ -7184,7 +7206,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       if (window._mavroPosCamStarting) return;
       window._mavroPosCamStarting = true;
       try {
-        var stream = await openHdRearCamera();
+        var stream = await openSmoothPosCamera();
         // Verify we are still on POS tab and not paused after async permission/camera open
         if (state.tab !== "pos" || state.posCamPaused || _hasOpenModal() || document.hidden) {
           try { stream.getTracks().forEach(function(t){ t.stop(); }); } catch(e){}
@@ -7205,34 +7227,35 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         }
         var det;
         try { det = new window.BarcodeDetector({ formats: ["ean_13","ean_8","code_128","code_39","code_93","itf","upc_a","upc_e","codabar","qr_code"] }); } catch(_df) { det = new window.BarcodeDetector(); }
-        var scanCanvas = document.createElement("canvas");
-        var busy = false;
-        var tickCount = 0;
-        if (window._mavroPosCamTimer) clearInterval(window._mavroPosCamTimer);
-        window._mavroPosCamTimer = setInterval(async function(){
-          if (busy) return;
+        var runId = (window._mavroPosCamActiveRun || 0) + 1;
+        window._mavroPosCamActiveRun = runId;
+        if (window._mavroPosCamTimer) { clearTimeout(window._mavroPosCamTimer); clearInterval(window._mavroPosCamTimer); window._mavroPosCamTimer = null; }
+        async function _posScanStep(){
+          if (window._mavroPosCamActiveRun !== runId) return;
           if (state.tab !== "pos" || state.posCamPaused || _hasOpenModal() || document.hidden) {
             _mavro.stopPosLiveCam();
             return;
           }
           var vid = document.getElementById("posLiveCamVideo");
-          if (!vid) return;
+          if (!vid) {
+            window._mavroPosCamTimer = setTimeout(_posScanStep, 340);
+            return;
+          }
           if (vid.srcObject !== window._mavroPosCamStream && window._mavroPosCamStream) {
             vid.muted = true; vid.playsInline = true; vid.srcObject = window._mavroPosCamStream;
             vid.play().catch(function(){});
+            window._mavroPosCamTimer = setTimeout(_posScanStep, 340);
             return;
           }
-          if (vid.readyState < 2 || !vid.videoWidth) return;
-          busy = true;
-          tickCount++;
+          if (vid.readyState < 2 || !vid.videoWidth) {
+            window._mavroPosCamTimer = setTimeout(_posScanStep, 340);
+            return;
+          }
           try {
-            // Hardware zero-copy detection FIRST (prevents CPU frame stutter!)
+            // Pure hardware zero-copy detection (zero CPU canvas readback = 60fps silky smooth laser & video!)
             var code = "";
             var codes = await det.detect(vid).catch(function(){ return null; });
             if (codes && codes[0] && codes[0].rawValue) code = String(codes[0].rawValue).trim();
-            if (!code && (tickCount % 8 === 0)) {
-              code = await detectFromVideoFrame(det, vid, scanCanvas, 720);
-            }
             if (!code) {
               window._mavroPosClearFrames = (window._mavroPosClearFrames || 0) + 1;
               if (window._mavroPosUnknownHits && (Date.now() - (window._mavroPosUnknownTs || 0)) > 900) {
@@ -7256,7 +7279,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               if (!_isKnownMatch) {
                 // Ignore 1-frame motion-blur misreads right after a valid scan (cashier pulling product away)
                 if ((nowTs - (window._mavroPosLastValidTs || 0)) < 750) {
-                  busy = false;
+                  if (window._mavroPosCamActiveRun === runId) window._mavroPosCamTimer = setTimeout(_posScanStep, 340);
                   return;
                 }
                 // Require 3 identical frames before interrupting cashier with "not found" modal
@@ -7268,7 +7291,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
                 }
                 window._mavroPosUnknownTs = nowTs;
                 if ((window._mavroPosUnknownHits || 0) < 3) {
-                  busy = false;
+                  if (window._mavroPosCamActiveRun === runId) window._mavroPosCamTimer = setTimeout(_posScanStep, 340);
                   return;
                 }
                 window._mavroPosUnknownCode = "";
@@ -7282,7 +7305,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
                 // Cashier pulls product away (>=2 clear frames) AND waits 1.2s before re-scanning same item.
                 if ((window._mavroPosClearFrames || 0) < 2 || (nowTs - (window._mavroPosLastTs || 0)) < 1200) {
                   window._mavroPosClearFrames = 0;
-                  busy = false;
+                  if (window._mavroPosCamActiveRun === runId) window._mavroPosCamTimer = setTimeout(_posScanStep, 340);
                   return;
                 }
               }
@@ -7297,8 +7320,11 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               _mavro.posAddByBarcode(normCode);
             }
           } catch(e){}
-          busy = false;
-        }, 220);
+          if (window._mavroPosCamActiveRun === runId) {
+            window._mavroPosCamTimer = setTimeout(_posScanStep, 340);
+          }
+        }
+        window._mavroPosCamTimer = setTimeout(_posScanStep, 340);
       } catch(e) {
         window._mavroPosCamStarting = false;
         _mavro.stopPosLiveCam();
@@ -8651,7 +8677,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               ) +
             '</div>' +
             (!state.posCamPaused && !state.posCamErr
-              ? '<div class="pos-cam-stage"><video id="posLiveCamVideo" autoplay muted playsinline></video><div class="pos-cam-reticle"></div><div class="pos-cam-laser"></div></div>'
+              ? '<div class="pos-cam-stage"><video id="posLiveCamVideo" autoplay muted playsinline poster="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7"></video><div class="pos-cam-reticle"></div><div class="pos-cam-laser"></div></div>'
               : ''
             ) +
           '</div>' +
@@ -10209,12 +10235,13 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         if (_ik) _savedInnerScrolls[_ik] = _oldInner[_ii].scrollTop;
       }
     } catch(e){}
-    var _preservedPosVid = null;
+    var _preservedPosBox = null;
     try {
+      var _curPosBox = document.getElementById("posLiveCamBox");
       var _curPosVid = document.getElementById("posLiveCamVideo");
-      if (_curPosVid && _curPosVid.srcObject && _curPosVid.srcObject === window._mavroPosCamStream && state.tab === "pos" && !state.posCamPaused && !_hasOpenModal()) {
-        _preservedPosVid = _curPosVid;
-        if (_preservedPosVid.parentNode) _preservedPosVid.parentNode.removeChild(_preservedPosVid);
+      if (_curPosBox && _curPosVid && _curPosVid.srcObject && _curPosVid.srcObject === window._mavroPosCamStream && state.tab === "pos" && !state.posCamPaused && !state.posCamErr && !_hasOpenModal()) {
+        _preservedPosBox = _curPosBox;
+        if (_preservedPosBox.parentNode) _preservedPosBox.parentNode.removeChild(_preservedPosBox);
       }
     } catch(_pv){}
     root.innerHTML = toastHtml +
@@ -10423,11 +10450,12 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     try { var _hm = !!document.querySelector(".modal-bg"); document.documentElement.classList.toggle("modal-open", _hm); document.body.classList.toggle("modal-open", _hm); } catch(e){}
     if (state.receiptModal) { requestAnimationFrame(function(){ if (window._mavro && _mavro.syncRcptScroll) _mavro.syncRcptScroll(); }); setTimeout(function(){ if (window._mavro && _mavro.syncRcptScroll) _mavro.syncRcptScroll(); }, 60); }
     try {
-      if (_preservedPosVid) {
-        var _newSlot = document.getElementById("posLiveCamVideo");
-        if (_newSlot && _newSlot.parentNode) {
-          _newSlot.parentNode.replaceChild(_preservedPosVid, _newSlot);
-          if (_preservedPosVid.paused) _preservedPosVid.play().catch(function(){});
+      if (_preservedPosBox) {
+        var _newBoxSlot = document.getElementById("posLiveCamBox");
+        if (_newBoxSlot && _newBoxSlot.parentNode) {
+          _newBoxSlot.parentNode.replaceChild(_preservedPosBox, _newBoxSlot);
+          var _pv2 = _preservedPosBox.querySelector("#posLiveCamVideo");
+          if (_pv2 && _pv2.paused) _pv2.play().catch(function(){});
         }
       }
     } catch(_pvr){}
@@ -10672,7 +10700,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     window.addEventListener("touchstart", _markScroll, { passive: true });
   } catch(e){}
   function _isUserScrolling(){ return (Date.now() - (window._mavroLastScrollTs || 0)) < 5000; }
-  setInterval(function(){ if(state.baseUrl && state.pairToken && state.user && !isUserTyping() && !_isUserScrolling() && !_hasOpenModal()) { loadTab(state.tab, false); if (state.tab === "manage" && state.manageSub === "wallets" && window._mavro) window._mavro.loadWalletsFawry(true); } }, 15000);
+  setInterval(function(){ if(state.baseUrl && state.pairToken && state.user && !isUserTyping() && !_isUserScrolling() && !_hasOpenModal() && !(state.tab === "pos" && !state.posCamPaused)) { loadTab(state.tab, false); if (state.tab === "manage" && state.manageSub === "wallets" && window._mavro) window._mavro.loadWalletsFawry(true); } }, 15000);
   setInterval(async function(){
     if (!state.baseUrl || !state.pairToken || !state.user || state.offline) return;
     try {
@@ -11112,5 +11140,3 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </script>
 </body>
 </html>
-
-<!-- MAVRO-OTA-SIG:6OrZ3ChrW1NsyHpzonOKPoOaNloo7DwwV6A_jtYYllMClluHSXIZyH4GzVwYKd5doqPo5N0gEy5oApldidTqDA -->
