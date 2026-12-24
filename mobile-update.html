@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.354';
+  var BUNDLED_VER = '48.8.355';
   if (window.__MAVRO_OTA_ACTIVE__) {
     try {
       var _maxTid = setTimeout(function(){}, 0);
@@ -732,7 +732,7 @@ input::placeholder,textarea::placeholder{font-weight:400 !important;opacity:.62 
 }
 
 
-/* === IRONCLAD WHITE PAPER INVOICES & FULL-SYSTEM CONTRAST SAFEGUARD (v48.8.354) === */
+/* === IRONCLAD WHITE PAPER INVOICES & FULL-SYSTEM CONTRAST SAFEGUARD (v48.8.355) === */
 .modal.modal-receipt-white,
 body.light .modal.modal-receipt-white,
 body:not(.light) .modal.modal-receipt-white{
@@ -1164,7 +1164,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.354";
+const MAVRO_APP_VERSION = "48.8.355";
 
 // ═══ MAVRO Activity-Aware Smart Units & Composite Pack Engine (13 Activities) ═══
 const MAVRO_SMART_UNITS = (function(){
@@ -10583,6 +10583,20 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             '<div class="inv-tile-s">عرض كل المخازن المسجلة ومواقعها</div>' +
           '</button>' +
         '</div>' +
+        '<label class="inv-tile" style="width:100%;margin-top:12px;flex-direction:row;align-items:center;justify-content:space-between;gap:10px;border:2px solid ' + ((!state.settings || state.settings.fifoBatchPricing !== false) ? 'rgba(5,150,105,.62);background:rgba(16,185,129,.08)' : 'var(--brd)') + ';cursor:pointer;text-align:right">' +
+          '<div class="row" style="gap:11px;align-items:center;flex:1;min-width:0">' +
+            '<input type="checkbox" ' + ((!state.settings || state.settings.fifoBatchPricing !== false) ? 'checked ' : '') + 'onchange="_mavro.toggleFifoBatchPricing(this.checked)" style="width:22px;height:22px;margin:0;flex-shrink:0;accent-color:#059669;cursor:pointer"/>' +
+            '<div style="min-width:0">' +
+              '<div class="inv-tile-t" style="font-size:13.5px;line-height:1.4">🏷️ السحب من السعر القديم أولاً تلقائياً</div>' +
+              '<div class="inv-tile-s" style="margin-top:2px;line-height:1.45">يبيع الكمية القديمة بسعرها حتى تنفد ثم ينتقل للسعر الجديد تلقائياً</div>' +
+            '</div>' +
+          '</div>' +
+          '<span class="badge ' + ((!state.settings || state.settings.fifoBatchPricing !== false) ? 'b-green' : 'b-amber') + '" style="flex-shrink:0">' + ((!state.settings || state.settings.fifoBatchPricing !== false) ? 'مفعّل' : 'متوقف') + '</span>' +
+        '</label>' +
+        '<button type="button" class="inv-tile" style="width:100%;margin-top:10px;flex-direction:row;align-items:center;justify-content:space-between;border:1.5px solid rgba(5,150,105,.35)" onclick="_mavro.setInvView(\'purchases\')">' +
+          '<div class="row" style="gap:12px"><div class="inv-tile-ic" style="background:rgba(5,150,105,.16);color:var(--c-green)">🛒</div><div><div class="inv-tile-t">المشتريات والتوريد للمخزن</div><div class="inv-tile-s">تسجيل فواتير الشراء ومرتجع الموردين وتحديث الرصيد فوراً</div></div></div>' +
+          '<span class="badge b-green">'+(Array.isArray(state.purchases)?state.purchases.length:0)+' عملية</span>' +
+        '</button>' +
         '<button type="button" class="inv-tile" style="width:100%;margin-top:10px;flex-direction:row;align-items:center;justify-content:space-between" onclick="_mavro.setInvView(\'expiry\')">' +
           '<div class="row" style="gap:12px"><div class="inv-tile-ic" style="background:rgba(225,29,72,.14);color:var(--c-rose)">⏳</div><div><div class="inv-tile-t">تنبيهات انتهاء الصلاحية (60 يوم)</div><div class="inv-tile-s">متابعة الأصناف القريبة من الانتهاء والمنتهية</div></div></div>' +
           '<span class="badge '+(Number(sum.expiringCount||state.expiringProducts.length)>0?'b-rose':'b-green')+'">'+(sum.expiringCount||state.expiringProducts.length)+' صنف</span>' +
@@ -13321,5 +13335,3 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </script>
 </body>
 </html>
-
-<!-- MAVRO-OTA-SIG:oqP8BRf_LxO4Nxvk_OVyECISWS6dbQdS3z4K6Mrxkio3LPMytjzEsUUUx6bXI0kjVnbFLWnzvBdBRNSoiEc-BQ -->
