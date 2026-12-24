@@ -1100,6 +1100,8 @@ window.onerror = function(msg, src, line) {
     expenses: [],
     customers: [],
     warehouses: [],
+    warehouseStocks: {},
+    posDispatchWarehouseId: (function(){ try { return String(localStorage.getItem("mavro_apk_pos_dispatch_wh_id") || "").trim(); } catch(_e){ return ""; } })(),
     invSearch: "",
     invSort: "date_desc",
     invDayFilter: "all",
@@ -1164,7 +1166,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.357";
+const MAVRO_APP_VERSION = "48.8.358";
 
 // ═══ MAVRO Activity-Aware Smart Units & Composite Pack Engine (13 Activities) ═══
 const MAVRO_SMART_UNITS = (function(){
@@ -3633,7 +3635,14 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         if (res.data.products) state.products = res.data.products;
         if (res.data.expenses) state.expenses = res.data.expenses;
         if (res.data.customers) state.customers = res.data.customers;
-        if (res.data.warehouses) state.warehouses = res.data.warehouses;
+        if (res.data.warehouses) {
+          state.warehouses = res.data.warehouses;
+          if (state.posDispatchWarehouseId && state.warehouses.length && !state.warehouses.some(function(w){ return String(w.id) === String(state.posDispatchWarehouseId); })) {
+            state.posDispatchWarehouseId = "";
+            try { localStorage.removeItem("mavro_apk_pos_dispatch_wh_id"); } catch(_e){}
+          }
+        }
+        if (res.data.warehouseStocks && typeof res.data.warehouseStocks === "object") state.warehouseStocks = res.data.warehouseStocks;
         if (Array.isArray(res.data.suppliers)) {
           state.suppliers = res.data.suppliers;
           if (state.purForm && state.purForm.supplierId && !state.suppliers.some(function(s){ return String(s.id) === String(state.purForm.supplierId); })) {
@@ -3660,7 +3669,14 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               if (ir && ir.ok && ir.data) {
                 if (Array.isArray(ir.data.products)) state.products = ir.data.products;
                 if (ir.data.invSummary) state.invSummary = ir.data.invSummary;
-                if (Array.isArray(ir.data.warehouses)) state.warehouses = ir.data.warehouses;
+                if (Array.isArray(ir.data.warehouses)) {
+                  state.warehouses = ir.data.warehouses;
+                  if (state.posDispatchWarehouseId && state.warehouses.length && !state.warehouses.some(function(w){ return String(w.id) === String(state.posDispatchWarehouseId); })) {
+                    state.posDispatchWarehouseId = "";
+                    try { localStorage.removeItem("mavro_apk_pos_dispatch_wh_id"); } catch(_e){}
+                  }
+                }
+                if (ir.data.warehouseStocks && typeof ir.data.warehouseStocks === "object") state.warehouseStocks = ir.data.warehouseStocks;
                 if (Array.isArray(ir.data.expiringProducts)) state.expiringProducts = ir.data.expiringProducts;
                 if (Array.isArray(ir.data.suppliers)) state.suppliers = ir.data.suppliers;
                 if (Array.isArray(ir.data.purchases)) _mavro._setPurchasesSafe(ir.data.purchases, false);
@@ -9317,6 +9333,10 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     },
     posSetDispatchWarehouse: function(whId){
       state.posDispatchWarehouseId = String(whId || "").trim();
+      try {
+        if (state.posDispatchWarehouseId) localStorage.setItem("mavro_apk_pos_dispatch_wh_id", state.posDispatchWarehouseId);
+        else localStorage.removeItem("mavro_apk_pos_dispatch_wh_id");
+      } catch(_e){}
       render();
     },
     _updatePosCheckoutSummary: function(){
@@ -10851,7 +10871,9 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '<button type="submit" class="btn">إضافة المخزن</button></div></form>';
         bodyHtml += '<div class="card">' +
           (state.warehouses.length ? state.warehouses.map(function(w){
-            return '<div class="subcard"><div class="row"><div><strong>🏭 '+esc(w.name)+'</strong><div class="muted" style="margin-top:3px">'+esc(w.location||'المخزن الرئيسي')+'</div></div><span class="badge b-green">نشط</span></div>' +
+            var _wm = state.warehouseStocks || {}, _wu = 0;
+            Object.keys(_wm).forEach(function(pid){ if (_wm[pid] && _wm[pid][w.id] !== undefined) _wu += Number(_wm[pid][w.id] || 0); });
+            return '<div class="subcard"><div class="row"><div><strong>🏭 '+esc(w.name)+'</strong><div class="muted" style="margin-top:3px">'+esc(w.location||'المخزن الرئيسي')+'</div></div><div style="display:flex;gap:4px;align-items:center">'+(_wu > 0 ? '<span class="badge b-blue">📦 '+Number(_wu.toFixed(2))+'</span>' : '')+'<span class="badge b-green">نشط</span></div></div>' +
               '<div class="row" style="margin-top:8px;justify-content:flex-start;gap:6px">' +
                 '<button type="button" class="btn-sm btn-blue" onclick="_mavro.openEditModal(\'warehouse\',\''+escJs(w.id)+'\')">✏️ تعديل</button>' +
                 '<button type="button" class="btn-sm btn-rose" onclick="_mavro.deleteWarehouse(\''+escJs(w.id)+'\',\''+escJs(w.name)+'\')">🗑️ حذف</button>' +
@@ -12378,9 +12400,9 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           }).join('') +
         '</div>' +
         ((state.warehouses || []).length > 0
-          ? '<div style="margin-top:9px"><select class="inp" style="margin:0" onchange="_mavro.posSetDispatchWarehouse(this.value)"><option value="">🏭 مخزن الصرف: التلقائي (الرئيسي)</option>' +
+          ? '<div style="margin-top:9px"><select class="inp" style="margin:0'+(state.posDispatchWarehouseId?';border-color:#10b981;font-weight:900':'')+'" onchange="_mavro.posSetDispatchWarehouse(this.value)"><option value="">🏭 مخزن الصرف: التلقائي (الرئيسي)</option>' +
             (state.warehouses || []).map(function(w){
-              return '<option value="'+esc(w.id)+'"'+(String(state.posDispatchWarehouseId||"")===String(w.id)?' selected':'')+'>🏭 الصرف من: '+esc(w.name)+'</option>';
+              return '<option value="'+esc(w.id)+'"'+(String(state.posDispatchWarehouseId||"")===String(w.id)?' selected':'')+'>📌 الصرف من: '+esc(w.name)+'</option>';
             }).join('') + '</select></div>'
           : '') +
         (state.posPayMethod === "credit"
@@ -13360,5 +13382,3 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </script>
 </body>
 </html>
-
-<!-- MAVRO-OTA-SIG:8UPgC75LhRplm1fBov6A6Zit5vgFIEoUl1w-iftJ4MwzLs_hVRYASEQxkS0MKMmDiOc052JfKHJBjv_oAeNhBQ -->
