@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.317';
+  var BUNDLED_VER = '48.8.318';
   if (window.__MAVRO_OTA_ACTIVE__) return;
   try {
     var otaVer = localStorage.getItem('mavro_ota_ver') || '';
@@ -904,7 +904,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.317";
+const MAVRO_APP_VERSION = "48.8.318";
 
 // ═══ MAVRO Activity-Aware Smart Units & Composite Pack Engine (13 Activities) ═══
 const MAVRO_SMART_UNITS = (function(){
@@ -3485,12 +3485,15 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     }
   }
 
-  async function detectFromVideoFrame(detector, v, canvas){
+  async function detectFromVideoFrame(detector, v, canvas, maxW){
     if (!v || v.readyState < 2 || !v.videoWidth || !v.videoHeight) return null;
     try {
+      var c0 = await detector.detect(v);
+      if (c0 && c0[0] && c0[0].rawValue) return c0[0].rawValue;
+    } catch(_vErr){}
+    try {
       if (canvas) {
-        var _maxW = 640;
-        var _scale = v.videoWidth > _maxW ? (_maxW / v.videoWidth) : 1;
+        var _scale = (maxW && v.videoWidth > maxW) ? (maxW / v.videoWidth) : 1;
         var _tw = Math.max(160, Math.round(v.videoWidth * _scale));
         var _th = Math.max(120, Math.round(v.videoHeight * _scale));
         if (canvas.width !== _tw || canvas.height !== _th) {
@@ -3505,10 +3508,6 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         }
       }
     } catch(_cErr){}
-    try {
-      var c2 = await detector.detect(v);
-      if (c2 && c2[0] && c2[0].rawValue) return c2[0].rawValue;
-    } catch(_vErr){}
     return null;
   }
 
@@ -3528,21 +3527,48 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         await vid.play();
       }
       if ("BarcodeDetector" in window) {
-        var detector = new window.BarcodeDetector({ formats: ["qr_code"] });
+        var detector;
+        try { detector = new window.BarcodeDetector({ formats: ["qr_code"] }); } catch(_qd) { detector = new window.BarcodeDetector(); }
         var qrCanvas = document.createElement("canvas");
         var busy = false;
+        var qrTick = 0;
         scanTimer = setInterval(async function(){
           if (busy) return;
           busy = true;
+          qrTick++;
           try {
             var v = document.getElementById("qrVideo");
+            if (v && camStream && v.srcObject !== camStream) {
+              v.setAttribute("playsinline", "true");
+              v.setAttribute("autoplay", "true");
+              v.muted = true;
+              v.srcObject = camStream;
+              v.play().catch(function(){});
+              busy = false;
+              return;
+            }
             var val = await detectFromVideoFrame(detector, v, qrCanvas);
+            if (!val && v && v.readyState >= 2 && v.videoWidth >= 320 && (qrTick % 3 === 0)) {
+              // Center-crop HD zoom fallback for dense QR codes on PC monitors
+              var cw = Math.round(v.videoWidth * 0.65);
+              var ch = Math.round(v.videoHeight * 0.65);
+              var sx = Math.round((v.videoWidth - cw) / 2);
+              var sy = Math.round((v.videoHeight - ch) / 2);
+              qrCanvas.width = cw;
+              qrCanvas.height = ch;
+              var qctx = qrCanvas.getContext("2d", { willReadFrequently: true });
+              if (qctx) {
+                qctx.drawImage(v, sx, sy, cw, ch, 0, 0, cw, ch);
+                var zc = await detector.detect(qrCanvas).catch(function(){ return null; });
+                if (zc && zc[0] && zc[0].rawValue) val = zc[0].rawValue;
+              }
+            }
             if (val) {
               stopCamera();
               bindFromQrOrUrl(val);
             }
           } catch(e){} finally { busy = false; }
-        }, 200);
+        }, 180);
       } else {
         state.pairErr = "المسح المباشر غير مدعوم على هذا الجهاز — الصق الرابط مباشرة بالأسفل";
         render();
@@ -7051,7 +7077,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             var codes = await det.detect(vid).catch(function(){ return null; });
             if (codes && codes[0] && codes[0].rawValue) code = String(codes[0].rawValue).trim();
             if (!code && (tickCount % 8 === 0)) {
-              code = await detectFromVideoFrame(det, vid, scanCanvas);
+              code = await detectFromVideoFrame(det, vid, scanCanvas, 720);
             }
             if (!code) {
               window._mavroPosClearFrames = (window._mavroPosClearFrames || 0) + 1;
@@ -10924,4 +10950,4 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </script>
 </body>
 </html>
-<!-- MAVRO-OTA-SIG:1DIK0ayRsJ7FdaUQ1KkZXPuzgOstlnsQ__0UuETsmvhjvZrwH81U2onalY6J0hR3X_QGItnNzdhEaZqe_MtfBA -->
+<!-- MAVRO-OTA-SIG:_WZTKBznCnew5ApDk5eXCt3uOuxDYHh6I9LH_CFrtJJ8jZ8mq_eZ0I-Q86eNVogoCl7Zy81meHzwweCongxLBw -->
