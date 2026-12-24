@@ -3,12 +3,60 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.318';
-  if (window.__MAVRO_OTA_ACTIVE__) return;
+  var BUNDLED_VER = '48.8.319';
+  if (window.__MAVRO_OTA_ACTIVE__) {
+    try {
+      var _maxTid = setTimeout(function(){}, 0);
+      for (var _t = 1; _t <= _maxTid; _t++) { clearTimeout(_t); clearInterval(_t); }
+    } catch(_ct){}
+    window.__MAVRO_OTA_HEALTHY__ = true;
+    try { sessionStorage.removeItem('mavro_ota_booting'); } catch(_sb){}
+    return;
+  }
+  function _cmpVer(a, b) {
+    var pa = String(a||'').replace(/^v/i,'').split('.').map(function(n){return parseInt(n,10)||0;});
+    var pb = String(b||'').replace(/^v/i,'').split('.').map(function(n){return parseInt(n,10)||0;});
+    for (var i = 0; i < Math.max(pa.length, pb.length); i++) {
+      if ((pa[i]||0) !== (pb[i]||0)) return (pa[i]||0) > (pb[i]||0) ? 1 : -1;
+    }
+    return 0;
+  }
   try {
     var otaVer = localStorage.getItem('mavro_ota_ver') || '';
     var otaHtml = localStorage.getItem('mavro_ota_html') || '';
-    if (!otaVer || !otaHtml || otaHtml.length < 50000) return;
+    if (!otaVer || !otaHtml || otaHtml.length < 50000) {
+      // Fallback: recover durable OTA from IndexedDB if Android WebView evicted large localStorage key
+      try {
+        if (window.indexedDB && !sessionStorage.getItem('mavro_ota_idb_checked')) {
+          sessionStorage.setItem('mavro_ota_idb_checked', '1');
+          var _req = indexedDB.open('mavro_ota_vault_v1', 1);
+          _req.onupgradeneeded = function(ev){ try { ev.target.result.createObjectStore('ota'); } catch(_e){} };
+          _req.onsuccess = function(ev){
+            try {
+              var _db = ev.target.result;
+              if (!_db.objectStoreNames.contains('ota')) return;
+              var _tx = _db.transaction('ota', 'readonly');
+              var _g = _tx.objectStore('ota').get('latest');
+              _g.onsuccess = function(){
+                try {
+                  var rec = _g.result;
+                  if (rec && rec.ver && rec.html && rec.html.length >= 50000 && _cmpVer(rec.ver, BUNDLED_VER) > 0) {
+                    var bv = localStorage.getItem('mavro_ota_bad_ver') || '';
+                    if (!bv || bv !== rec.ver) {
+                      try { localStorage.removeItem('mavro_ota_prev_html'); localStorage.removeItem('mavro_ota_prev_ver'); } catch(_x){}
+                      try { localStorage.setItem('mavro_ota_html', rec.html); localStorage.setItem('mavro_ota_ver', rec.ver); } catch(_x){}
+                      sessionStorage.removeItem('mavro_ota_booting');
+                      window.location.reload();
+                    }
+                  }
+                } catch(_e){}
+              };
+            } catch(_e){}
+          };
+        }
+      } catch(_idb){}
+      return;
+    }
     var pa = otaVer.replace(/^v/i,'').split('.').map(function(n){return parseInt(n,10)||0;});
     var pb = BUNDLED_VER.replace(/^v/i,'').split('.').map(function(n){return parseInt(n,10)||0;});
     var newer = false;
@@ -568,12 +616,116 @@ input::placeholder,textarea::placeholder{font-weight:400 !important;opacity:.62 
   border-radius:16px !important;
   box-shadow:0 16px 36px rgba(2,6,23,.55) !important;
 }
-.auth-card{
-  background:linear-gradient(160deg,#0E2459 0%,#071436 100%) !important;
+.center-screen,body.light .center-screen{
+  background:radial-gradient(ellipse at 50% 0%,#173782 0%,#091636 46%,#040917 100%) !important;
+}
+.auth-card,body.light .auth-card{
+  position:relative;
+  background:linear-gradient(168deg,#0F265C 0%,#081433 58%,#050C20 100%) !important;
   color:#F8FAFC !important;
-  border:1.5px solid rgba(250,204,21,.38) !important;
-  border-radius:26px !important;
-  box-shadow:0 24px 60px rgba(2,6,23,.65),inset 0 1px 0 rgba(255,255,255,.14) !important;
+  border:1.5px solid rgba(250,204,21,.44) !important;
+  border-radius:28px !important;
+  padding:22px 18px 18px !important;
+  box-shadow:0 28px 70px rgba(0,0,0,.68),0 0 0 1px rgba(255,255,255,.07) inset,inset 0 1px 0 rgba(254,240,138,.28) !important;
+}
+.auth-card::before{
+  content:"";
+  position:absolute;
+  top:0;left:22px;right:22px;height:3px;
+  border-radius:0 0 99px 99px;
+  background:linear-gradient(90deg,rgba(37,99,235,0),#60A5FA 22%,#FDE047 50%,#60A5FA 78%,rgba(37,99,235,0));
+}
+.auth-card .brand,body.light .auth-card .brand{
+  color:#FFFFFF !important;
+  font-size:26px !important;
+  font-weight:900 !important;
+  letter-spacing:1px !important;
+  text-shadow:0 2px 16px rgba(37,99,235,.42);
+}
+.auth-card .brand span,body.light .auth-card .brand span{
+  color:#60A5FA !important;
+}
+.auth-card .sub,body.light .auth-card .sub{
+  color:#CBD9F5 !important;
+  font-size:13.5px !important;
+  font-weight:700 !important;
+  opacity:.94;
+}
+.auth-card input,body.light .auth-card input{
+  background:rgba(255,255,255,.07) !important;
+  border:1.5px solid rgba(148,163,184,.30) !important;
+  color:#FFFFFF !important;
+  border-radius:15px !important;
+  box-shadow:inset 0 2px 6px rgba(0,0,0,.28) !important;
+}
+.auth-card input::placeholder,body.light .auth-card input::placeholder{
+  color:rgba(203,213,225,.66) !important;
+  font-weight:400 !important;
+  opacity:1 !important;
+}
+.auth-card input:focus,body.light .auth-card input:focus{
+  border-color:#60A5FA !important;
+  background:rgba(255,255,255,.10) !important;
+  box-shadow:0 0 0 3px rgba(59,130,246,.28) !important;
+}
+.auth-sec-btn{
+  margin-top:9px;width:100%;padding:11px 14px;border-radius:14px;
+  background:rgba(255,255,255,.07) !important;
+  border:1px solid rgba(148,163,184,.28) !important;
+  color:#E2E8F0 !important;
+  font-weight:800;font-size:12.5px;cursor:pointer;
+  transition:transform .14s ease,background .14s ease;
+}
+.auth-sec-btn:active{transform:scale(.98);background:rgba(255,255,255,.12) !important}
+.dev-sign,body.light .dev-sign{
+  margin-top:15px !important;
+  padding:14px 13px 13px !important;
+  border-radius:20px !important;
+  background:linear-gradient(155deg,rgba(15,23,42,.92) 0%,rgba(6,11,25,.98) 100%) !important;
+  border:1.5px solid rgba(250,204,21,.44) !important;
+  box-shadow:0 12px 28px rgba(0,0,0,.44),inset 0 1px 0 rgba(254,240,138,.18) !important;
+  text-align:center !important;
+}
+.dev-sign-lbl,body.light .dev-sign-lbl{
+  font-size:11.5px !important;
+  font-weight:700 !important;
+  color:#CBD5E1 !important;
+  line-height:1.4 !important;
+  margin-bottom:4px !important;
+}
+.dev-sign-name,body.light .dev-sign-name{
+  font-size:19.5px !important;
+  font-weight:900 !important;
+  color:#FDE047 !important;
+  letter-spacing:-.1px !important;
+  margin:2px 0 11px !important;
+  text-shadow:0 2px 14px rgba(250,204,21,.30) !important;
+}
+.dev-wa-btn{
+  display:flex;align-items:center;justify-content:space-between;gap:10px;
+  width:100%;padding:9px 12px;border-radius:14px;
+  background:linear-gradient(135deg,#22C55E 0%,#16A34A 52%,#128C7E 100%);
+  border:1.5px solid rgba(187,247,208,.58);
+  box-shadow:0 8px 22px rgba(22,163,74,.40),inset 0 1px 0 rgba(255,255,255,.28);
+  text-decoration:none !important;color:#FFFFFF !important;
+  box-sizing:border-box;transition:transform .14s ease,filter .14s ease;
+}
+.dev-wa-btn:active{transform:scale(.975);filter:brightness(.94)}
+.dev-wa-ico{
+  width:36px;height:36px;border-radius:11px;
+  background:rgba(255,255,255,.20);
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;
+}
+.dev-wa-num{
+  flex:1;font-size:18px;font-weight:900;color:#FFFFFF;
+  letter-spacing:1.1px;direction:ltr;text-align:center;
+  font-variant-numeric:tabular-nums;
+  text-shadow:0 1px 4px rgba(0,0,0,.22);
+}
+.dev-wa-pill{
+  padding:5px 10px;border-radius:999px;
+  background:rgba(0,0,0,.22);border:1px solid rgba(255,255,255,.24);
+  font-size:11.5px;font-weight:900;color:#FFFFFF;white-space:nowrap;flex-shrink:0;
 }
 
 </style>
@@ -588,6 +740,8 @@ window.onerror = function(msg, src, line) {
 };
 (function(){
   if (window.__MAVRO_OTA_SWAPPING__) return;
+  window.__MAVRO_OTA_HEALTHY__ = true;
+  try { sessionStorage.removeItem("mavro_ota_booting"); } catch(_sb){}
   var inFlight = false;
 
   var mobileFontScale = 100;
@@ -904,7 +1058,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.318";
+const MAVRO_APP_VERSION = "48.8.319";
 
 // ═══ MAVRO Activity-Aware Smart Units & Composite Pack Engine (13 Activities) ═══
 const MAVRO_SMART_UNITS = (function(){
@@ -8107,8 +8261,8 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         '<input id="bindUrlInp" dir="auto" placeholder="أو الصق رابط المتجر هنا..."/>' +
         '<button type="submit" class="btn">ربط التطبيق بمتجري الآن</button>' +
       '</form>' +
-      '<button type="button" onclick="_mavro.checkApkUpdate()" style="margin-top:9px;width:100%;padding:10px;border-radius:14px;background:var(--sub);border:1px solid var(--brd);color:var(--txt);font-weight:800;font-size:12px;cursor:pointer">⚡ فحص وتحديث التطبيق الآن (v'+MAVRO_APP_VERSION+')</button>' +
-      '<div class="dev-sign"><div class="dev-sign-lbl">تم تطوير وتصميم البرنامج بواسطة</div><div class="dev-sign-name">المهندس عمر الخولي</div><div class="dev-sign-phone" dir="ltr">📞 01147201996</div></div>';
+      '<button type="button" onclick="_mavro.checkApkUpdate()" class="auth-sec-btn">⚡ فحص وتحديث التطبيق الآن (v'+MAVRO_APP_VERSION+')</button>' +
+      '<div class="dev-sign"><div class="dev-sign-lbl">تم تطوير وتصميم البرنامج بواسطة</div><div class="dev-sign-name">م. عمر الخولي</div><a href="https://wa.me/201147201996" target="_blank" rel="noopener noreferrer" class="dev-wa-btn"><span class="dev-wa-ico"><svg viewBox="0 0 32 32" width="22" height="22" fill="#ffffff" aria-hidden="true" style="display:block;flex-shrink:0"><path d="M16.004 2.667C8.64 2.667 2.667 8.64 2.667 16c0 2.353.615 4.651 1.783 6.676L2.56 29.333l6.835-1.792A13.27 13.27 0 0 0 16.004 29.333c7.36 0 13.329-5.973 13.329-13.333S23.364 2.667 16.004 2.667zm0 24.416c-2.203 0-4.361-.592-6.245-1.711l-.448-.266-4.055 1.064 1.083-3.954-.292-.464a11.036 11.036 0 0 1-1.693-5.752c0-6.108 4.971-11.083 11.083-11.083 2.961 0 5.744 1.153 7.837 3.247a11.01 11.01 0 0 1 3.246 7.836c0 6.108-4.971 11.083-11.516 11.083zm6.08-8.301c-.333-.167-1.972-.973-2.277-1.084-.306-.111-.528-.167-.75.167-.222.333-.861 1.084-1.056 1.306-.194.222-.389.25-.722.083-.333-.167-1.407-.519-2.68-1.653-.99-.883-1.659-1.973-1.853-2.306-.194-.333-.021-.514.146-.68.15-.149.333-.389.5-.583.167-.194.222-.333.333-.556.111-.222.056-.417-.028-.583-.083-.167-.75-1.806-1.028-2.473-.271-.65-.546-.562-.75-.572-.194-.01-.417-.012-.639-.012s-.583.083-.889.417c-.306.333-1.167 1.139-1.167 2.778s1.194 3.223 1.361 3.445c.167.222 2.35 3.588 5.694 5.031.795.344 1.416.549 1.9.703.799.254 1.526.218 2.101.132.641-.096 1.972-.806 2.25-1.584.278-.778.278-1.445.194-1.584-.083-.139-.306-.222-.639-.389z"/></svg></span><span class="dev-wa-num" dir="ltr">01147201996</span><span class="dev-wa-pill">واتساب ↗</span></a></div>';
   }
 
 
@@ -8284,7 +8438,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         '<div style="margin:0 0 14px;padding:11px 13px;border-radius:16px;background:rgba(225,29,72,.10);border:1px solid rgba(244,63,94,.28);color:#fecdd3;font-size:12.8px;font-weight:700;line-height:1.7">'+esc(state.licenseMsg || "⛔ انتهت صلاحية التفعيل — البرنامج مغلق بالكامل لحين التجديد. يُرجى تجديد الاشتراك عبر الدعم الفني.")+'</div>' +
         '<div style="margin:0 0 15px;padding:15px 14px 14px;border-radius:22px;background:linear-gradient(145deg,#18181b 0%,#0f1117 60%,#09090b 100%);border:1.5px solid rgba(251,191,36,.42);box-shadow:0 14px 32px rgba(0,0,0,.52),0 0 0 1px rgba(255,255,255,.04) inset;text-align:center">' +
           '<div style="display:inline-flex;align-items:center;gap:5px;padding:3px 11px;border-radius:999px;background:rgba(251,191,36,.12);border:1px solid rgba(251,191,36,.30);color:#fbbf24;font-size:11px;font-weight:800;margin-bottom:7px">✨ للتجديد والدعم الفني المباشر</div>' +
-          '<div style="font-size:19px;font-weight:900;color:#ffffff;letter-spacing:-.2px;margin-bottom:12px">المهندس عمر الخولي</div>' +
+          '<div style="font-size:19.5px;font-weight:900;color:#FDE047;letter-spacing:-.1px;margin-bottom:12px">م. عمر الخولي</div>' +
           '<a href="'+_waHref+'" target="_blank" rel="noopener noreferrer" style="display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:11px 13px;border-radius:16px;background:#000000;border:1.5px solid rgba(37,211,102,.72);box-shadow:0 8px 22px rgba(0,0,0,.65),0 0 18px rgba(37,211,102,.22);text-decoration:none;color:#ffffff;box-sizing:border-box">' +
             '<div style="width:42px;height:42px;border-radius:13px;background:linear-gradient(135deg,#25D366 0%,#128C7E 100%);display:flex;align-items:center;justify-content:center;box-shadow:0 4px 14px rgba(37,211,102,.45);flex-shrink:0"><svg viewBox="0 0 32 32" width="24" height="24" fill="#ffffff" aria-hidden="true" style="display:block;flex-shrink:0"><path d="M16.004 2.667C8.64 2.667 2.667 8.64 2.667 16c0 2.353.615 4.651 1.783 6.676L2.56 29.333l6.835-1.792A13.27 13.27 0 0 0 16.004 29.333c7.36 0 13.329-5.973 13.329-13.333S23.364 2.667 16.004 2.667zm0 24.416c-2.203 0-4.361-.592-6.245-1.711l-.448-.266-4.055 1.064 1.083-3.954-.292-.464a11.036 11.036 0 0 1-1.693-5.752c0-6.108 4.971-11.083 11.083-11.083 2.961 0 5.744 1.153 7.837 3.247a11.01 11.01 0 0 1 3.246 7.836c0 6.108-4.971 11.083-11.516 11.083zm6.08-8.301c-.333-.167-1.972-.973-2.277-1.084-.306-.111-.528-.167-.75.167-.222.333-.861 1.084-1.056 1.306-.194.222-.389.25-.722.083-.333-.167-1.407-.519-2.68-1.653-.99-.883-1.659-1.973-1.853-2.306-.194-.333-.021-.514.146-.68.15-.149.333-.389.5-.583.167-.194.222-.333.333-.556.111-.222.056-.417-.028-.583-.083-.167-.75-1.806-1.028-2.473-.271-.65-.546-.562-.75-.572-.194-.01-.417-.012-.639-.012s-.583.083-.889.417c-.306.333-1.167 1.139-1.167 2.778s1.194 3.223 1.361 3.445c.167.222 2.35 3.588 5.694 5.031.795.344 1.416.549 1.9.703.799.254 1.526.218 2.101.132.641-.096 1.972-.806 2.25-1.584.278-.778.278-1.445.194-1.584-.083-.139-.306-.222-.639-.389z"/></svg></div>' +
             '<div style="flex:1;min-width:0;text-align:right">' +
@@ -8311,9 +8465,9 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         '<input id="uInp" value="" placeholder="اسم المستخدم (المدير)" autocomplete="username"/>' +
         '<div style="position:relative;margin-bottom:10px"><input id="pInp" type="password" placeholder="كلمة المرور" autocomplete="current-password" style="margin-bottom:0;padding-left:42px"/><button type="button" onclick="_mavro.togglePw(\'pInp\',this)" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:17px;cursor:pointer;padding:4px">👁️</button></div>' +
         '<button type="submit" class="btn">دخول وحفظ الجلسة دائماً</button>' +
-        '<button type="button" onclick="_mavro.rebindStore()" style="margin-top:9px;width:100%;padding:10px;border-radius:14px;background:var(--sub);border:1px solid var(--brd);color:var(--txt);font-weight:800;font-size:12.5px;cursor:pointer">📷 ربط بمتجر آخر / مسح باركود جديد</button>' +
-        '<button type="button" onclick="_mavro.checkApkUpdate()" style="margin-top:8px;width:100%;padding:10px;border-radius:14px;background:var(--sub);border:1px solid var(--brd);color:var(--txt);font-weight:800;font-size:12px;cursor:pointer">⚡ فحص وتحديث التطبيق الآن (v'+MAVRO_APP_VERSION+')</button>' +
-        '<div class="dev-sign"><div class="dev-sign-lbl">تم تطوير وتصميم البرنامج بواسطة</div><div class="dev-sign-name">المهندس عمر الخولي</div><div class="dev-sign-phone" dir="ltr">📞 01147201996</div></div>' +
+        '<button type="button" onclick="_mavro.rebindStore()" class="auth-sec-btn">📷 ربط بمتجر آخر / مسح باركود جديد</button>' +
+        '<button type="button" onclick="_mavro.checkApkUpdate()" class="auth-sec-btn">⚡ فحص وتحديث التطبيق الآن (v'+MAVRO_APP_VERSION+')</button>' +
+        '<div class="dev-sign"><div class="dev-sign-lbl">تم تطوير وتصميم البرنامج بواسطة</div><div class="dev-sign-name">م. عمر الخولي</div><a href="https://wa.me/201147201996" target="_blank" rel="noopener noreferrer" class="dev-wa-btn"><span class="dev-wa-ico"><svg viewBox="0 0 32 32" width="22" height="22" fill="#ffffff" aria-hidden="true" style="display:block;flex-shrink:0"><path d="M16.004 2.667C8.64 2.667 2.667 8.64 2.667 16c0 2.353.615 4.651 1.783 6.676L2.56 29.333l6.835-1.792A13.27 13.27 0 0 0 16.004 29.333c7.36 0 13.329-5.973 13.329-13.333S23.364 2.667 16.004 2.667zm0 24.416c-2.203 0-4.361-.592-6.245-1.711l-.448-.266-4.055 1.064 1.083-3.954-.292-.464a11.036 11.036 0 0 1-1.693-5.752c0-6.108 4.971-11.083 11.083-11.083 2.961 0 5.744 1.153 7.837 3.247a11.01 11.01 0 0 1 3.246 7.836c0 6.108-4.971 11.083-11.516 11.083zm6.08-8.301c-.333-.167-1.972-.973-2.277-1.084-.306-.111-.528-.167-.75.167-.222.333-.861 1.084-1.056 1.306-.194.222-.389.25-.722.083-.333-.167-1.407-.519-2.68-1.653-.99-.883-1.659-1.973-1.853-2.306-.194-.333-.021-.514.146-.68.15-.149.333-.389.5-.583.167-.194.222-.333.333-.556.111-.222.056-.417-.028-.583-.083-.167-.75-1.806-1.028-2.473-.271-.65-.546-.562-.75-.572-.194-.01-.417-.012-.639-.012s-.583.083-.889.417c-.306.333-1.167 1.139-1.167 2.778s1.194 3.223 1.361 3.445c.167.222 2.35 3.588 5.694 5.031.795.344 1.416.549 1.9.703.799.254 1.526.218 2.101.132.641-.096 1.972-.806 2.25-1.584.278-.778.278-1.445.194-1.584-.083-.139-.306-.222-.639-.389z"/></svg></span><span class="dev-wa-num" dir="ltr">01147201996</span><span class="dev-wa-pill">واتساب ↗</span></a></div>' +
         '</form></div>';
       __restoreInputs(); if(window.__mavroApplyAutoDir) window.__mavroApplyAutoDir();
       return;
@@ -10747,7 +10901,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       try { badVer = localStorage.getItem("mavro_ota_bad_ver") || ""; } catch(e){}
       if (latestVer && badVer && cmpMavroVer(latestVer, badVer) <= 0) {
         if (_isManual()) toast("✅ تطبيقك يعمل على آخر إصدار مستقر (v" + MAVRO_APP_VERSION + ")");
-      } else if (latestVer && cmpMavroVer(latestVer, MAVRO_APP_VERSION) > 0) {
+      } else if (latestVer && cmpMavroVer(latestVer, MAVRO_APP_VERSION) > 0 && !(window.__MAVRO_OTA_ACTIVE__ && cmpMavroVer(latestVer, localStorage.getItem("mavro_ota_ver") || "0") <= 0)) {
       async function _verifyOtaEd25519(rawHtml) {
         try {
           var sigRe = /\n?<!--\s*MAVRO-OTA-SIG:([A-Za-z0-9_-]+)\s*-->\s*$/;
@@ -10810,23 +10964,31 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     try {
       state.apkUpdate.applying = true;
       render();
-      try {
-        var curHtml = localStorage.getItem("mavro_ota_html") || "";
-        var curVer = localStorage.getItem("mavro_ota_ver") || "";
-        if (curHtml && curHtml.length >= 50000 && curVer && curVer !== state.apkUpdate.version) {
-          localStorage.setItem("mavro_ota_prev_html", curHtml);
-          localStorage.setItem("mavro_ota_prev_ver", curVer);
-        }
-      } catch(bkErr){}
-      try {
-        localStorage.setItem("mavro_ota_html", _pendingOtaHtml);
-      } catch(_qErr) {
-        try { localStorage.removeItem("mavro_ota_prev_html"); localStorage.removeItem("mavro_ota_prev_ver"); } catch(_c){}
-        localStorage.setItem("mavro_ota_html", _pendingOtaHtml);
-      }
+      try { localStorage.removeItem("mavro_ota_prev_html"); localStorage.removeItem("mavro_ota_prev_ver"); } catch(_c){}
+      localStorage.setItem("mavro_ota_html", _pendingOtaHtml);
       localStorage.setItem("mavro_ota_ver", state.apkUpdate.version);
+      if (window.__mavroCachedSha) {
+        try {
+          localStorage.setItem("mavro_ota_checked_sha", window.__mavroCachedSha);
+          localStorage.setItem("mavro_ota_checked_ver", state.apkUpdate.version);
+        } catch(_sc){}
+      }
       localStorage.removeItem("mavro_ota_bad_ver");
       sessionStorage.removeItem("mavro_ota_booting");
+      sessionStorage.removeItem("mavro_ota_idb_checked");
+      try {
+        if (window.indexedDB) {
+          var _idbReq = indexedDB.open("mavro_ota_vault_v1", 1);
+          _idbReq.onupgradeneeded = function(ev){ try { ev.target.result.createObjectStore("ota"); } catch(_e){} };
+          _idbReq.onsuccess = function(ev){
+            try {
+              var _db = ev.target.result;
+              var _tx = _db.transaction("ota", "readwrite");
+              _tx.objectStore("ota").put({ ver: state.apkUpdate.version, html: _pendingOtaHtml, ts: Date.now() }, "latest");
+            } catch(_e){}
+          };
+        }
+      } catch(_idbErr){}
       try {
         // Preserve active store pairing & session atomically across OTA reload (consumed once on boot)
         if (state.baseUrl || state.pairToken || state.user) {
@@ -10950,4 +11112,3 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </script>
 </body>
 </html>
-<!-- MAVRO-OTA-SIG:MfAkbw_hFoO3H982m2z_wN6DcmPhViIFL9n2a6mcyvnV7HEB7J33o_X7GUCxkPe1I6OAoufruDUMut3Gwpn_Bw -->
