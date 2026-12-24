@@ -1164,7 +1164,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.356";
+const MAVRO_APP_VERSION = "48.8.357";
 
 // ═══ MAVRO Activity-Aware Smart Units & Composite Pack Engine (13 Activities) ═══
 const MAVRO_SMART_UNITS = (function(){
@@ -9315,6 +9315,10 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       state.posPayMethod = m || "cash";
       render();
     },
+    posSetDispatchWarehouse: function(whId){
+      state.posDispatchWarehouseId = String(whId || "").trim();
+      render();
+    },
     _updatePosCheckoutSummary: function(){
       var box = document.getElementById("mPosCheckoutSummary");
       if (!box) return;
@@ -9466,6 +9470,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         priceMode: state.posPriceMode || "retail",
         paymentMethod: payMethod,
         customerId: custId || undefined,
+        dispatchWarehouseId: state.posDispatchWarehouseId || undefined,
         discount: disc,
         cashAmount: payMethod === "cash" ? (Number(state.posPaid || 0) > 0 ? Number(state.posPaid) : totalEst) : 0,
         cardAmount: (payMethod === "card" || payMethod === "wallet") ? totalEst : 0
@@ -12372,6 +12377,12 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             return '<button type="button" onclick="_mavro.posSetPayMethod(\''+pm[0]+'\')" style="padding:9px 4px;border-radius:11px;font-size:11.5px;font-weight:900;cursor:pointer;border:1.5px solid '+(active?'#2563eb':'var(--brd)')+';background:'+(active?'#2563eb':'var(--sub)')+';color:'+(active?'#fff':'var(--txt)')+'">'+pm[1]+'</button>';
           }).join('') +
         '</div>' +
+        ((state.warehouses || []).length > 0
+          ? '<div style="margin-top:9px"><select class="inp" style="margin:0" onchange="_mavro.posSetDispatchWarehouse(this.value)"><option value="">🏭 مخزن الصرف: التلقائي (الرئيسي)</option>' +
+            (state.warehouses || []).map(function(w){
+              return '<option value="'+esc(w.id)+'"'+(String(state.posDispatchWarehouseId||"")===String(w.id)?' selected':'')+'>🏭 الصرف من: '+esc(w.name)+'</option>';
+            }).join('') + '</select></div>'
+          : '') +
         (state.posPayMethod === "credit"
           ? '<div style="margin-top:9px"><select class="inp" style="margin:0" onchange="_mavro.posSetCustomer(this.value)"><option value="">— اختر العميل (مطلوب للآجل) —</option>' +
             (state.customers || []).map(function(cu){
@@ -13349,5 +13360,3 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </script>
 </body>
 </html>
-
-<!-- MAVRO-OTA-SIG:0ri76m9xUaCEQxXpRgd75VzjHwEOLdQrEl3EjV-Y-UVi91nRJt0eG3yKKTkFNcFm66NQkLFCjcAnatFy8_aBBg -->
