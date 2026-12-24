@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.330';
+  var BUNDLED_VER = '48.8.334';
   if (window.__MAVRO_OTA_ACTIVE__) {
     try {
       var _maxTid = setTimeout(function(){}, 0);
@@ -154,7 +154,10 @@
   .btn-blue{background-color:#2563eb;background-image:linear-gradient(135deg,#2563eb,#1d4ed8);color:#ffffff !important}
   .btn-rose{background-color:#e11d48;background-image:linear-gradient(135deg,#e11d48,#be123c);color:#ffffff !important}
   .btn-amber{background-color:#f59e0b;background-image:linear-gradient(135deg,#f59e0b,#d97706);color:#0f172a}
-  .btn-sm{width:auto;padding:7px 12px;border-radius:10px;font-size:12px;font-weight:800;border:0;cursor:pointer;color:#ffffff}
+  .btn-sm{width:auto;padding:7px 12px;border-radius:10px;font-size:12px;font-weight:800;border:1px solid var(--brd);cursor:pointer;background:var(--sub);color:var(--txt)}
+.btn-red{background:linear-gradient(135deg,#F43F5E 0%,#E11D48 60%,#BE123C 100%) !important;color:#FFFFFF !important;border:1px solid rgba(253,164,175,.35) !important}
+.btn-ghost{background:var(--sub) !important;color:var(--txt) !important;border:1px solid var(--brd) !important}
+.export-done-bar{position:fixed;left:10px;right:10px;bottom:74px;z-index:9999;background:var(--card);color:var(--txt);border:1.5px solid #10b981;border-radius:14px;padding:10px 12px;box-shadow:0 12px 30px rgba(0,0,0,.45);display:flex;flex-direction:column;gap:8px}
   .err{background:rgba(244,63,94,.16);border:1px solid rgba(244,63,94,.45);color:#fda4af;font-size:12px;font-weight:800;padding:10px;border-radius:12px;margin-bottom:12px}
   .offline-bar{background:rgba(245,158,11,.15);border:1px solid rgba(245,158,11,.45);color:#fbbf24;border-radius:14px;padding:10px 12px;margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12.5px;font-weight:800}
   body.light .center-screen{background:radial-gradient(circle at top,#dbeafe 0%,#eef2f7 65%,#e2e8f0 100%)}
@@ -728,6 +731,52 @@ input::placeholder,textarea::placeholder{font-weight:400 !important;opacity:.62 
   font-size:11.5px;font-weight:900;color:#FFFFFF;white-space:nowrap;flex-shrink:0;
 }
 
+
+/* === IRONCLAD WHITE PAPER INVOICES & FULL-SYSTEM CONTRAST SAFEGUARD (v48.8.334) === */
+.modal.modal-receipt-white,
+body.light .modal.modal-receipt-white,
+body:not(.light) .modal.modal-receipt-white{
+  background:#ffffff !important;
+  color:#0f172a !important;
+  border:2px solid #cbd5e1 !important;
+  box-shadow:0 22px 54px rgba(2,6,23,.55) !important;
+  --txt:#0f172a;
+  --mut:#475569;
+  --sub:#f8fafc;
+  --card:#ffffff;
+  --brd:#cbd5e1;
+  --inp:#ffffff;
+  --c-blue:#1d4ed8;
+  --c-green:#047857;
+  --c-amber:#b45309;
+  --c-rose:#be123c;
+  --c-purple:#6d28d9;
+  --c-teal:#0f766e;
+}
+.modal.modal-receipt-white .muted{color:#475569 !important}
+.modal.modal-receipt-white table th,
+.modal.modal-receipt-white table td{color:#0f172a}
+body:not(.light) .modal.modal-receipt-white select,
+body.light .modal.modal-receipt-white select{
+  background:#f0f9ff !important;
+  color:#0c4a6e !important;
+  border:2px solid #38bdf8 !important;
+}
+body:not(.light) .modal.modal-receipt-white select option,
+body.light .modal.modal-receipt-white select option{
+  background:#ffffff !important;
+  color:#0f172a !important;
+}
+/* Full-system readable contrast guarantees in Dark & Light modes */
+body:not(.light) .muted{color:#b8c4d6 !important}
+body.light .muted{color:#475569 !important}
+body:not(.light) .card,body:not(.light) .modal:not(.modal-receipt-white){color:#f1f5f9}
+body.light .card,body.light .modal:not(.modal-receipt-white){color:#0f172a}
+body.light .btn-sm:not(.btn-blue):not(.btn-rose):not(.btn-red):not(.btn-amber){background:#f1f5f9;color:#0f172a;border:1px solid #cbd5e1}
+body:not(.light) .btn-sm:not(.btn-blue):not(.btn-rose):not(.btn-red):not(.btn-amber){background:#1e293b;color:#f1f5f9;border:1px solid #475569}
+body.light .export-done-bar{background:#ffffff !important;color:#0f172a !important;border:2px solid #059669 !important;box-shadow:0 12px 30px rgba(15,23,42,.18) !important}
+body:not(.light) .export-done-bar{background:#0f172a !important;color:#f1f5f9 !important;border:2px solid #10b981 !important}
+
 </style>
 </head>
 <body class="light">
@@ -1071,7 +1120,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.330";
+const MAVRO_APP_VERSION = "48.8.334";
 
 // ═══ MAVRO Activity-Aware Smart Units & Composite Pack Engine (13 Activities) ═══
 const MAVRO_SMART_UNITS = (function(){
@@ -4731,7 +4780,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       try {
         var d = new Date(dt);
         if (isNaN(d.getTime())) return String(dt);
-        return d.toLocaleString("ar-EG", { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+        if (d.getFullYear() < 2000) return "رصيد افتتاحي"; return d.toLocaleString("ar-EG", { numberingSystem: "latn", year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
       } catch(_e) { return String(dt); }
     },
     supToggleAdd: function(){ state.supEditId = ""; state.supShowAddForm = !state.supShowAddForm; render(); },
@@ -4750,16 +4799,56 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     },
     supStartEdit: function(id){ state.supEditId = String(id || ""); state.supShowAddForm = true; render(); },
     supBackToList: function(){ state.manageSub = "suppliers"; render(); },
-    supLedgerSetGroup: function(g){ if (state.supLedger) { state.supLedger.groupBy = g; state.supLedger.period = ""; render(); } },
-    supLedgerSetPeriod: function(p){ if (state.supLedger) { state.supLedger.period = p; render(); } },
+    supLedgerSetGroup: function(g){ if (state.supLedger) { state.supLedger.groupBy = g; state.supLedger.period = ""; state.supLedger.exactDate = ""; render(); } },
+    supLedgerSetPeriod: function(p){ if (state.supLedger) { state.supLedger.period = p; state.supLedger.exactDate = ""; render(); } },
+    supLedgerSetExactDate: function(d){ if (state.supLedger) { state.supLedger.exactDate = String(d || "").trim(); if (state.supLedger.exactDate) { state.supLedger.groupBy = "day"; state.supLedger.period = ""; } render(); } },
     supLedgerSetType: function(t){ if (state.supLedger) { state.supLedger.type = t; render(); } },
     supLedgerSetSort: function(s){ if (state.supLedger) { state.supLedger.sort = s; render(); } },
     closeDupSupModal: function(){ state.dupSupModal = null; render(); },
     closePdfPreviewModal: function(){ state.pdfPreviewModal = null; render(); },
+    _showExportBanner: function(cfg){
+      try { if (window._mavroExportBannerTmr) clearTimeout(window._mavroExportBannerTmr); } catch(_e){}
+      state.exportBanner = cfg;
+      render();
+      window._mavroExportBannerTmr = setTimeout(function(){
+        if (state.exportBanner === cfg) { state.exportBanner = null; render(); }
+      }, 15000);
+    },
+    closeExportBanner: function(){
+      try { if (window._mavroExportBannerTmr) clearTimeout(window._mavroExportBannerTmr); } catch(_e){}
+      state.exportBanner = null;
+      render();
+    },
+    openLastExport: async function(){
+      var b = state.exportBanner;
+      if (!b) return;
+      if (b.kind === "xlsx") {
+        var Cap = window.Capacitor;
+        if (b.uri && Cap && Cap.Plugins && Cap.Plugins.Share) {
+          try {
+            await Cap.Plugins.Share.share({ title: b.title || b.filename || "Excel", files: [b.uri], dialogTitle: "فتح أو مشاركة ملف Excel" });
+            return;
+          } catch(_e){}
+        }
+        if (b.xlsxArgs) {
+          return this.exportXlsx(b.xlsxArgs.filename, b.xlsxArgs.title, b.xlsxArgs.columns, b.xlsxArgs.rows);
+        }
+      } else if (b.kind === "pdf" && b.reportCfg) {
+        state.pdfPreviewModal = b.reportCfg;
+        render();
+        return this.printPdfModal();
+      }
+    },
+    openLastExportAsXlsx: function(){
+      var b = state.exportBanner;
+      if (!b || !b.reportCfg) return;
+      var pm = b.reportCfg;
+      return this.exportXlsx(pm.filename || "mavro_report", pm.title || "تقرير", pm.columns || [], pm.rows || []);
+    },
     exportPdfModalXlsx: function(){
       var pm = state.pdfPreviewModal;
       if (!pm) return;
-      this.exportXlsx(pm.filename || "mavro_report", pm.title || "تقرير", pm.columns || [], pm.rows || []);
+      return this.exportXlsx(pm.filename || "mavro_report", pm.title || "تقرير", pm.columns || [], pm.rows || []);
     },
 
     _xlsxXmlEsc: function(v){
@@ -4830,7 +4919,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       }
       var sRows = [];
       sRows.push(mkMerged(1, 34, "MAVRO SYSTEM — " + String(title || "تقرير"), 1));
-      sRows.push(mkMerged(2, 22, "تاريخ التصدير: " + new Date().toLocaleString("ar-EG") + "   •   السجلات: " + (rows ? rows.length : 0), 2));
+      sRows.push(mkMerged(2, 22, "تاريخ التصدير: " + new Date().toLocaleString("ar-EG", { numberingSystem: "latn" }) + "   •   السجلات: " + (rows ? rows.length : 0), 2));
       sRows.push('<row r="3" ht="28" customHeight="1">' + cols.map(function(c, i){ return mkCell(self._xlsxColLetter(i)+"3", c, 3, false); }).join("") + '</row>');
       (rows || []).forEach(function(r, ri){
         var rNum = ri + 4, z = (ri % 2 === 1);
@@ -4859,10 +4948,88 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         { name: "xl/worksheets/sheet1.xml", data: enc.encode(sheetXml) }
       ]);
     },
+    _bytesToBase64: function(bytes){
+      var bin = "";
+      var chunk = 0x8000;
+      for (var i = 0; i < bytes.length; i += chunk) {
+        bin += String.fromCharCode.apply(null, bytes.subarray(i, Math.min(i + chunk, bytes.length)));
+      }
+      return btoa(bin);
+    },
     exportXlsx: async function(filename, title, columns, rows){
       try {
         var bytes = this._xlsxBuildBytes(title, columns, rows);
-        var cleanName = String(filename || "mavro_export").replace(/[^\w\u0600-\u06FF-]+/g, "_") + ".xlsx";
+        var ts = new Date();
+        var stamp = ts.getFullYear() + "-" + String(ts.getMonth() + 1).padStart(2, "0") + "-" + String(ts.getDate()).padStart(2, "0") + "_" + String(ts.getHours()).padStart(2, "0") + String(ts.getMinutes()).padStart(2, "0");
+        var baseClean = String(filename || "mavro_export").replace(/[^\w\u0600-\u06FF-]+/g, "_").replace(/^_+|_+$/g, "") || "mavro_export";
+        var cleanName = baseClean + "_" + stamp + ".xlsx";
+        var Cap = window.Capacitor;
+        if (Cap && Cap.Plugins && Cap.Plugins.Filesystem) {
+          var b64 = this._bytesToBase64(bytes);
+          var savedDoc = null;
+          try {
+            savedDoc = await Cap.Plugins.Filesystem.writeFile({
+              path: "MAVRO-Reports/" + cleanName,
+              data: b64,
+              directory: "DOCUMENTS",
+              recursive: true
+            });
+          } catch(_wd){}
+          if (Cap.Plugins.Share) {
+            try {
+              var shareUri = savedDoc && savedDoc.uri ? savedDoc.uri : "";
+              if (!shareUri) {
+                var cached = await Cap.Plugins.Filesystem.writeFile({
+                  path: cleanName,
+                  data: b64,
+                  directory: "CACHE"
+                });
+                shareUri = cached && cached.uri ? cached.uri : "";
+              }
+              if (shareUri) {
+                this._showExportBanner({
+                  kind: "xlsx",
+                  title: "✅ تم حفظ ملف Excel بنجاح",
+                  sub: "المستندات ← MAVRO-Reports/" + cleanName,
+                  uri: shareUri,
+                  filename: cleanName,
+                  xlsxArgs: { filename: filename, title: title, columns: columns, rows: rows }
+                });
+                try {
+                  await Cap.Plugins.Share.share({
+                    title: title || cleanName,
+                    files: [shareUri],
+                    dialogTitle: "فتح أو مشاركة ملف Excel"
+                  });
+                } catch(_cancel){}
+                return;
+              }
+            } catch(_cs){
+              if (savedDoc) {
+                this._showExportBanner({
+                  kind: "xlsx",
+                  title: "✅ تم حفظ ملف Excel بنجاح",
+                  sub: "المستندات ← MAVRO-Reports/" + cleanName,
+                  uri: savedDoc.uri || "",
+                  filename: cleanName,
+                  xlsxArgs: { filename: filename, title: title, columns: columns, rows: rows }
+                });
+                return;
+              }
+            }
+          }
+          if (savedDoc) {
+            this._showExportBanner({
+              kind: "xlsx",
+              title: "✅ تم حفظ ملف Excel بنجاح",
+              sub: "المستندات ← MAVRO-Reports/" + cleanName,
+              uri: savedDoc.uri || "",
+              filename: cleanName,
+              xlsxArgs: { filename: filename, title: title, columns: columns, rows: rows }
+            });
+            return;
+          }
+        }
         var blob = new Blob([bytes], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
         try {
           var fileObj = new File([blob], cleanName, { type: blob.type });
@@ -4872,21 +5039,31 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             return;
           }
         } catch(_sh){}
+        if (isCapacitorNativeApp()) {
+          showCenterAlert("⚠️ تعذر حفظ ملف Excel على هذا الإصدار من التطبيق. يرجى التأكد من منح صلاحية التخزين أو تحديث APK.");
+          return;
+        }
         var url = URL.createObjectURL(blob);
         var a = document.createElement("a");
         a.style.display = "none"; a.href = url; a.download = cleanName;
         document.body.appendChild(a); a.click();
         setTimeout(function(){ try { a.remove(); URL.revokeObjectURL(url); } catch(_e){} }, 12000);
-        toast("✅ تم تصدير ملف Excel (" + cleanName + ")");
+        this._showExportBanner({
+          kind: "xlsx",
+          title: "✅ تم تصدير ملف Excel بنجاح",
+          sub: cleanName,
+          filename: cleanName,
+          xlsxArgs: { filename: filename, title: title, columns: columns, rows: rows }
+        });
       } catch(e) {
-        toast("⚠️ تعذر تصدير ملف Excel");
+        toast("⚠️ تعذر تصدير ملف Excel: " + ((e && e.message) || ""));
       }
     },
     openPdfReport: function(cfg){
       state.pdfPreviewModal = cfg;
       render();
     },
-    printPdfModal: function(){
+    printPdfModal: async function(){
       var cfg = state.pdfPreviewModal;
       if (!cfg) return;
       var escH = function(v){ return String(v == null ? "" : v).replace(/[&<>"']/g, function(ch){ return ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[ch] || ch; }); };
@@ -4898,17 +5075,65 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         return '<tr style="background:'+(idx%2?'#f8fafc':'#fff')+'">' + r.map(function(cell){ return '<td style="padding:6px;border:1px solid #cbd5e1;font-size:11px;color:#0f172a">'+escH(cell)+'</td>'; }).join("") + '</tr>';
       }).join("");
       var fullHtml = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>'+escH(cfg.title || "تقرير MAVRO")+'</title><style>@page{size:A4;margin:10mm}body{font-family:Tahoma,Arial,sans-serif;color:#0f172a;padding:10px}table{width:100%;border-collapse:collapse;margin-top:10px}</style></head><body>' +
-        '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1B365D;padding-bottom:8px;margin-bottom:10px"><div><h2 style="margin:0;font-size:16px;color:#1B365D">'+escH(cfg.title || "تقرير MAVRO")+'</h2><div style="font-size:11px;color:#475569;margin-top:2px">'+escH(cfg.subtitle || "")+'</div></div><div style="font-size:11px;color:#475569">'+escH(new Date().toLocaleString("ar-EG"))+'</div></div>' +
+        '<div style="display:flex;justify-content:space-between;align-items:center;border-bottom:2px solid #1B365D;padding-bottom:8px;margin-bottom:10px"><div><h2 style="margin:0;font-size:16px;color:#1B365D">'+escH(cfg.title || "تقرير MAVRO")+'</h2><div style="font-size:11px;color:#475569;margin-top:2px">'+escH(cfg.subtitle || "")+'</div></div><div style="font-size:11px;color:#475569">'+escH(new Date().toLocaleString("ar-EG", { numberingSystem: "latn" }))+'</div></div>' +
         (sumHtml ? '<div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px">'+sumHtml+'</div>' : '') +
         '<table><thead><tr>'+th+'</tr></thead><tbody>'+(trs || '<tr><td colspan="'+(cfg.columns||[1]).length+'" style="text-align:center;padding:12px">لا توجد بيانات</td></tr>')+'</tbody></table>' +
+        '<div style="margin-top:16px;padding-top:8px;border-top:1.5px solid #cbd5e1;display:flex;justify-content:space-between;font-size:10px;color:#475569;font-weight:700"><span>MAVRO SYSTEM</span><span>م. عمر الخولي • 01147201996</span></div>' +
         '</body></html>';
+      var jobName = "MAVRO-" + String(cfg.filename || "Report").replace(/[^\w\u0600-\u06FF-]+/g, "_");
+      var pl = getMavroPrinterPlugin();
+      if (pl && typeof pl.printHtml === "function") {
+        try {
+          toast("🖨️ جاري فتح نافذة الطباعة وحفظ PDF...");
+          await pl.printHtml({ html: fullHtml, jobName: jobName });
+          state.pdfPreviewModal = null;
+          this._showExportBanner({
+            kind: "pdf",
+            title: "✅ نجحت الطباعة / تجهيز ملف PDF",
+            sub: cfg.title || jobName,
+            reportCfg: cfg
+          });
+          return;
+        } catch(e){
+          showCenterAlert((e && e.message) || "⚠️ تعذر فتح شاشة الطباعة على الأندرويد");
+          return;
+        }
+      }
+      if (isCapacitorNativeApp()) {
+        try {
+          var Cap = window.Capacitor;
+          if (Cap && Cap.Plugins && Cap.Plugins.Filesystem) {
+            var hName = jobName + ".html";
+            var hBytes = new TextEncoder().encode(fullHtml);
+            var hB64 = this._bytesToBase64(hBytes);
+            var savedH = await Cap.Plugins.Filesystem.writeFile({ path: "MAVRO-Reports/" + hName, data: hB64, directory: "DOCUMENTS", recursive: true });
+            if (Cap.Plugins.Share && savedH && savedH.uri) {
+              await Cap.Plugins.Share.share({ title: cfg.title || jobName, files: [savedH.uri], dialogTitle: "فتح التقرير للطباعة / PDF" });
+              return;
+            }
+            toast("✅ تم حفظ التقرير في المستندات: MAVRO-Reports/" + hName);
+            return;
+          }
+        } catch(_hf){}
+        state.printerUpgradeModal = true;
+        render();
+        return;
+      }
       var ifr = document.createElement("iframe");
       ifr.style.cssText = "position:fixed;right:-9999px;bottom:-9999px;width:794px;height:1123px;border:0";
       document.body.appendChild(ifr);
       var doc = ifr.contentDocument || (ifr.contentWindow && ifr.contentWindow.document);
       doc.open(); doc.write(fullHtml); doc.close();
+      var selfPrint = this;
       setTimeout(function(){
         try { ifr.contentWindow.focus(); ifr.contentWindow.print(); } catch(_p){ try { window.print(); } catch(_p2){} }
+        state.pdfPreviewModal = null;
+        selfPrint._showExportBanner({
+          kind: "pdf",
+          title: "✅ نجحت الطباعة / تجهيز ملف PDF",
+          sub: cfg.title || jobName,
+          reportCfg: cfg
+        });
         setTimeout(function(){ try { ifr.remove(); } catch(_r){} }, 8000);
       }, 300);
     },
@@ -5081,7 +5306,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     },
     _supPeriodKey: function(dt, grp){
       var d = new Date(dt || Date.now());
-      if (isNaN(d.getTime())) return "غير محدد";
+      if (isNaN(d.getTime()) || d.getFullYear() < 2000) return "رصيد افتتاحي";
       var y = d.getFullYear(), mm = String(d.getMonth() + 1).padStart(2, "0"), dd = String(d.getDate()).padStart(2, "0");
       if (grp === "year") return String(y);
       if (grp === "month") return y + "-" + mm;
@@ -5089,7 +5314,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       return "الكل";
     },
     _supPeriodLabel: function(key, grp){
-      if (grp === "all" || !key || key === "الكل" || key === "غير محدد") return key || "الكل";
+      if (grp === "all" || !key || key === "الكل" || key === "غير محدد" || key === "رصيد افتتاحي") return key || "الكل";
       var months = ["يناير","فبراير","مارس","أبريل","مايو","يونيو","يوليو","أغسطس","سبتمبر","أكتوبر","نوفمبر","ديسمبر"];
       var pts = String(key).split("-");
       if (grp === "year") return "سنة " + pts[0];
@@ -5103,7 +5328,11 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var self = this;
       var list = (sl.entries || []).slice();
       if (sl.type && sl.type !== "all") list = list.filter(function(e){ return e.kind === sl.type; });
-      if (sl.groupBy !== "all" && sl.period) list = list.filter(function(e){ return self._supPeriodKey(e.date, sl.groupBy) === sl.period; });
+      if (sl.exactDate) {
+        list = list.filter(function(e){ return self._supPeriodKey(e.date, "day") === sl.exactDate; });
+      } else if (sl.groupBy !== "all" && sl.period) {
+        list = list.filter(function(e){ return self._supPeriodKey(e.date, sl.groupBy) === sl.period; });
+      }
       list.sort(function(a, b){
         var ta = new Date(a.date || 0).getTime() || 0, tb = new Date(b.date || 0).getTime() || 0;
         var va = Math.max(Number(a.debit || 0), Number(a.credit || 0)), vb = Math.max(Number(b.debit || 0), Number(b.credit || 0));
@@ -5114,32 +5343,53 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       });
       return list;
     },
+    _calcSupPeriodTotals: function(list, allTotals, isFiltered){
+      if (!isFiltered && allTotals) return allTotals;
+      var pur = 0, ret = 0, paid = 0, net = 0;
+      (list || []).forEach(function(e){
+        var d = Number(e.debit || 0), c = Number(e.credit || 0);
+        if (e.kind === "purchase") { pur += d; paid += c; }
+        else if (e.kind === "return") { ret += c; }
+        else { paid += c; }
+        net += (d - c);
+      });
+      return {
+        totalPurchases: pur,
+        totalReturns: ret,
+        totalPaidAll: paid,
+        netBalance: Math.abs(net),
+        balanceLabel: net > 0 ? "صافي الفترة (للمورد)" : net < 0 ? "صافي الفترة (لنا)" : "صافي الفترة (خالص)"
+      };
+    },
     exportSupLedger: function(fmt){
       var sl = state.supLedger;
       if (!sl) return;
       var list = this._getFilteredSupLedger();
       var sName = (sl.supplier && sl.supplier.name) || "مورد";
-      var perTxt = sl.period ? " (" + this._supPeriodLabel(sl.period, sl.groupBy) + ")" : "";
+      var isFilt = !!(sl.exactDate || sl.period || (sl.type && sl.type !== "all"));
+      var perLabel = sl.exactDate ? ("يوم " + this._supPeriodLabel(sl.exactDate, "day")) : sl.period ? this._supPeriodLabel(sl.period, sl.groupBy) : "";
+      var perTxt = perLabel ? " (" + perLabel + ")" : "";
+      var fSuffix = sl.exactDate ? ("_" + sl.exactDate) : sl.period ? ("_" + sl.period) : "";
       var title = "سجل المورد: " + sName + perTxt;
       var cols = ["التاريخ", "النوع", "البيان / الأصناف", "المورد له", "سداد / المورد عليه", "الرصيد التراكمي"];
       var rows = list.map(function(e){
         var kAr = e.kind === "purchase" ? "فاتورة شراء" : e.kind === "return" ? "مرتجع مشتريات" : e.method === "balance_credit" ? "المورد عليه" : e.method === "balance_debit" ? "المورد له" : "سند صرف";
-        return [_mavro._fmtDT(e.date), kAr, (e.description || "") + (e.notes ? " — " + e.notes : ""), Number(e.debit || 0), Number(e.credit || 0), Number(e.runningBalance || 0)];
+        return [_mavro._fmtDT(e.date), kAr, (e.description || "") + (e.notes ? " - " + e.notes : ""), Number(e.debit || 0), Number(e.credit || 0), Number(e.runningBalance || 0)];
       });
-      if (fmt === "xlsx") return this.exportXlsx("supplier_ledger_" + sName, title, cols, rows);
-      var t = sl.totals || {};
+      if (fmt === "xlsx") return this.exportXlsx("supplier_ledger_" + sName + fSuffix, title, cols, rows);
+      var t = this._calcSupPeriodTotals(list, sl.totals, isFilt);
       this.openPdfReport({
         title: title,
-        subtitle: "هاتف المورد: " + ((sl.supplier && sl.supplier.phone) || "بدون هاتف"),
+        subtitle: "هاتف المورد: " + ((sl.supplier && sl.supplier.phone) || "بدون هاتف") + (perLabel ? (" • الفترة: " + perLabel) : " • كل الفترات"),
         summary: [
-          { label: "إجمالي التوريدات", value: num(t.totalPurchases || 0) + " ج.م" },
-          { label: "إجمالي المرتجعات", value: num(t.totalReturns || 0) + " ج.م" },
-          { label: "إجمالي المسدد", value: num(t.totalPaidAll || 0) + " ج.م" },
+          { label: isFilt ? "توريدات الفترة" : "إجمالي التوريدات", value: num(t.totalPurchases || 0) + " ج.م" },
+          { label: isFilt ? "مرتجعات الفترة" : "إجمالي المرتجعات", value: num(t.totalReturns || 0) + " ج.م" },
+          { label: isFilt ? "مسدد الفترة" : "إجمالي المسدد", value: num(t.totalPaidAll || 0) + " ج.م" },
           { label: t.balanceLabel || "الصافي", value: num(t.netBalance || 0) + " ج.م" }
         ],
         columns: cols,
         rows: rows,
-        filename: "supplier_ledger_" + sName
+        filename: "supplier_ledger_" + sName + fSuffix
       });
     },
     saveSupplierFromPage: async function(forceDup){
@@ -10240,36 +10490,44 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         }).join("") : '<div class="card" style="text-align:center;padding:24px" class="muted">لا يوجد موردين مطابقين للبحث</div>') + '</div>';
       } else if (state.manageSub === "supplierLedger" && state.supLedger){
         var sl = state.supLedger;
-        var stot = sl.totals || {};
         var rawEnt = sl.entries || [];
         var periods = sl.groupBy === "all" ? [] : Array.from(new Set(rawEnt.map(function(e){ return _mavro._supPeriodKey(e.date, sl.groupBy); }))).sort().reverse();
         var filtEnt = _mavro._getFilteredSupLedger();
+        var _isFilt = !!(sl.exactDate || sl.period || (sl.type && sl.type !== "all"));
+        var stot = _mavro._calcSupPeriodTotals(filtEnt, sl.totals, _isFilt) || {};
+        var _actPerBadge = sl.exactDate ? ("يوم " + _mavro._supPeriodLabel(sl.exactDate, "day")) : sl.period ? _mavro._supPeriodLabel(sl.period, sl.groupBy) : "";
         bodyHtml += '<div class="card" style="padding:11px;margin-bottom:10px">' +
           '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">' +
-            '<div><div style="font-weight:900;font-size:14.5px">📒 سجل المورد: '+esc((sl.supplier && sl.supplier.name) || "")+'</div><div class="muted" style="font-size:11px">📞 '+esc((sl.supplier && sl.supplier.phone) || "بدون هاتف")+'</div></div>' +
-            '<button type="button" class="btn-sm" style="padding:6px 10px;font-weight:900" onclick="_mavro.supBackToList()">← الموردين</button>' +
+            '<div><div style="font-weight:900;font-size:14.5px">📒 سجل المورد: '+esc((sl.supplier && sl.supplier.name) || "")+'</div><div class="muted" style="font-size:11px">📞 '+esc((sl.supplier && sl.supplier.phone) || "بدون هاتف")+(_actPerBadge ? ' • <span style="color:#60a5fa;font-weight:800">📅 '+esc(_actPerBadge)+'</span>' : '')+'</div></div>' +
+            '<button type="button" class="btn-sm" style="padding:6px 12px;font-weight:900;background:var(--sub);color:var(--txt);border:1px solid var(--brd)" onclick="_mavro.supBackToList()">← الموردين</button>' +
           '</div>' +
           '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:9px">' +
-            '<div style="background:var(--sub);border:1px solid var(--brd);border-radius:10px;padding:7px;text-align:center"><div class="muted" style="font-size:10px">إجمالي التوريدات</div><div style="font-weight:900;color:#60a5fa;font-size:13px">'+num(stot.totalPurchases || 0)+' ج.م</div></div>' +
-            '<div style="background:var(--sub);border:1px solid var(--brd);border-radius:10px;padding:7px;text-align:center"><div class="muted" style="font-size:10px">إجمالي المرتجعات</div><div style="font-weight:900;color:#fb7185;font-size:13px">'+num(stot.totalReturns || 0)+' ج.م</div></div>' +
-            '<div style="background:var(--sub);border:1px solid var(--brd);border-radius:10px;padding:7px;text-align:center"><div class="muted" style="font-size:10px">إجمالي المسدد</div><div style="font-weight:900;color:#10b981;font-size:13px">'+num(stot.totalPaidAll || 0)+' ج.م</div></div>' +
+            '<div style="background:var(--sub);border:1px solid var(--brd);border-radius:10px;padding:7px;text-align:center"><div class="muted" style="font-size:10px">'+(_isFilt ? 'توريدات الفترة' : 'إجمالي التوريدات')+'</div><div style="font-weight:900;color:#60a5fa;font-size:13px">'+num(stot.totalPurchases || 0)+' ج.م</div></div>' +
+            '<div style="background:var(--sub);border:1px solid var(--brd);border-radius:10px;padding:7px;text-align:center"><div class="muted" style="font-size:10px">'+(_isFilt ? 'مرتجعات الفترة' : 'إجمالي المرتجعات')+'</div><div style="font-weight:900;color:#fb7185;font-size:13px">'+num(stot.totalReturns || 0)+' ج.م</div></div>' +
+            '<div style="background:var(--sub);border:1px solid var(--brd);border-radius:10px;padding:7px;text-align:center"><div class="muted" style="font-size:10px">'+(_isFilt ? 'مسدد الفترة' : 'إجمالي المسدد')+'</div><div style="font-weight:900;color:#10b981;font-size:13px">'+num(stot.totalPaidAll || 0)+' ج.م</div></div>' +
             '<div style="background:var(--sub);border:1px solid var(--brd);border-radius:10px;padding:7px;text-align:center"><div class="muted" style="font-size:10px">'+esc(stot.balanceLabel || "الرصيد")+'</div><div style="font-weight:900;color:#f59e0b;font-size:13px">'+num(stot.netBalance || 0)+' ج.م</div></div>' +
           '</div>' +
           '<div style="display:flex;gap:6px">' +
-            '<button type="button" class="btn-sm btn-blue" style="flex:1;padding:9px;font-weight:900" onclick="_mavro.exportSupLedger(\'pdf\')">🖨️ طباعة / PDF</button>' +
-            '<button type="button" class="btn-sm" style="flex:1;background:#059669;color:#fff;padding:9px;font-weight:900" onclick="_mavro.exportSupLedger(\'xlsx\')">📊 تصدير Excel</button>' +
+            '<button type="button" class="btn-sm btn-blue" style="flex:1;padding:9px;font-weight:900" onclick="_mavro.exportSupLedger(\'pdf\')">🖨️ طباعة / PDF'+(_actPerBadge ? ' (الفترة)' : '')+'</button>' +
+            '<button type="button" class="btn-sm" style="flex:1;background:#059669;color:#fff;border:0;padding:9px;font-weight:900" onclick="_mavro.exportSupLedger(\'xlsx\')">📊 تصدير Excel'+(_actPerBadge ? ' (الفترة)' : '')+'</button>' +
           '</div>' +
         '</div>';
         bodyHtml += '<div class="card" style="padding:9px;margin-bottom:10px">' +
-          '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:7px">' +
+          '<div style="display:flex;gap:5px;flex-wrap:wrap;margin-bottom:7px;align-items:center">' +
             [["all","الكل"],["day","باليوم"],["month","بالشهر"],["year","بالسنة"]].map(function(g){
-              return '<button type="button" class="btn-sm '+(sl.groupBy===g[0]?'btn-blue':'')+'" style="flex:1;padding:6px 4px;font-size:11px;'+(sl.groupBy!==g[0]?'background:var(--sub);color:var(--txt);border:1px solid var(--brd)':'')+'" onclick="_mavro.supLedgerSetGroup(\''+g[0]+'\')">'+g[1]+'</button>';
+              var act = !sl.exactDate && sl.groupBy===g[0];
+              return '<button type="button" class="btn-sm '+(act?'btn-blue':'')+'" style="flex:1;padding:6px 4px;font-size:11px;'+(act?'':'background:var(--sub);color:var(--txt);border:1px solid var(--brd)')+'" onclick="_mavro.supLedgerSetGroup(\''+g[0]+'\')">'+g[1]+'</button>';
             }).join("") +
+            '<label style="position:relative;display:inline-flex;align-items:center;gap:4px;padding:6px 9px;border-radius:10px;font-size:11px;font-weight:900;cursor:pointer;white-space:nowrap;'+(sl.exactDate ? 'background:#2563eb;color:#fff;border:1px solid #60a5fa' : 'background:var(--sub);color:var(--txt);border:1px solid var(--brd)')+'">' +
+              '📅 ' + (sl.exactDate ? esc(sl.exactDate) : 'تقويم') +
+              '<input type="date" value="'+esc(sl.exactDate || "")+'" onchange="_mavro.supLedgerSetExactDate(this.value)" style="position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer;margin:0;padding:0;border:0">' +
+            '</label>' +
+            (sl.exactDate ? '<button type="button" class="btn-sm btn-rose" style="padding:5px 8px;font-size:11px" onclick="_mavro.supLedgerSetExactDate(\'\')" title="مسح التاريخ">✕</button>' : '') +
           '</div>' +
           '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px">' +
-            (periods.length ? '<select onchange="_mavro.supLedgerSetPeriod(this.value)" style="margin:0;padding:6px;font-size:11px"><option value="">كل الفترات ('+periods.length+')</option>' + periods.map(function(pk){ return '<option value="'+esc(pk)+'"'+(sl.period===pk?' selected':'')+'>'+esc(_mavro._supPeriodLabel(pk, sl.groupBy))+'</option>'; }).join("") + '</select>' : '') +
+            (!sl.exactDate && periods.length ? '<select onchange="_mavro.supLedgerSetPeriod(this.value)" style="margin:0;padding:6px;font-size:11px"><option value="">كل الفترات ('+periods.length+')</option>' + periods.map(function(pk){ return '<option value="'+esc(pk)+'"'+(sl.period===pk?' selected':'')+'>'+esc(_mavro._supPeriodLabel(pk, sl.groupBy))+'</option>'; }).join("") + '</select>' : '') +
             '<select onchange="_mavro.supLedgerSetType(this.value)" style="margin:0;padding:6px;font-size:11px"><option value="all"'+(sl.type==="all"?' selected':'')+'>كل الحركات</option><option value="purchase"'+(sl.type==="purchase"?' selected':'')+'>توريدات</option><option value="return"'+(sl.type==="return"?' selected':'')+'>مرتجعات</option><option value="payment"'+(sl.type==="payment"?' selected':'')+'>دفعات وسندات</option></select>' +
-            '<select onchange="_mavro.supLedgerSetSort(this.value)" style="margin:0;padding:6px;font-size:11px;'+(periods.length?'grid-column:span 2':'')+'"><option value="newest"'+(sl.sort==="newest"?' selected':'')+'>الأحدث أولاً</option><option value="oldest"'+(sl.sort==="oldest"?' selected':'')+'>الأقدم أولاً</option><option value="val_desc"'+(sl.sort==="val_desc"?' selected':'')+'>الأكبر قيمة</option><option value="val_asc"'+(sl.sort==="val_asc"?' selected':'')+'>الأقل قيمة</option></select>' +
+            '<select onchange="_mavro.supLedgerSetSort(this.value)" style="margin:0;padding:6px;font-size:11px;'+(!sl.exactDate && periods.length?'grid-column:span 2':'')+'"><option value="newest"'+(sl.sort==="newest"?' selected':'')+'>الأحدث أولاً</option><option value="oldest"'+(sl.sort==="oldest"?' selected':'')+'>الأقدم أولاً</option><option value="val_desc"'+(sl.sort==="val_desc"?' selected':'')+'>الأكبر قيمة</option><option value="val_asc"'+(sl.sort==="val_asc"?' selected':'')+'>الأقل قيمة</option></select>' +
           '</div>' +
         '</div>';
         if (sl.loading) {
@@ -10552,8 +10810,8 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       '</div></div>';
     } else if (state.pdfPreviewModal) {
       var _pm = state.pdfPreviewModal;
-      modalHtml = '<div class="modal-bg" onclick="if(event.target===this)_mavro.closePdfPreviewModal()"><div class="modal" onclick="event.stopPropagation()" style="max-height:88vh;display:flex;flex-direction:column;gap:8px">' +
-        '<div style="font-weight:900;font-size:14px;color:#60a5fa">📄 '+esc(_pm.title || "معاينة التقرير")+'</div>' +
+      modalHtml = '<div class="modal-bg" onclick="if(event.target===this)_mavro.closePdfPreviewModal()"><div class="modal modal-receipt-white" onclick="event.stopPropagation()" style="max-height:88vh;display:flex;flex-direction:column;gap:8px;background:#ffffff;color:#0f172a">' +
+        '<div style="font-weight:900;font-size:14.5px;color:#1d4ed8">📄 '+esc(_pm.title || "معاينة التقرير")+'</div>' +
         (_pm.subtitle ? '<div class="muted" style="font-size:11px">'+esc(_pm.subtitle)+'</div>' : '') +
         ((_pm.summary && _pm.summary.length) ? '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px">' + _pm.summary.map(function(s){ return '<div style="background:var(--sub);border:1px solid var(--brd);border-radius:8px;padding:6px;text-align:center"><div class="muted" style="font-size:10px">'+esc(s.label)+'</div><div style="font-weight:900;font-size:12px">'+esc(s.value)+'</div></div>'; }).join("") + '</div>' : '') +
         '<div style="overflow:auto;max-height:44vh;border:1px solid var(--brd);border-radius:10px">' +
@@ -10799,7 +11057,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var sTaxDel = String((state.settings && state.settings.taxId) || "").trim();
       var sLogoDel = String((state.settings && state.settings.logoData) || "").trim();
       var isDelRet = dm.status === "returned";
-      modalHtml = '<div class="modal-bg" onclick="_mavro.closeModals()"><div class="modal" style="background:#ffffff;color:#0f172a;border:2px solid #2563eb;max-height:92vh;display:flex;flex-direction:column;overflow:hidden;padding:14px" onclick="event.stopPropagation()">' +
+      modalHtml = '<div class="modal-bg" onclick="_mavro.closeModals()"><div class="modal modal-receipt-white" style="background:#ffffff;color:#0f172a;border:2px solid #2563eb;max-height:92vh;display:flex;flex-direction:column;overflow:hidden;padding:14px" onclick="event.stopPropagation()">' +
         buildMavroBrandPillHtml() +
         '<div class="row" style="margin-bottom:8px;flex-shrink:0;background:#0f172a;color:#ffffff;padding:9px 12px;border-radius:12px">' +
           '<strong style="font-size:13.5px;color:#ffffff">🛵 فاتورة طلبات وتوصيل</strong>' +
@@ -11052,7 +11310,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var saveAct = isPos ? "_mavro.posDownloadReceipt()" : "_mavro.downloadReceipt()";
       var zStyle = isPos ? "padding:8px;z-index:11500" : "padding:8px";
       var subVal = (rm.subtotal != null && Number(rm.subtotal) > 0) ? rm.subtotal : (Number(rm.total || 0) + Number(rm.discount || 0) - Number(rm.tax || 0));
-      return '<div class="modal-bg" style="'+zStyle+'" onclick="'+closeAct+'"><div class="modal" style="background:#ffffff;color:#0f172a;border:2px solid #cbd5e1;padding:10px 12px;max-height:92vh;display:flex;flex-direction:column;overflow:hidden" onclick="event.stopPropagation()">' +
+      return '<div class="modal-bg" style="'+zStyle+'" onclick="'+closeAct+'"><div class="modal modal-receipt-white" style="background:#ffffff;color:#0f172a;border:2px solid #cbd5e1;padding:10px 12px;max-height:92vh;display:flex;flex-direction:column;overflow:hidden" onclick="event.stopPropagation()">' +
         buildMavroBrandPillHtml() +
         '<div style="flex-shrink:0">' +
 
@@ -11222,7 +11480,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         (isModEnabled("invoices") ? '<button class="'+(state.tab==="invoices"?"active":"")+'" onclick="_mavro.setTab(\'invoices\')"><span class="ic">🧾</span>الفواتير</button>' : '') +
         ((isModEnabled("inventory") || isModEnabled("warehouses") || isModEnabled("trash")) ? '<button class="'+(state.tab==="inventory"?"active":"")+'" onclick="_mavro.setTab(\'inventory\')"><span class="ic">📦</span>المخازن</button>' : '') +
         ((isModEnabled("staff") || isModEnabled("shifts")) ? '<button class="'+(state.tab==="manage"?"active":"")+'" onclick="_mavro.setTab(\'manage\')"><span class="ic">⚙️</span>الإدارة</button>' : '') +
-      '</div>' + modalHtml + (state.notFoundBarcodeModal ? (
+      '</div>' + modalHtml + (state.exportBanner ? ('<div class="export-done-bar">' +'<div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px">' +'<div><div style="font-weight:900;font-size:12.5px;color:#10b981">'+esc(state.exportBanner.title || "✅ تم بنجاح")+'</div>' +(state.exportBanner.sub ? '<div class="muted" style="font-size:11px;margin-top:2px;word-break:break-word">'+esc(state.exportBanner.sub)+'</div>' : '') + '</div>' +'<button type="button" class="btn-sm" style="padding:3px 8px;font-size:11px" onclick="_mavro.closeExportBanner()">✕</button>' +'</div><div style="display:flex;gap:6px">' +'<button type="button" class="btn-sm btn-blue" style="flex:1;padding:7px 10px;font-size:11.5px;font-weight:900" onclick="_mavro.openLastExport()">'+(state.exportBanner.kind === "xlsx" ? '📂 فتح / مشاركة Excel' : '📄 فتح / إعادة الطباعة')+'</button>' +(state.exportBanner.kind === "pdf" && state.exportBanner.reportCfg ? '<button type="button" class="btn-sm" style="flex:1;background:#059669;color:#fff;border:0;padding:7px 10px;font-size:11.5px;font-weight:900" onclick="_mavro.openLastExportAsXlsx()">📊 فتح كـ Excel</button>' : '') +'</div></div>') : '') + (state.notFoundBarcodeModal ? (
       '<div class="modal-bg" style="z-index:11600;display:flex;align-items:center;justify-content:center;padding:16px" onclick="_mavro.closeNotFoundBarcodeModal()">' +
         '<div class="modal" onclick="event.stopPropagation()" style="max-width:380px;width:100%;text-align:center;padding:22px 18px;border-radius:20px">' +
           '<div style="width:58px;height:58px;margin:0 auto 12px;border-radius:18px;background:rgba(245,158,11,.15);border:1.5px solid rgba(245,158,11,.45);display:flex;align-items:center;justify-content:center;font-size:28px">📦</div>' +
@@ -12090,5 +12348,3 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </script>
 </body>
 </html>
-
-<!-- MAVRO-OTA-SIG:Rk87cmffcBgG3O-YYUNrSwmL1HNPac8IHrjqR4bKWDcW2tSBsqcJMFObZ-MLRugIfoCasZPjlsGNHzvVJygyAA -->
