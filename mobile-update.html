@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.344';
+  var BUNDLED_VER = '48.8.346';
   if (window.__MAVRO_OTA_ACTIVE__) {
     try {
       var _maxTid = setTimeout(function(){}, 0);
@@ -732,7 +732,7 @@ input::placeholder,textarea::placeholder{font-weight:400 !important;opacity:.62 
 }
 
 
-/* === IRONCLAD WHITE PAPER INVOICES & FULL-SYSTEM CONTRAST SAFEGUARD (v48.8.344) === */
+/* === IRONCLAD WHITE PAPER INVOICES & FULL-SYSTEM CONTRAST SAFEGUARD (v48.8.346) === */
 .modal.modal-receipt-white,
 body.light .modal.modal-receipt-white,
 body:not(.light) .modal.modal-receipt-white{
@@ -1154,7 +1154,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.344";
+const MAVRO_APP_VERSION = "48.8.346";
 
 // ═══ MAVRO Activity-Aware Smart Units & Composite Pack Engine (13 Activities) ═══
 const MAVRO_SMART_UNITS = (function(){
@@ -4834,6 +4834,25 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     closeStructuredDetail: function(){
       state.structuredDetailModal = null;
       render();
+    },
+    printStructuredDetailAsReceipt: function(){
+      var sdm = state.structuredDetailModal;
+      if (!sdm) return;
+      var parsed = parseStructuredDetails(sdm.details || "");
+      var store = (state.settings && state.settings.storeName) || "MAVRO SYSTEM";
+      var cur = (state.settings && state.settings.currency) || "ج.م";
+      var rowsHtml = (parsed.items || []).map(function(it){
+        return '<tr><td style="padding:6px;border:1px solid #cbd5e1;text-align:right;font-weight:700">'+esc(it.name)+'</td><td style="padding:6px;border:1px solid #cbd5e1;text-align:center;font-weight:900">'+esc(it.qty)+'</td><td style="padding:6px;border:1px solid #cbd5e1;text-align:center;font-weight:900">'+esc(it.price || "—")+'</td></tr>';
+      }).join("");
+      var fieldsHtml = (parsed.fields || []).map(function(fl){
+        return '<div style="display:flex;justify-content:space-between;padding:5px 0;border-bottom:1px dashed #cbd5e1;font-size:12px"><span>'+esc(fl.label)+':</span><strong>'+esc(fl.value)+'</strong></div>';
+      }).join("");
+      var h = '<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><title>'+esc(sdm.title || "فاتورة")+'</title><style>body{font-family:Tahoma,Arial,sans-serif;padding:18px;color:#0f172a;max-width:480px;margin:0 auto}table{width:100%;border-collapse:collapse;margin-top:10px;font-size:12px}th{background:#e2e8f0;padding:7px;border:1px solid #94a3b8;font-weight:900}</style></head><body>' +
+        '<div style="text-align:center;border-bottom:2px solid #0f172a;padding-bottom:8px;margin-bottom:10px"><h3 style="margin:0 0 3px">'+esc(store)+'</h3><div style="font-size:12px;font-weight:800">'+esc(sdm.title || "تفاصيل الفاتورة")+(sdm.subtitle ? (' ('+esc(sdm.subtitle)+')') : '')+'</div><div style="font-size:11px;color:#475569">'+esc(sdm.actor || "")+(sdm.createdAt ? (' • ' + dt(sdm.createdAt)) : '')+'</div></div>' +
+        fieldsHtml +
+        (rowsHtml ? '<table><thead><tr><th>الصنف</th><th>الكمية</th><th>المبلغ ('+esc(cur)+')</th></tr></thead><tbody>'+rowsHtml+'</tbody></table>' : '') +
+        '</body></html>';
+      printHtmlDocument(h, sdm.title || "فاتورة");
     },
     openPurPayModal: function(purId){
       var pr = (state.purchases || []).find(function(x){ return String(x.id) === String(purId); }) || state.purchaseDetailsModal;
@@ -11096,7 +11115,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               bodyHtml += '<div style="padding:6px 10px;border-radius:10px;background:rgba(37,99,235,.14);border:1px solid rgba(59,130,246,.3);font-size:11.5px;font-weight:900;color:var(--accent);display:flex;justify-content:space-between"><span>📅 '+esc(_mavro._supPeriodLabel(gk, sl.groupBy))+' ('+gIts.length+')</span><span>'+num(Math.abs(gTot))+' ج.م</span></div>';
             }
             var kAr = ev.kind === "purchase" ? "📦 فاتورة شراء" : ev.kind === "return" ? "↩️ مرتجع للمورد" : ev.method === "balance_credit" ? "المورد عليه" : ev.method === "balance_debit" ? "المورد له" : "💸 سند صرف";
-            var _slDetIdx = (window._mavroStructDetails = window._mavroStructDetails || []).length;
+            var _slDetIdx = (window.__mavroDetailStash = window.__mavroDetailStash || []).length;
             var _slParts = [
               "نوع الحركة: " + kAr,
               "المورد: " + ((sl.supplier && sl.supplier.name) || ""),
@@ -11106,7 +11125,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               ev.description ? ("البيان: " + String(ev.description)) : "",
               ev.notes ? ("ملاحظات: " + String(ev.notes)) : ""
             ].filter(Boolean);
-            window._mavroStructDetails.push({
+            window.__mavroDetailStash.push({
               title: "تفاصيل الحركة: " + kAr,
               subtitle: "المورد: " + ((sl.supplier && sl.supplier.name) || ""),
               actor: ev.username || "مدير النظام",
@@ -11900,7 +11919,6 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               '</div>' +
               (detClean ? (function(){
                 var _mp = parseStructuredDetails(detClean);
-                if (!_mp.isRich) return '<div class="muted" style="font-size:11.5px;line-height:1.5;padding-top:4px;border-top:1px dashed var(--brd)">'+esc(detClean)+'</div>';
                 window.__mavroDetailStash = window.__mavroDetailStash || [];
                 var _sIdx = window.__mavroDetailStash.length;
                 window.__mavroDetailStash.push({ title: act, subtitle: cleanDisplayRef(iaNum, iaKind), actor: who, approver: appr, createdAt: row.createdAt, details: detClean });
@@ -12215,7 +12233,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '<div style="min-width:0"><strong style="font-size:14.5px;color:var(--accent)">📋 '+esc(_sdm.title || "التفاصيل")+'</strong>' +
           (_sdm.subtitle ? ' <span class="badge b-blue" style="font-size:10.5px">'+esc(_sdm.subtitle)+'</span>' : '') +
           '<div class="muted" style="font-size:11px;margin-top:3px">' + (_sdm.actor ? ('👤 '+esc(_sdm.actor)) : '') + (_sdm.createdAt ? (' • 🕒 '+dt(_sdm.createdAt)) : '') + '</div></div>' +
-          '<button type="button" class="btn-sm btn-rose" style="flex-shrink:0" onclick="_mavro.closeStructuredDetail()">✕ إغلاق</button>' +
+          '<div style="display:flex;gap:5px;flex-shrink:0">' + (parseStructuredDetails(_sdm.details || "").items.length > 0 ? '<button type="button" class="btn-sm" style="background:#059669;color:#fff;border:0;font-weight:900" onclick="_mavro.printStructuredDetailAsReceipt()">🖨️ عرض كفاتورة</button>' : '') + '<button type="button" class="btn-sm btn-rose" onclick="_mavro.closeStructuredDetail()">✕ إغلاق</button></div>' +
         '</div>' +
         '<div style="overflow-y:auto">' + renderStructuredDetailHtml(_sdm.details) + '</div>' +
       '</div></div>';
@@ -13232,5 +13250,3 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </script>
 </body>
 </html>
-
-<!-- MAVRO-OTA-SIG:QtaD7VI5Ga3HspRJSvJQ4wUZECeh8bg0xmWMyczsQYURzaGjDK-UZhCFZxmwqmBgqVYQxHv3GWVsR2hVzddlDQ -->
