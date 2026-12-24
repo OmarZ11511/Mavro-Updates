@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.326';
+  var BUNDLED_VER = '48.8.327';
   if (window.__MAVRO_OTA_ACTIVE__) {
     try {
       var _maxTid = setTimeout(function(){}, 0);
@@ -1071,7 +1071,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.326";
+const MAVRO_APP_VERSION = "48.8.327";
 
 // ═══ MAVRO Activity-Aware Smart Units & Composite Pack Engine (13 Activities) ═══
 const MAVRO_SMART_UNITS = (function(){
@@ -11004,9 +11004,9 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     window.addEventListener("touchstart", _markScroll, { passive: true });
   } catch(e){}
   function _isUserScrolling(){ return (Date.now() - (window._mavroLastScrollTs || 0)) < 5000; }
-  setInterval(function(){ if(state.baseUrl && state.pairToken && state.user && !isUserTyping() && !_isUserScrolling() && !_hasOpenModal() && !(state.tab === "pos" && !state.posCamPaused)) { loadTab(state.tab, false); if (state.tab === "manage" && state.manageSub === "wallets" && window._mavro) window._mavro.loadWalletsFawry(true); } }, 15000);
+  setInterval(function(){ if(!document.hidden && !state.offline && state.baseUrl && state.pairToken && state.user && !isUserTyping() && !_isUserScrolling() && !_hasOpenModal() && !(state.tab === "pos" && !state.posCamPaused)) { loadTab(state.tab, false); if (state.tab === "manage" && state.manageSub === "wallets" && window._mavro) window._mavro.loadWalletsFawry(true); } }, 60000);
   setInterval(async function(){
-    if (!state.baseUrl || !state.pairToken || !state.user || state.offline) return;
+    if (document.hidden || !state.baseUrl || !state.pairToken || !state.user || state.offline) return;
     try {
       var ar = await api("/api/audit?take=20&_t=" + Date.now());
       if (ar && ar.ok && Array.isArray(ar.data) && ar.data.length) {
@@ -11032,8 +11032,8 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         state.lastAuditId = newestA.id;
       }
     } catch(e){}
-  }, 3000);
-  setInterval(function(){ if(state.offline && state.pairToken && state.user && !inFlight && !isUserTyping() && !_isUserScrolling() && !_hasOpenModal()) { if (state.offline && state.pairToken && Date.now() - lastBeaconCheck > 15000) { discoverFromCloudBeacon(false).then(function(){ loadTab(state.tab, false); }); } else { loadTab(state.tab, false); } } }, 6000);
+  }, 15000);
+  setInterval(function(){ if(!document.hidden && state.offline && state.pairToken && state.user && !inFlight && !isUserTyping() && !_isUserScrolling() && !_hasOpenModal()) { if (Date.now() - lastBeaconCheck > 20000) { discoverFromCloudBeacon(false).then(function(){ loadTab(state.tab, false); }); } else { loadTab(state.tab, false); } } }, 20000);
   try {
     window.addEventListener("online", function(){
       lastBeaconCheck = 0;
@@ -11353,23 +11353,24 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     window._mavro.dismissApkUpdate = function(){ state.apkUpdate = null; render(); };
   }
   try {
+    var _lastSoftOtaCheck = 0;
+    function _calmOtaCheck(delayMs){
+      if (Date.now() - _lastSoftOtaCheck < 120000) return;
+      _lastSoftOtaCheck = Date.now();
+      window.__mavroLastShaTs = 0;
+      setTimeout(function(){ checkApkUpdate(false); }, delayMs);
+    }
     document.addEventListener("visibilitychange", function(){
-      if (document.visibilityState === "visible") { window.__mavroLastShaTs = 0; setTimeout(function(){ checkApkUpdate(false); }, 500); }
+      if (document.visibilityState === "visible") _calmOtaCheck(800);
     });
-    window.addEventListener("online", function(){
-      window.__mavroLastShaTs = 0;
-      setTimeout(function(){ checkApkUpdate(false); }, 800);
-    });
-    window.addEventListener("focus", function(){
-      window.__mavroLastShaTs = 0;
-      setTimeout(function(){ checkApkUpdate(false); }, 600);
-    });
+    window.addEventListener("online", function(){ _calmOtaCheck(1200); });
+    window.addEventListener("focus", function(){ _calmOtaCheck(1000); });
   } catch(e){}
   setInterval(function(){
-    if (typeof navigator === "undefined" || navigator.onLine !== false) {
+    if (!document.hidden && (typeof navigator === "undefined" || navigator.onLine !== false)) {
       checkApkUpdate(false);
     }
-  }, 45000);
+  }, 5 * 60 * 1000);
   setTimeout(function(){ checkApkUpdate(false); }, 600);
 })();
 
@@ -11444,5 +11445,3 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </script>
 </body>
 </html>
-
-<!-- MAVRO-OTA-SIG:-s9HuRUBxshJ1b34oGRwqtr2BZ_S3VSIvNguBHex4eRxs0S5HWCeY8QWvP66pzJfGjlhoNCI6XvXZ8cG9hUiDw -->
