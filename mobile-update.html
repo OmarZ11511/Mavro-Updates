@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.346';
+  var BUNDLED_VER = '48.8.348';
   if (window.__MAVRO_OTA_ACTIVE__) {
     try {
       var _maxTid = setTimeout(function(){}, 0);
@@ -732,7 +732,7 @@ input::placeholder,textarea::placeholder{font-weight:400 !important;opacity:.62 
 }
 
 
-/* === IRONCLAD WHITE PAPER INVOICES & FULL-SYSTEM CONTRAST SAFEGUARD (v48.8.346) === */
+/* === IRONCLAD WHITE PAPER INVOICES & FULL-SYSTEM CONTRAST SAFEGUARD (v48.8.348) === */
 .modal.modal-receipt-white,
 body.light .modal.modal-receipt-white,
 body:not(.light) .modal.modal-receipt-white{
@@ -798,7 +798,7 @@ body:not(.light) .export-done-bar{background:#0f172a !important;color:#f1f5f9 !i
   body:not(.light) .subcard{border:1px solid #334155}
 
 
-/* BUG-069: High-contrast rose/close buttons in Light & Dark modes */
+/* BUG-069 + BUG-072: High-contrast rose buttons in Light & Dark modes + sleek Topbar Logout */
 body.light .btn-rose:disabled,
 body.light button.btn-rose[disabled] {
   background: #fecdd3 !important;
@@ -806,10 +806,18 @@ body.light button.btn-rose[disabled] {
   border: 1.5px solid #e11d48 !important;
   opacity: 1 !important;
 }
-body.light .btn-rose {
-  background: #fee2e2 !important;
-  color: #9f1239 !important;
-  border: 1px solid #f43f5e !important;
+body.light .btn-rose:not(:disabled) {
+  background: linear-gradient(135deg, #e11d48, #be123c) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255,255,255,0.22) !important;
+  box-shadow: 0 2px 8px rgba(225,29,72,0.28);
+}
+.topbar .btn-rose {
+  background: linear-gradient(135deg, #f43f5e, #be123c) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255,255,255,0.28) !important;
+  box-shadow: 0 3px 10px rgba(225,29,72,0.38) !important;
+  font-weight: 900 !important;
 }
 </style>
 </head>
@@ -1154,7 +1162,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.346";
+const MAVRO_APP_VERSION = "48.8.348";
 
 // ═══ MAVRO Activity-Aware Smart Units & Composite Pack Engine (13 Activities) ═══
 const MAVRO_SMART_UNITS = (function(){
@@ -5081,31 +5089,40 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           var isOpen = !!expMap[sKey];
           return '<div class="subcard" style="padding:0;overflow:hidden;margin-bottom:8px">' +
             '<button type="button" onclick="_mavro.togglePurSupplier(\''+escJs(sKey)+'\')" style="width:100%;display:flex;justify-content:space-between;align-items:center;gap:8px;padding:11px 12px;background:transparent;border:0;color:var(--txt);text-align:right;cursor:pointer">' +
-              '<div style="display:flex;align-items:center;gap:8px;min-width:0">' +
+              '<div style="display:flex;align-items:center;gap:8px;min-width:0;flex:1">' +
                 '<span style="display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:8px;background:rgba(59,130,246,.16);color:var(--accent);font-weight:900;font-size:13px;flex-shrink:0">'+(isOpen?'▾':'◂')+'</span>' +
-                '<div style="min-width:0"><strong style="font-size:13.5px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(grp.name)+'</strong><span class="muted" style="font-size:11px">'+(grp.items.length===1?'عملية واحدة':(grp.items.length+' عمليات'))+'</span></div>' +
+                '<div style="min-width:0;flex:1"><strong style="font-size:13.5px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(grp.name)+'</strong><div class="muted" style="font-size:10.5px;margin-top:2px;display:flex;align-items:center;gap:5px;flex-wrap:wrap"><span>'+(grp.items.length===1?'عملية واحدة':(grp.items.length+' عمليات'))+'</span><span>•</span><span>🕒 '+esc(dt(grp.items[0] && grp.items[0].createdAt))+'</span></div></div>' +
               '</div>' +
-              '<div style="text-align:left;flex-shrink:0"><strong style="font-size:13.5px;color:var(--green)">'+num(grp.total)+' '+esc(cur)+'</strong><div class="muted" style="font-size:10px">'+(isOpen?'إخفاء':'عرض العمليات')+'</div></div>' +
+              '<div style="text-align:left;flex-shrink:0"><strong style="font-size:13.5px;color:var(--green)">'+num(grp.total)+' '+esc(cur)+'</strong><div class="muted" style="font-size:10px;margin-top:1px">'+(isOpen?'إخفاء':'عرض العمليات')+'</div></div>' +
             '</button>' +
-            (isOpen ? '<div style="padding:8px 10px 10px;border-top:1px solid var(--brd);display:flex;flex-direction:column;gap:7px;background:rgba(148,163,184,.05)">' +
+            (isOpen ? '<div style="padding:8px 10px 10px;border-top:1px solid var(--brd);display:flex;flex-direction:column;gap:8px;background:rgba(148,163,184,.05)">' +
               grp.items.map(function(pr){
                 var isRet = pr.type === "return";
                 var tot = Number(pr.total || 0);
                 var rr = Number(pr.remainingAmount || 0);
                 var paidShow = Math.max(0, Number((tot - rr).toFixed(2)));
                 var isPaidFull = tot > 0 && paidShow >= tot - 0.01;
-                var firstIt = Array.isArray(pr.items) && pr.items[0] ? pr.items[0] : null;
-                var itLbl = firstIt ? (((firstIt.product && firstIt.product.name) || firstIt.productName || "صنف") + ' × ' + (firstIt.qty || 0)) : (isRet ? 'مرتجع مشتريات' : 'فاتورة توريد');
-                return '<div style="background:var(--card);border:1px solid var(--brd);border-radius:10px;padding:9px">' +
-                  '<div class="row" style="align-items:center;margin-bottom:6px">' +
-                    '<div style="min-width:0"><span class="badge '+(isRet?'b-rose':'b-green')+'" style="margin-left:5px">'+(isRet?'مرتجع':'توريد')+'</span><strong style="font-size:12.5px">'+esc(itLbl)+'</strong><div class="muted" style="font-size:10.5px;margin-top:2px">'+esc(dt(pr.createdAt))+'</div></div>' +
-                    '<strong style="font-size:13px;color:'+(isRet?'var(--rose)':'var(--green)')+';flex-shrink:0">'+num(tot)+' '+esc(cur)+'</strong>' +
+                var itArr = Array.isArray(pr.items) ? pr.items : [];
+                var firstIt = itArr[0] || null;
+                var firstNm = firstIt ? ((firstIt.product && firstIt.product.name) || firstIt.productName || "صنف") : (isRet ? 'مرتجع مشتريات' : 'فاتورة توريد');
+                var itLbl = itArr.length > 1 ? (firstNm + ' (+' + (itArr.length - 1) + ' أصناف)') : (firstIt ? (firstNm + ' × ' + (firstIt.qty || 0)) : firstNm);
+                return '<div style="background:var(--card);border:1px solid var(--brd);border-radius:12px;padding:10px;display:flex;flex-direction:column;gap:7px">' +
+                  '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px">' +
+                    '<div style="display:flex;align-items:center;gap:6px;min-width:0;flex:1">' +
+                      '<span class="badge '+(isRet?'b-rose':'b-green')+'" style="flex-shrink:0;padding:3px 8px;font-size:11px">'+(isRet?'مرتجع':'توريد')+'</span>' +
+                      '<strong style="font-size:12.5px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">'+esc(itLbl)+'</strong>' +
+                    '</div>' +
+                    '<strong style="font-size:13.5px;color:'+(isRet?'var(--rose)':'var(--green)')+';flex-shrink:0;white-space:nowrap">'+num(tot)+' '+esc(cur)+'</strong>' +
                   '</div>' +
-                  '<div style="display:flex;gap:5px;flex-wrap:wrap">' +
-                    '<button type="button" class="btn-sm btn-blue" style="flex:1;padding:6px 8px;font-size:11px;font-weight:900" onclick="_mavro.openPurchaseDetails(\''+escJs(pr.id)+'\')">📋 التفاصيل</button>' +
-                    '<button type="button" class="btn-sm" style="flex:1;padding:6px 8px;font-size:11px;font-weight:900;background:'+(isPaidFull?'#059669':'#d97706')+';color:#fff;border:0" onclick="_mavro.openPurPayModal(\''+escJs(pr.id)+'\')">'+(isPaidFull?'✅ حالة السداد':'💳 السداد')+'</button>' +
-                    '<button type="button" class="btn-sm" style="padding:6px 8px;font-size:11px;font-weight:900;background:#2563eb;color:#fff;border:0" onclick="_mavro.openPurEditModal(\''+escJs(pr.id)+'\')">✏️ تعديل</button>' +
-                    '<button type="button" class="btn-sm btn-rose" style="padding:6px 8px;font-size:11px;font-weight:900" onclick="_mavro.purDelete(\''+escJs(pr.id)+'\')">🗑️ حذف</button>' +
+                  '<div class="muted" style="font-size:11px;display:flex;align-items:center;justify-content:space-between;padding:4px 8px;border-radius:8px;background:var(--sub)">' +
+                    '<span>📅 '+esc(dt(pr.createdAt))+'</span>' +
+                    '<span style="font-weight:800;color:'+(isPaidFull?'var(--green)':'var(--amber)')+'">'+(isPaidFull?'✓ مسدد بالكامل':'⏳ متبقي '+num(rr))+'</span>' +
+                  '</div>' +
+                  '<div style="display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px">' +
+                    '<button type="button" class="btn-sm btn-blue" style="padding:7px 4px;font-size:11px;font-weight:900;white-space:nowrap;border-radius:9px" onclick="_mavro.openPurchaseDetails(\''+escJs(pr.id)+'\')">📋 تفاصيل</button>' +
+                    '<button type="button" class="btn-sm" style="padding:7px 4px;font-size:11px;font-weight:900;white-space:nowrap;border-radius:9px;background:'+(isPaidFull?'#059669':'#d97706')+';color:#fff;border:0" onclick="_mavro.openPurPayModal(\''+escJs(pr.id)+'\')">'+(isPaidFull?'✅ السداد':'💳 سداد')+'</button>' +
+                    '<button type="button" class="btn-sm" style="padding:7px 4px;font-size:11px;font-weight:900;white-space:nowrap;border-radius:9px;background:#2563eb;color:#fff;border:0" onclick="_mavro.openPurEditModal(\''+escJs(pr.id)+'\')">✏️ تعديل</button>' +
+                    '<button type="button" class="btn-sm btn-rose" style="padding:7px 4px;font-size:11px;font-weight:900;white-space:nowrap;border-radius:9px" onclick="_mavro.purDelete(\''+escJs(pr.id)+'\')">🗑️ حذف</button>' +
                   '</div>' +
                 '</div>';
               }).join("") +
@@ -13250,5 +13267,3 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </script>
 </body>
 </html>
-
-<!-- MAVRO-OTA-SIG:qFYC3Ng5xP_aEC7h5ejJY51-PNly61D_mXSEXEnStkwjg3xNcGYbmoZWEv9Urrihwzo_G2iZE9dPv65Cj6buBA -->
