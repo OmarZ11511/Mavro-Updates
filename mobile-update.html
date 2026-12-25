@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.398';
+  var BUNDLED_VER = '48.8.399';
   if (window.__MAVRO_OTA_ACTIVE__) {
     try {
       var _maxTid = setTimeout(function(){}, 0);
@@ -1340,7 +1340,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.398";
+const MAVRO_APP_VERSION = "48.8.399";
 
 // ═══ MAVRO Activity-Aware Smart Units & Composite Pack Engine (13 Activities) ═══
 const MAVRO_SMART_UNITS = (function(){
@@ -2927,6 +2927,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     } catch(_e){ return false; }
   }
 
+  var __fullSnapStartedAt = 0;
   async function prefetchFullSystemSnapshot(force){
     if (!state.baseUrl || !state.pairToken || !state.user) {
       if (force) toast("⚠️ يرجى الربط بجهاز الكمبيوتر وتسجيل الدخول أولاً");
@@ -2934,25 +2935,40 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     }
     if (state.offline && !force) return false;
     if (__fullSnapInFlight) {
-      if (force) {
-        state.fullSnapLoading = true;
-        render();
-        toast("⏳ جاري تحديث الداتا الآن...");
+      if (Date.now() - __fullSnapStartedAt > 7000) {
+        __fullSnapInFlight = false;
+        state.fullSnapLoading = false;
+      } else {
+        if (force) {
+          state.fullSnapLoading = true;
+          render();
+          toast("⏳ جاري تحديث قاعدة بيانات الهاتف...");
+        }
+        return false;
       }
-      return false;
     }
     if (!force && __lastFullSnapAt && (Date.now() - __lastFullSnapAt < 90000)) return false;
     __fullSnapInFlight = true;
+    __fullSnapStartedAt = Date.now();
     state.fullSnapLoading = Boolean(force);
+    var _safetyTimer = null;
     if (force) {
       render();
-      toast("⏳ جاري تحديث داتا خزينة الهاتف...");
+      toast("⏳ جاري تحديث قاعدة بيانات الهاتف...");
+      _safetyTimer = setTimeout(function(){
+        if (state.fullSnapLoading) {
+          state.fullSnapLoading = false;
+          __fullSnapInFlight = false;
+          if (!isUserTyping()) render();
+        }
+      }, 6200);
     }
     try {
       var ts = Date.now();
       var okCount = 0;
-      var jobs = [
-        api("/api/mobile-sync?tab=inventory&lowOnly=0&q=&_t=" + ts).then(function(ir){
+      var reqOpt = { timeoutMs: force ? 4600 : 6000 };
+      var coreJobs = [
+        api("/api/mobile-sync?tab=inventory&lowOnly=0&q=&_t=" + ts, reqOpt).then(function(ir){
           if (ir && ir.ok && ir.data) {
             okCount++;
             if (Array.isArray(ir.data.products)) state.products = ir.data.products;
@@ -2964,7 +2980,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             if (Array.isArray(ir.data.purchases) && window._mavro && window._mavro._setPurchasesSafe) window._mavro._setPurchasesSafe(ir.data.purchases, false);
           }
         }).catch(function(){}),
-        api("/api/mobile-sync?tab=invoices&_t=" + ts).then(function(vr){
+        api("/api/mobile-sync?tab=invoices&_t=" + ts, reqOpt).then(function(vr){
           if (vr && vr.ok && vr.data) {
             okCount++;
             if (Array.isArray(vr.data.invoices)) {
@@ -2982,7 +2998,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             if (Array.isArray(vr.data.deliveryDrivers)) state.deliveryDrivers = vr.data.deliveryDrivers;
           }
         }).catch(function(){}),
-        api("/api/mobile-sync?tab=manage&_t=" + ts).then(function(mr){
+        api("/api/mobile-sync?tab=manage&_t=" + ts, reqOpt).then(function(mr){
           if (mr && mr.ok && mr.data) {
             okCount++;
             if (Array.isArray(mr.data.employees)) state.employees = mr.data.employees;
@@ -2998,41 +3014,52 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             if (Array.isArray(mr.data.customCategories)) state.customCategories = mr.data.customCategories;
             if (Array.isArray(mr.data.hiddenCategories)) state.hiddenCategories = mr.data.hiddenCategories;
           }
-        }).catch(function(){}),
-        api("/api/customers?_t=" + ts).then(function(cr){
-          if (cr && cr.ok && Array.isArray(cr.data)) {
-            okCount++;
-            if (cr.data.length >= (state.customers || []).length) state.customers = cr.data;
-          }
         }).catch(function(){})
       ];
-      if (typeof isWalletsActive === "function" && isWalletsActive() && window._mavro && window._mavro.loadWalletsFawry) {
-        jobs.push(window._mavro.loadWalletsFawry(true).catch(function(){}));
-      }
-      if (typeof isRoutesActive === "function" && isRoutesActive() && window._mavro && window._mavro.loadRoutesData) {
-        jobs.push(window._mavro.loadRoutesData().catch(function(){}));
-      }
       await Promise.race([
-        Promise.all(jobs),
-        new Promise(function(resolve){ setTimeout(resolve, 12000); })
+        Promise.all(coreJobs),
+        new Promise(function(resolve){ setTimeout(resolve, force ? 5200 : 6800); })
       ]);
       if (okCount > 0) {
         __lastFullSnapAt = Date.now();
         state.fullSnapshotSavedAt = __lastFullSnapAt;
-        saveCache();
-        saveFullIdbSnapshot(true);
+        state.fullSnapLoading = false;
+        __fullSnapInFlight = false;
+        if (_safetyTimer) { clearTimeout(_safetyTimer); _safetyTimer = null; }
+        if (!isUserTyping()) render();
         if (force) {
-          toast("✅ تم تحديث داتا خزينة الهاتف (" + (state.products||[]).length + " صنف • " + (state.customers||[]).length + " عميل • " + (state.invoices||[]).length + " فاتورة)");
+          toast("✅ تم تحديث قاعدة بيانات الهاتف (" + (state.products||[]).length + " صنف • " + (state.customers||[]).length + " عميل • " + (state.invoices||[]).length + " فاتورة)");
         }
+        // Persist cache + IndexedDB and refresh optional Wallets/Routes silently without blocking UI
+        setTimeout(function(){
+          try { saveCache(); } catch(_e){}
+          try { saveFullIdbSnapshot(true); } catch(_e){}
+          var bgJobs = [];
+          if (typeof isWalletsActive === "function" && isWalletsActive() && window._mavro && window._mavro.loadWalletsFawry) {
+            bgJobs.push(window._mavro.loadWalletsFawry(true).catch(function(){}));
+          }
+          if (typeof isRoutesActive === "function" && isRoutesActive()) {
+            bgJobs.push(api("/api/routes?_t=" + Date.now(), { timeoutMs: 4500 }).then(function(rr){
+              if (rr && rr.ok && rr.data) {
+                state.routesData = rr.data;
+                try { localStorage.setItem("mavro_apk_routes_cache", JSON.stringify({ routesData: rr.data, savedAt: Date.now() })); } catch(_e){}
+              }
+            }).catch(function(){}));
+          }
+          if (bgJobs.length) {
+            Promise.all(bgJobs).then(function(){ try { saveFullIdbSnapshot(true); } catch(_e){} }).catch(function(){});
+          }
+        }, 40);
         return true;
       } else {
-        if (force) toast("⚠️ تعذر الاتصال بالكمبيوتر لتحديث الداتا — البيانات الحالية محفوظة على هاتفك");
+        if (force) toast("⚠️ تعذر الاتصال بالكمبيوتر لتحديث قاعدة بيانات الهاتف — البيانات الحالية محفوظة على هاتفك");
         return false;
       }
     } catch(_e){
-      if (force) toast("⚠️ تعذر تحديث داتا خزينة الهاتف — تأكد من الاتصال بالكمبيوتر");
+      if (force) toast("⚠️ تعذر تحديث قاعدة بيانات الهاتف — تأكد من الاتصال بالكمبيوتر");
       return false;
     } finally {
+      if (_safetyTimer) { clearTimeout(_safetyTimer); _safetyTimer = null; }
       __fullSnapInFlight = false;
       state.fullSnapLoading = false;
       if (!isUserTyping()) render();
@@ -13191,7 +13218,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         bodyHtml += '<div class="card" style="padding:11px 13px;margin-bottom:11px;border:1.5px solid '+(state.offline ? 'rgba(245,158,11,.45)' : 'rgba(16,185,129,.38)')+';background:'+(state.offline ? 'rgba(245,158,11,.08)' : 'rgba(16,185,129,.06)')+'">' +
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:nowrap">' +
             '<div style="min-width:0;flex:1">' +
-              '<div style="font-weight:900;font-size:13px;white-space:nowrap">💾 خزينة الهاتف</div>' +
+              '<div style="font-weight:900;font-size:13px;white-space:nowrap">💾 قاعدة بيانات الهاتف</div>' +
               '<div class="muted" style="font-size:10.8px;font-weight:800;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(state.offline ? '🟠' : '🟢')+' آخر تحديث: '+(_snapTimeStr ? '<span dir="ltr" style="font-variant-numeric:tabular-nums">'+esc(_snapTimeStr)+'</span>' : 'لم يُحدّث بعد')+'</div>' +
             '</div>' +
             '<button type="button" class="btn-sm" style="background:linear-gradient(135deg,#059669,#0d9488);color:#fff;padding:7px 11px;font-weight:900;font-size:11px;white-space:nowrap;flex-shrink:0" '+(state.fullSnapLoading?'disabled':'')+' onclick="_mavro.prefetchFullSystemSnapshot(true)">'+(state.fullSnapLoading ? '⏳ جاري التحديث...' : '⚡ تحديث الداتا')+'</button>' +
@@ -16284,4 +16311,4 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </body>
 </html>
 
-<!-- MAVRO-OTA-SIG:MpIiCzyeCenkIAHMfvjf9IKksiEf5OClQUmsRKG5YpoVKOkGyxCePS8GI9RL272LiZ54sCDmPudrOy8x2nmpBw -->
+<!-- MAVRO-OTA-SIG:B1ci8-09GLh6zY384YPHB-BgCcSSFCmnA__nE4MD4GENsIl8y0khjmvP8-y97VgTHq2hq__jnNDwf6c-usGJAw -->
