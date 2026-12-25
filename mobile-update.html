@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.393';
+  var BUNDLED_VER = '48.8.395';
   if (window.__MAVRO_OTA_ACTIVE__) {
     try {
       var _maxTid = setTimeout(function(){}, 0);
@@ -1336,7 +1336,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.393";
+const MAVRO_APP_VERSION = "48.8.395";
 
 // ═══ MAVRO Activity-Aware Smart Units & Composite Pack Engine (13 Activities) ═══
 const MAVRO_SMART_UNITS = (function(){
@@ -5049,6 +5049,60 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       state.routeDraftStops = (state.routeDraftStops || []).filter(function(_, i){ return i !== idx; });
       render();
     },
+    moveRouteStopMob: function(idx, dir){
+      var arr = (state.routeDraftStops || []).slice();
+      var to = idx + dir;
+      if (to < 0 || to >= arr.length) return;
+      var tmp = arr[idx]; arr[idx] = arr[to]; arr[to] = tmp;
+      state.routeDraftStops = arr;
+      render();
+    },
+    startEditRouteMob: function(routeId){
+      var rts = (state.routesData && Array.isArray(state.routesData.routes)) ? state.routesData.routes : [];
+      var rt = rts.find(function(x){ return String(x.id) === String(routeId); });
+      if (!rt) return;
+      state.routeEditingId = String(rt.id);
+      state.routeFormDraft = {
+        name: String(rt.name || ""),
+        dayOfWeek: String(rt.dayOfWeek || "يومي"),
+        repName: String(rt.repName || ""),
+        targetSales: rt.targetSales === -1 ? "-1" : (Number(rt.targetSales || 0) > 0 ? String(rt.targetSales) : ""),
+        targetCollection: rt.targetCollection === -1 ? "-1" : (Number(rt.targetCollection || 0) > 0 ? String(rt.targetCollection) : "")
+      };
+      state.routeDraftStops = Array.isArray(rt.stops) ? rt.stops.map(function(s){ return { customerId: s.customerId || "", customerName: s.customerName || "", phone: s.phone || "", address: s.address || "" }; }) : [];
+      state.routeCreateOpen = true;
+      render();
+      try { window.scrollTo({ top: 0, behavior: "smooth" }); } catch(e){}
+    },
+    cancelEditRouteMob: function(){
+      state.routeEditingId = "";
+      state.routeFormDraft = null;
+      state.routeDraftStops = [];
+      state.routeCustomTargetField = "";
+      state.routeCreateOpen = false;
+      render();
+    },
+    toggleRouteActiveMob: async function(routeId, nextActive){
+      var r = await api("/api/routes", { method: "POST", body: JSON.stringify({ action: "toggleRoute", id: routeId, active: Boolean(nextActive) }) });
+      if (r && r.ok) {
+        toast(nextActive ? "▶️ تم تفعيل خط السير" : "⏸️ تم إيقاف خط السير مؤقتاً");
+        window._mavro.loadRoutesData();
+      } else {
+        toast("⚠️ تعذر تحديث حالة الخط");
+      }
+    },
+    openPosForRouteStopMob: function(routeId, custId){
+      var rts = (state.routesData && Array.isArray(state.routesData.routes)) ? state.routesData.routes : [];
+      var rt = rts.find(function(x){ return String(x.id) === String(routeId); });
+      if (custId) state.posCustomerId = String(custId);
+      if (rt && rt.warehouseId) {
+        state.dispatchWarehouseId = String(rt.warehouseId);
+        try { localStorage.setItem("mavro_mob_dispatch_wh", String(rt.warehouseId)); } catch(e){}
+      }
+      state.tab = "pos";
+      render();
+      toast("🛒 تم تجهيز الكاشير للعميل" + (rt && rt.warehouseName ? (" من " + rt.warehouseName) : ""));
+    },
     saveRouteMob: async function(){
       var nmEl = document.getElementById("rtNameInp");
       var dayEl = document.getElementById("rtDaySel");
@@ -5063,10 +5117,12 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var whObj = (state.warehouses || []).find(function(w){ return String(w.id) === warehouseId; });
       var _tsVal = document.getElementById("rtTgtSales") ? String(document.getElementById("rtTgtSales").value || "") : "";
       var _tcVal = document.getElementById("rtTgtColl") ? String(document.getElementById("rtTgtColl").value || "") : "";
+      var isEdit = Boolean(state.routeEditingId);
       var r = await api("/api/routes", {
         method: "POST",
         body: JSON.stringify({
-          action: "createRoute",
+          action: isEdit ? "updateRoute" : "createRoute",
+          id: isEdit ? state.routeEditingId : undefined,
           name: name,
           dayOfWeek: dayOfWeek,
           repName: repName,
@@ -5078,9 +5134,12 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         })
       });
       if (r && r.ok) {
+        state.routeEditingId = "";
+        state.routeFormDraft = null;
         state.routeDraftStops = [];
+        state.routeCustomTargetField = "";
         state.routeCreateOpen = false;
-        toast("✅ تم حفظ خط السير بنجاح");
+        toast(isEdit ? "✅ تم حفظ تعديلات خط السير" : "✅ تم حفظ خط السير بنجاح");
         window._mavro.loadRoutesData();
       } else {
         toast((r && r.data && r.data.error) || "⚠️ تعذر حفظ خط السير");
@@ -5641,19 +5700,26 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         if (tcEl && Number(rp.defaultTargetCollection || 0) > 0) tcEl.value = String(rp.defaultTargetCollection);
       }
     },
-    onMobTargetSelect: async function(selId, val){
+    onMobTargetSelect: function(selId, val){
       if (val !== "__ADD_TARGET__") return;
       var el = document.getElementById(selId);
-      var raw = prompt("أدخل قيمة الهدف الجديد بالجنيه (مثال: 7500):");
-      var amt = Math.round(Number(toEnDigits(String(raw || "")).replace(/[^\d.]/g, "")));
-      if (!amt || amt <= 0) { if (el) el.value = ""; return; }
+      if (el) el.value = "";
+      state.routeCustomTargetField = selId;
+      render();
+      setTimeout(function(){ var ti = document.getElementById("rtCustomTgtInp"); if (ti) ti.focus(); }, 50);
+    },
+    saveCustomTargetMob: async function(){
+      var ti = document.getElementById("rtCustomTgtInp");
+      var selId = state.routeCustomTargetField || "rtTgtSales";
+      var amt = Math.round(Number(toEnDigits(String((ti && ti.value) || "")).replace(/[^\d.]/g, "")));
+      if (!amt || amt <= 0) { toast("⚠️ أدخل قيمة هدف صحيحة أكبر من صفر"); return; }
       var r = await api("/api/routes", { method: "POST", body: JSON.stringify({ action: "save_target", amount: amt }) });
       if (r && r.ok) {
+        state.routeCustomTargetField = "";
         toast("✅ تم إضافة الهدف (" + num(amt) + " ج.م)");
         await window._mavro.loadRoutesData();
-        setTimeout(function(){ var e2 = document.getElementById(selId); if (e2) e2.value = String(amt); }, 40);
+        setTimeout(function(){ var e2 = document.getElementById(selId); if (e2) e2.value = String(amt); }, 60);
       } else {
-        if (el) el.value = "";
         toast("⚠️ تعذر حفظ الهدف");
       }
     },
@@ -5667,62 +5733,148 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         toast("⚠️ تعذر حذف خط السير");
       }
     },
-    recordRouteVisitMob: async function(routeId, routeName, repName, customerId, customerName, outcome){
-      var amount = 0;
-      var note = "";
-      if (outcome === "collection" || outcome === "sale") {
-        var msg = outcome === "collection"
-          ? ('أدخل مبلغ التحصيل النقدي من "' + customerName + '" (سيُخصم من مديونيته ويُضاف للخزينة):')
-          : ('أدخل قيمة المبيعات للعميل "' + customerName + '" (اختياري):');
-        var raw = prompt(msg, "");
-        if (raw === null) return;
-        amount = Number(String(raw).trim() || "0");
-        if (!isFinite(amount) || amount < 0) { toast("⚠️ أدخل مبلغاً صحيحاً"); return; }
-        if (outcome === "collection" && amount <= 0) { toast("⚠️ أدخل مبلغ تحصيل أكبر من صفر"); return; }
-      } else {
-        var rawN = prompt('ملاحظة الزيارة للعميل "' + customerName + '" (اختياري):', "");
-        if (rawN === null) return;
-        note = String(rawN).trim();
+    captureVisitGpsMob: async function(){
+      if (!state.routeVisitModal) return;
+      state.routeVisitModal.gpsStatus = "loading";
+      state.routeVisitModal.gpsErr = "";
+      render();
+      var getPos = function(opts){
+        return new Promise(function(resolve){
+          if (!navigator || !navigator.geolocation) { resolve({ err: "unavailable" }); return; }
+          var done = false;
+          var tm = setTimeout(function(){ if (!done) { done = true; resolve({ err: "timeout" }); } }, (opts.timeout || 5000) + 500);
+          navigator.geolocation.getCurrentPosition(
+            function(p){ if (!done) { done = true; clearTimeout(tm); resolve({ pos: p }); } },
+            function(e){ if (!done) { done = true; clearTimeout(tm); resolve({ err: e && e.code === 1 ? "denied" : "failed" }); } },
+            opts
+          );
+        });
+      };
+      var res = await getPos({ enableHighAccuracy: true, timeout: 6000, maximumAge: 30000 });
+      if (!res.pos && res.err !== "denied") {
+        res = await getPos({ enableHighAccuracy: false, timeout: 4500, maximumAge: 60000 });
       }
-      var lat = null, lng = null;
-      try {
-        if (navigator && navigator.geolocation) {
-          var pos = await new Promise(function(resolve){
-            var tm = setTimeout(function(){ resolve(null); }, 2500);
-            navigator.geolocation.getCurrentPosition(
-              function(p){ clearTimeout(tm); resolve(p); },
-              function(){ clearTimeout(tm); resolve(null); },
-              { enableHighAccuracy: true, timeout: 2200, maximumAge: 60000 }
-            );
-          });
-          if (pos && pos.coords) {
-            lat = Number(pos.coords.latitude.toFixed(6));
-            lng = Number(pos.coords.longitude.toFixed(6));
-          }
-        }
-      } catch(e) {}
-      var r = await api("/api/routes", {
-        method: "POST",
-        body: JSON.stringify({
-          action: "recordVisit",
-          routeId: routeId,
-          routeName: routeName,
-          repName: repName,
-          customerId: customerId,
-          customerName: customerName,
-          outcome: outcome,
-          amount: amount,
-          note: note,
-          lat: lat,
-          lng: lng
-        })
-      });
-      if (r && r.ok) {
-        toast(outcome === "collection" ? ("✅ تم تحصيل " + num(amount) + " ج.م وتحديث الخزينة ورصيد العميل") : "✅ تم تسجيل الزيارة بالـ GPS بنجاح");
-        window._mavro.loadRoutesData();
-        if (outcome === "collection") { loadTab("home", true).catch(function(){}); }
+      if (!state.routeVisitModal) return;
+      if (res.pos && res.pos.coords) {
+        state.routeVisitModal.lat = Number(res.pos.coords.latitude.toFixed(6));
+        state.routeVisitModal.lng = Number(res.pos.coords.longitude.toFixed(6));
+        state.routeVisitModal.accuracy = res.pos.coords.accuracy ? Math.round(res.pos.coords.accuracy) : null;
+        state.routeVisitModal.gpsStatus = "ready";
+        state.routeVisitModal.gpsErr = "";
       } else {
+        state.routeVisitModal.gpsStatus = "error";
+        state.routeVisitModal.gpsErr = res.err === "denied"
+          ? "تم رفض إذن الموقع، يرجى تفعيل إذن الموقع للتطبيق من إعدادات الهاتف"
+          : "تعذر التقاط GPS حالياً، تأكد من تشغيل خدمة الموقع (Location) في الهاتف";
+      }
+      render();
+    },
+    recordRouteVisitMob: function(routeId, routeName, repName, customerId, customerName, outcome){
+      state.routeVisitModal = {
+        routeId: routeId,
+        routeName: routeName,
+        repName: repName,
+        customerId: customerId,
+        customerName: customerName,
+        outcome: outcome || "no_sale",
+        amount: "",
+        note: "",
+        lat: null,
+        lng: null,
+        accuracy: null,
+        gpsStatus: "loading",
+        gpsErr: "",
+        saving: false
+      };
+      render();
+      window._mavro.captureVisitGpsMob();
+    },
+    setRouteVisitOutcomeMob: function(out){
+      if (!state.routeVisitModal) return;
+      var aEl = document.getElementById("rvAmountInp");
+      var nEl = document.getElementById("rvNoteInp");
+      if (aEl) state.routeVisitModal.amount = aEl.value;
+      if (nEl) state.routeVisitModal.note = nEl.value;
+      state.routeVisitModal.outcome = out;
+      render();
+    },
+    closeRouteVisitModalMob: function(){
+      state.routeVisitModal = null;
+      render();
+    },
+    submitRouteVisitMob: async function(){
+      var m = state.routeVisitModal;
+      if (!m || m.saving) return;
+      var aEl = document.getElementById("rvAmountInp");
+      var nEl = document.getElementById("rvNoteInp");
+      var rawAmt = aEl ? toEnDigits(String(aEl.value || "")).trim() : String(m.amount || "").trim();
+      var note = nEl ? String(nEl.value || "").trim() : String(m.note || "").trim();
+      var amount = 0;
+      if (m.outcome === "collection" || m.outcome === "sale") {
+        amount = Number(rawAmt || "0");
+        if (!isFinite(amount) || amount < 0) { toast("⚠️ أدخل مبلغاً صحيحاً"); return; }
+        if (m.outcome === "collection" && amount <= 0) { toast("⚠️ أدخل مبلغ تحصيل أكبر من صفر"); return; }
+      }
+      m.saving = true;
+      render();
+      var payload = {
+        action: "recordVisit",
+        routeId: m.routeId,
+        routeName: m.routeName,
+        repName: m.repName,
+        customerId: m.customerId,
+        customerName: m.customerName,
+        outcome: m.outcome,
+        amount: amount,
+        note: note,
+        lat: m.lat,
+        lng: m.lng
+      };
+      if (state.offline) {
+        enqueueOfflineWrite("/api/routes", "POST", payload, "تسجيل زيارة: " + m.customerName);
+        state.routeVisitModal = null;
+        render();
+        toast("✅ تم حفظ الزيارة محلياً وستتم المزامنة تلقائياً عند الاتصال");
+        return;
+      }
+      var r = await api("/api/routes", { method: "POST", body: JSON.stringify(payload) });
+      if (r && r.ok) {
+        var outType = m.outcome;
+        var hasGps = m.lat != null && m.lng != null;
+        state.routeVisitModal = null;
+        render();
+        toast(outType === "collection" ? ("✅ تم تحصيل " + num(amount) + " ج.م وتحديث الخزينة ورصيد العميل") : (hasGps ? "✅ تم تسجيل الزيارة وموقع GPS بنجاح" : "✅ تم تسجيل الزيارة بنجاح"));
+        window._mavro.loadRoutesData();
+        if (outType === "collection") { loadTab("home", true).catch(function(){}); }
+      } else {
+        m.saving = false;
+        render();
         toast((r && r.data && r.data.error) || "⚠️ تعذر تسجيل الزيارة");
+      }
+    },
+    exportRouteVisitsXlsxMob: function(){
+      var _rd = state.routesData || {};
+      var vis = Array.isArray(_rd.visits) ? _rd.visits : [];
+      var dF = String(state.routeVisitDate || "").trim();
+      var rF = String(state.routeVisitRep || "الكل");
+      var oF = String(state.routeVisitOutcome || "الكل");
+      var list = vis.filter(function(v){
+        if (dF && String(v.createdAt || "").slice(0, 10) !== dF) return false;
+        if (rF !== "الكل" && String(v.repName || "") !== rF) return false;
+        if (oF !== "الكل" && String(v.outcome || "") !== oF) return false;
+        return true;
+      });
+      if (!list.length) { toast("⚠️ لا توجد زيارات مطابقة للتصدير"); return; }
+      var rows = [["التاريخ والوقت", "الخط", "المندوب", "العميل", "النتيجة", "المبلغ", "موقع GPS", "ملاحظات"]];
+      list.forEach(function(v){
+        var lbl = v.outcome === "collection" ? "تحصيل" : (v.outcome === "sale" ? "بيع" : (v.outcome === "closed" ? "مغلق" : "وصول GPS"));
+        var gps = (v.lat != null && v.lng != null) ? ("https://www.google.com/maps?q=" + v.lat + "," + v.lng) : "غير محدد";
+        rows.push([dt(v.createdAt), v.routeName || "", v.repName || "", v.customerName || "", lbl, Number(v.amount || 0), gps, v.note || ""]);
+      });
+      if (window._mavro && typeof window._mavro.exportXlsx === "function") {
+        window._mavro.exportXlsx("route_visits_" + new Date().toISOString().slice(0,10) + ".xlsx", "سجل الزيارات", rows);
+      } else {
+        toast("⚠️ التصدير غير متاح حالياً");
       }
     },
     loadPurchasesData: async function(forceRender){
@@ -12995,15 +13147,24 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         bodyHtml += _buildHomeLicenseBadgeHtml();
         bodyHtml += '<div class="card" style="padding:10px 13px;margin-bottom:11px"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap"><div style="min-width:0"><div style="font-weight:900;font-size:13px;white-space:nowrap">🚀 تحديثات التطبيق</div><div class="muted" dir="ltr" style="font-size:11px;font-weight:800;text-align:right">v'+MAVRO_APP_VERSION+'</div></div><button type="button" class="btn-sm btn-blue" style="padding:8px 14px;font-weight:900;white-space:nowrap;flex-shrink:0" onclick="_mavro.checkApkUpdate()">⚡ فحص التحديث</button></div></div>';
         var _snapAt = state.fullSnapshotSavedAt || state.routesCacheSavedAt || 0;
-        var _snapTimeStr = _snapAt ? new Date(_snapAt).toLocaleTimeString("en-GB", { hour: "2-digit", minute: "2-digit" }) : "لم تُلتقط بعد";
+        var _snapTimeStr = "";
+        if (_snapAt) {
+          var _sd = new Date(_snapAt);
+          var _dd = String(_sd.getDate()).padStart(2, "0");
+          var _mm = String(_sd.getMonth() + 1).padStart(2, "0");
+          var _yy = _sd.getFullYear();
+          var _hh = String(_sd.getHours()).padStart(2, "0");
+          var _mi = String(_sd.getMinutes()).padStart(2, "0");
+          _snapTimeStr = _dd + "/" + _mm + "/" + _yy + "  " + _hh + ":" + _mi;
+        }
         var _pendQCount = getOfflineQueue().length;
         bodyHtml += '<div class="card" style="padding:11px 13px;margin-bottom:11px;border:1.5px solid '+(state.offline ? 'rgba(245,158,11,.45)' : 'rgba(16,185,129,.38)')+';background:'+(state.offline ? 'rgba(245,158,11,.08)' : 'rgba(16,185,129,.06)')+'">' +
           '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:nowrap">' +
-            '<div style="min-width:0">' +
-              '<div style="font-weight:900;font-size:12.8px">💾 خزنة الأوفلاين الشاملة (كل الأقسام)</div>' +
-              '<div class="muted" style="font-size:10.8px;font-weight:800;margin-top:2px">'+(state.offline ? '🟠 يعمل أوفلاين من آخر لقطة' : '🟢 محمّلة وجاهزة 100% أوفلاين')+' • آخر لقطة: <span dir="ltr">'+esc(_snapTimeStr)+'</span></div>' +
+            '<div style="min-width:0;flex:1">' +
+              '<div style="font-weight:900;font-size:13px;white-space:nowrap">💾 خزينة الهاتف</div>' +
+              '<div class="muted" style="font-size:10.8px;font-weight:800;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">'+(state.offline ? '🟠' : '🟢')+' آخر تحديث: '+(_snapTimeStr ? '<span dir="ltr" style="font-variant-numeric:tabular-nums">'+esc(_snapTimeStr)+'</span>' : 'لم يُحدّث بعد')+'</div>' +
             '</div>' +
-            '<button type="button" class="btn-sm" style="background:linear-gradient(135deg,#059669,#0d9488);color:#fff;padding:7px 11px;font-weight:900;font-size:11px;white-space:nowrap;flex-shrink:0" '+(state.fullSnapLoading?'disabled':'')+' onclick="_mavro.prefetchFullSystemSnapshot(true)">'+(state.fullSnapLoading ? '⏳ جاري الالتقاط...' : '⚡ تحديث الكاش')+'</button>' +
+            '<button type="button" class="btn-sm" style="background:linear-gradient(135deg,#059669,#0d9488);color:#fff;padding:7px 11px;font-weight:900;font-size:11px;white-space:nowrap;flex-shrink:0" '+(state.fullSnapLoading?'disabled':'')+' onclick="_mavro.prefetchFullSystemSnapshot(true)">'+(state.fullSnapLoading ? '⏳ جاري التحديث...' : '⚡ تحديث الداتا')+'</button>' +
           '</div>' +
           '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:8px;font-size:10.5px;font-weight:800">' +
             '<span style="padding:2px 7px;border-radius:8px;background:var(--sub)">📦 '+((state.products||[]).length)+' صنف</span>' +
@@ -13040,8 +13201,16 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         var _whSt = state.warehouseStocks || {};
         var _custs = state.customers || [];
         var _dayFlt = state.routeDayFilter || "الكل";
+        var _rtSearch = String(state.routeSearch || "").trim().toLowerCase();
         var _daysAll = ["الكل","السبت","الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","يومي"];
-        var _rts = _rtsAll.filter(function(r){ return _dayFlt === "الكل" || String(r.dayOfWeek || "") === _dayFlt; });
+        var _rts = _rtsAll.filter(function(r){
+          if (_dayFlt !== "الكل" && String(r.dayOfWeek || "") !== _dayFlt) return false;
+          if (_rtSearch) {
+            var hay = (String(r.name||"") + " " + String(r.repName||"") + " " + String(r.warehouseName||"")).toLowerCase();
+            if (hay.indexOf(_rtSearch) === -1) return false;
+          }
+          return true;
+        });
         var _getVanUnits = function(wid){
           if (!wid || !_whSt[wid]) return 0;
           var tot = 0; Object.keys(_whSt[wid]).forEach(function(k){ tot += Math.max(0, Number(_whSt[wid][k] || 0)); }); return tot;
@@ -13115,42 +13284,49 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           }).join('') + '</div>' : '') +
         '</div>';
         bodyHtml += '<div style="display:flex;gap:8px;margin-bottom:8px">' +
-          '<button type="button" class="btn-sm btn-blue" style="flex:1;padding:10px;font-weight:900" onclick="state.routeCreateOpen=!state.routeCreateOpen;render()">'+(state.routeCreateOpen ? '✖️ إغلاق نموذج الإضافة' : '➕ إنشاء خط سير جديد')+'</button>' +
+          '<button type="button" class="btn-sm btn-blue" style="flex:1;padding:10px;font-weight:900" onclick="'+(state.routeCreateOpen ? '_mavro.cancelEditRouteMob()' : 'state.routeEditingId=\'\';state.routeFormDraft=null;state.routeDraftStops=[];state.routeCreateOpen=true;render()')+'">'+(state.routeCreateOpen ? '✖️ إغلاق النموذج' : '➕ إنشاء خط سير جديد')+'</button>' +
           '<button type="button" class="btn-sm" style="background:var(--sub);color:var(--txt);border:1px solid var(--brd);padding:10px 12px;font-weight:900;white-space:nowrap" onclick="_mavro.openRepsManagerMob()">👥 المناديب ('+_allRepsMob.length+')</button>' +
         '</div>';
-        bodyHtml += '<div style="display:flex;gap:5px;overflow-x:auto;padding-bottom:6px;margin-bottom:8px">' +
+        bodyHtml += '<div style="display:flex;gap:5px;overflow-x:auto;padding-bottom:6px;margin-bottom:6px">' +
           _daysAll.map(function(d){
             var act = _dayFlt === d;
             return '<button type="button" class="btn-sm" style="white-space:nowrap;padding:5px 10px;font-size:11px;font-weight:900;'+(act?'background:#2563eb;color:#fff':'background:var(--sub);color:var(--txt);border:1px solid var(--brd)')+'" onclick="state.routeDayFilter=\''+d+'\';render()">'+d+'</button>';
           }).join('') +
         '</div>';
+        bodyHtml += '<input class="inp" value="'+esc(state.routeSearch||"")+'" placeholder="🔍 ابحث باسم الخط أو المندوب أو السيارة..." oninput="state.routeSearch=this.value;var cards=document.querySelectorAll(\'[data-rt-card]\');var q=this.value.trim().toLowerCase();cards.forEach(function(c){c.style.display=(!q||c.getAttribute(\'data-rt-card\').indexOf(q)!==-1)?\'\':\'none\';});" style="margin-bottom:10px">';
         if (state.routeCreateOpen) {
           var _days = ["السبت","الأحد","الاثنين","الثلاثاء","الأربعاء","الخميس","الجمعة","يومي"];
-          bodyHtml += '<div class="card" style="border-color:rgba(37,99,235,.4);margin-bottom:10px">' +
-            '<div style="font-weight:900;font-size:13.5px;margin-bottom:8px;color:var(--accent)">➕ خط سير جديد</div>' +
-            '<input id="rtNameInp" class="inp" placeholder="اسم الخط (مثال: خط وسط البلد)" style="margin-bottom:7px">' +
+          var _fd = state.routeFormDraft || {};
+          var _isEdRt = Boolean(state.routeEditingId);
+          bodyHtml += '<div class="card" style="border-color:rgba(37,99,235,.45);margin-bottom:10px">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:8px">' +
+              '<div style="font-weight:900;font-size:13.5px;color:var(--accent)">'+(_isEdRt ? '✏️ تعديل خط السير' : '➕ خط سير جديد')+'</div>' +
+              (_isEdRt ? '<button type="button" class="btn-sm" style="padding:4px 9px;font-size:11px" onclick="_mavro.cancelEditRouteMob()">✖️ إلغاء</button>' : '') +
+            '</div>' +
+            '<input id="rtNameInp" class="inp" value="'+esc(_fd.name||"")+'" placeholder="اسم الخط (مثال: خط وسط البلد)" style="margin-bottom:7px">' +
             '<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:7px">' +
-              '<select id="rtDaySel" class="inp">' + _days.map(function(d){ return '<option value="'+d+'">'+d+'</option>'; }).join('') + '</select>' +
+              '<select id="rtDaySel" class="inp">' + _days.map(function(d){ return '<option value="'+d+'"'+(_fd.dayOfWeek===d?' selected':'')+'>'+d+'</option>'; }).join('') + '</select>' +
               '<select id="rtRepSel" class="inp" onchange="_mavro.onMobRepSelect(this.value)">' +
                 '<option value="">👤 اختر المندوب...</option>' +
-                _actRepsMob.map(function(rp){ return '<option value="'+esc(rp.name)+'">👤 '+esc(rp.name)+(rp.phone?' — '+esc(rp.phone):'')+'</option>'; }).join('') +
+                _actRepsMob.map(function(rp){ return '<option value="'+esc(rp.name)+'"'+(_fd.repName===rp.name?' selected':'')+'>👤 '+esc(rp.name)+(rp.phone?' — '+esc(rp.phone):'')+'</option>'; }).join('') +
                 '<option value="__MANAGE_REPS__">➕ إضافة / إدارة المناديب...</option>' +
               '</select>' +
             '</div>' +
             '<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:7px">' +
               '<select id="rtTgtSales" class="inp" onchange="_mavro.onMobTargetSelect(\'rtTgtSales\',this.value)">' +
                 '<option value="">🎯 هدف المبيعات</option>' +
-                '<option value="-1">🚫 لا (بدون مبيعات)</option>' +
-                _tgtPresetsMob.map(function(t){ return '<option value="'+t+'">'+num(t)+' ج.م</option>'; }).join('') +
+                '<option value="-1"'+(_fd.targetSales==="-1"?' selected':'')+'>🚫 لا (بدون مبيعات)</option>' +
+                _tgtPresetsMob.map(function(t){ return '<option value="'+t+'"'+(String(_fd.targetSales)===String(t)?' selected':'')+'>'+num(t)+' ج.م</option>'; }).join('') +
                 '<option value="__ADD_TARGET__">➕ إضافة هدف جديد</option>' +
               '</select>' +
               '<select id="rtTgtColl" class="inp" onchange="_mavro.onMobTargetSelect(\'rtTgtColl\',this.value)">' +
                 '<option value="">💰 هدف التحصيل</option>' +
-                '<option value="-1">🚫 لا (بدون تحصيل)</option>' +
-                _tgtPresetsMob.map(function(t){ return '<option value="'+t+'">'+num(t)+' ج.م</option>'; }).join('') +
+                '<option value="-1"'+(_fd.targetCollection==="-1"?' selected':'')+'>🚫 لا (بدون تحصيل)</option>' +
+                _tgtPresetsMob.map(function(t){ return '<option value="'+t+'"'+(String(_fd.targetCollection)===String(t)?' selected':'')+'>'+num(t)+' ج.م</option>'; }).join('') +
                 '<option value="__ADD_TARGET__">➕ إضافة هدف جديد</option>' +
               '</select>' +
             '</div>' +
+            (state.routeCustomTargetField ? '<div style="display:flex;gap:6px;margin-bottom:8px;padding:7px;border-radius:10px;background:var(--sub);border:1px solid rgba(16,185,129,.4)"><input id="rtCustomTgtInp" class="inp" type="text" inputmode="decimal" placeholder="قيمة الهدف الجديد (ج.م)..." style="flex:1"><button type="button" class="btn-sm" style="background:#059669;color:#fff;font-weight:900;white-space:nowrap" onclick="_mavro.saveCustomTargetMob()">💾 حفظ</button><button type="button" class="btn-sm" onclick="state.routeCustomTargetField=\'\';render()">✕</button></div>' : '') +
             '<div style="font-size:11px;font-weight:800;color:var(--mut);margin-bottom:4px">📍 وجهات الخط (العملاء المطلوب زيارتهم)</div>' +
             '<div style="display:flex;gap:6px;margin-bottom:8px">' +
               '<select id="rtStopSel" class="inp" style="flex:1"><option value="">اختر عميلاً لإضافته للخط</option>' +
@@ -13159,9 +13335,9 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               '<button type="button" class="btn-sm btn-blue" onclick="_mavro.addRouteStopMob()">➕ إضافة</button>' +
             '</div>' +
             (_draftStops.length ? '<div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px">' +
-              _draftStops.map(function(st, i){ return '<span class="badge b-blue" style="display:inline-flex;align-items:center;gap:4px">'+(i+1)+'. '+esc(st.customerName)+' <b style="color:#f87171;cursor:pointer" onclick="_mavro.removeRouteStopMob('+i+')">×</b></span>'; }).join('') +
+              _draftStops.map(function(st, i){ return '<span class="badge b-blue" style="display:inline-flex;align-items:center;gap:5px">'+(i+1)+'. '+esc(st.customerName)+(i>0?' <b style="cursor:pointer" onclick="_mavro.moveRouteStopMob('+i+',-1)">⬆️</b>':'')+(i<_draftStops.length-1?' <b style="cursor:pointer" onclick="_mavro.moveRouteStopMob('+i+',1)">⬇️</b>':'')+' <b style="color:#f87171;cursor:pointer" onclick="_mavro.removeRouteStopMob('+i+')">×</b></span>'; }).join('') +
             '</div>' : '') +
-            '<button type="button" class="btn-sm" style="width:100%;padding:10px;background:#059669;color:#fff;font-weight:900" onclick="_mavro.saveRouteMob()">💾 حفظ خط السير</button>' +
+            '<button type="button" class="btn-sm" style="width:100%;padding:10px;background:#059669;color:#fff;font-weight:900" onclick="_mavro.saveRouteMob()">'+(_isEdRt ? '💾 حفظ تعديلات خط السير' : '💾 حفظ خط السير')+'</button>' +
           '</div>';
         }
         if (!_rts.length) {
@@ -13174,13 +13350,19 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             var _done = _stps.filter(function(st){ return _visSet[String(st.customerId || st.customerName)]; }).length;
             var _pct = _stps.length ? Math.round((_done / _stps.length) * 100) : 0;
             var _vanU = _getVanUnits(rt.warehouseId);
-            bodyHtml += '<div class="card" style="margin-bottom:10px">' +
-              '<div class="row" style="align-items:flex-start;margin-bottom:6px">' +
-                '<div><div style="font-weight:900;font-size:14px">🗺️ '+esc(rt.name)+' <span class="badge b-blue">'+esc(rt.dayOfWeek)+'</span></div>' +
+            var _isPaused = rt.active === false;
+            var _rtHay = esc((String(rt.name||"") + " " + String(rt.repName||"") + " " + String(rt.warehouseName||"")).toLowerCase());
+            bodyHtml += '<div class="card" data-rt-card="'+_rtHay+'" style="margin-bottom:10px;'+(_isPaused?'opacity:.72;border-color:rgba(245,158,11,.4)':'')+'">' +
+              '<div class="row" style="align-items:flex-start;gap:6px;margin-bottom:6px">' +
+                '<div style="min-width:0;flex:1"><div style="font-weight:900;font-size:14px;display:flex;align-items:center;gap:5px;flex-wrap:wrap"><span>🗺️ '+esc(rt.name)+'</span><span class="badge b-blue">'+esc(rt.dayOfWeek)+'</span>'+(_isPaused?'<span class="badge" style="background:rgba(245,158,11,.2);color:#f59e0b">⏸️ متوقف</span>':'')+'</div>' +
                 '<div class="muted" style="font-size:11.5px;margin-top:3px">👤 '+esc(rt.repName)+(rt.warehouseName ? ' | 🚐 '+esc(rt.warehouseName)+' ('+num(_vanU)+' قطعة)' : '')+'</div>' +
                 ((Number(rt.targetSales||0)>0 || Number(rt.targetCollection||0)>0) ? '<div class="muted" style="font-size:11px;margin-top:2px">'+(Number(rt.targetSales||0)>0?'🎯 هدف البيع: '+num(rt.targetSales)+' ':'')+(Number(rt.targetCollection||0)>0?'💰 هدف التحصيل: '+num(rt.targetCollection):'')+'</div>' : '') +
                 '</div>' +
-                '<button type="button" class="btn-sm btn-rose" style="padding:4px 9px;font-size:11px" onclick="_mavro.deleteRouteMob(\''+escJs(rt.id)+'\',\''+escJs(rt.name)+'\')">🗑️</button>' +
+                '<div style="display:flex;gap:4px;shrink:0">' +
+                  '<button type="button" class="btn-sm" style="padding:4px 7px;font-size:11px;background:rgba(14,165,233,.15);color:#38bdf8" title="تعديل الخط" onclick="_mavro.startEditRouteMob(\''+escJs(rt.id)+'\')">✏️</button>' +
+                  '<button type="button" class="btn-sm" style="padding:4px 7px;font-size:11px;background:rgba(245,158,11,.15);color:#f59e0b" title="'+(_isPaused?'تفعيل':'إيقاف مؤقت')+'" onclick="_mavro.toggleRouteActiveMob(\''+escJs(rt.id)+'\','+(_isPaused?'true':'false')+')">'+(_isPaused?'▶️':'⏸️')+'</button>' +
+                  '<button type="button" class="btn-sm btn-rose" style="padding:4px 7px;font-size:11px" title="حذف" onclick="_mavro.deleteRouteMob(\''+escJs(rt.id)+'\',\''+escJs(rt.name)+'\')">🗑️</button>' +
+                '</div>' +
               '</div>' +
               '<div style="font-size:11px;color:var(--mut);margin-bottom:4px;display:flex;justify-content:space-between"><span>📍 إنجاز الزيارات اليوم ('+_done+' من '+_stps.length+')</span><strong style="color:#34d399">'+_pct+'%</strong></div>' +
               '<div style="height:6px;border-radius:99px;background:var(--sub);overflow:hidden;margin-bottom:8px"><div style="height:100%;width:'+_pct+'%;background:#10b981"></div></div>' +
@@ -13189,35 +13371,66 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
                 var _args = '\''+escJs(rt.id)+'\',\''+escJs(rt.name)+'\',\''+escJs(rt.repName)+'\',\''+escJs(st.customerId||'')+'\',\''+escJs(st.customerName)+'\'';
                 var _ph = String(st.phone || "").replace(/[^0-9]/g, "");
                 var _wa = _ph ? (_ph.indexOf("0") === 0 ? "2" + _ph : _ph) : "";
-                return '<div style="padding:8px;border-radius:12px;border:1px solid '+(_isV?'rgba(16,185,129,.4)':'var(--brd)')+';background:'+(_isV?'rgba(16,185,129,.08)':'var(--sub)')+';margin-bottom:6px">' +
-                  '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:5px">' +
+                return '<div style="padding:9px;border-radius:12px;border:1px solid '+(_isV?'rgba(16,185,129,.4)':'var(--brd)')+';background:'+(_isV?'rgba(16,185,129,.08)':'var(--sub)')+';margin-bottom:7px">' +
+                  '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:7px">' +
                     '<div style="font-weight:900;font-size:12.5px">'+(idx+1)+'. '+esc(st.customerName)+(_isV?' <span style="color:#34d399;font-size:11px">✓ زار اليوم</span>':'')+'</div>' +
-                    (_ph ? '<div style="display:flex;gap:5px"><a href="tel:'+_ph+'" style="text-decoration:none;font-size:13px">📞</a><a href="https://wa.me/'+_wa+'" target="_blank" style="text-decoration:none;font-size:13px">💬</a></div>' : '') +
+                    (_ph ? '<div style="display:flex;gap:8px"><a href="tel:'+_ph+'" style="text-decoration:none;font-size:14px">📞</a><a href="https://wa.me/'+_wa+'" target="_blank" style="text-decoration:none;font-size:14px">💬</a></div>' : '') +
                   '</div>' +
-                  '<div style="display:flex;gap:5px;flex-wrap:wrap">' +
-                    '<button type="button" class="btn-sm" style="background:#059669;color:#fff;padding:5px 9px;font-size:11px" onclick="_mavro.recordRouteVisitMob('+_args+',\'sale\')">✅ بيع</button>' +
-                    '<button type="button" class="btn-sm" style="background:#7c3aed;color:#fff;padding:5px 9px;font-size:11px" onclick="_mavro.recordRouteVisitMob('+_args+',\'collection\')">💰 تحصيل</button>' +
-                    '<button type="button" class="btn-sm" style="background:#2563eb;color:#fff;padding:5px 9px;font-size:11px" onclick="_mavro.recordRouteVisitMob('+_args+',\'no_sale\')">📍 وصول GPS</button>' +
-                    '<button type="button" class="btn-sm" style="background:var(--card);color:var(--txt);border:1px solid var(--brd);padding:5px 9px;font-size:11px" onclick="_mavro.recordRouteVisitMob('+_args+',\'closed\')">🔒 مغلق</button>' +
+                  '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin-bottom:5px">' +
+                    '<button type="button" class="btn-sm" style="background:#0284c7;color:#fff;padding:6px 4px;font-size:11px;font-weight:900;width:100%" onclick="_mavro.openPosForRouteStopMob(\''+escJs(rt.id)+'\',\''+escJs(st.customerId||'')+'\')">🛒 فاتورة كاشير</button>' +
+                    '<button type="button" class="btn-sm" style="background:#059669;color:#fff;padding:6px 4px;font-size:11px;font-weight:900;width:100%" onclick="_mavro.recordRouteVisitMob('+_args+',\'sale\')">✅ تسجيل بيع</button>' +
+                  '</div>' +
+                  '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px">' +
+                    '<button type="button" class="btn-sm" style="background:#7c3aed;color:#fff;padding:6px 4px;font-size:11px;font-weight:900;width:100%" onclick="_mavro.recordRouteVisitMob('+_args+',\'collection\')">💰 تحصيل</button>' +
+                    '<button type="button" class="btn-sm" style="background:#2563eb;color:#fff;padding:6px 4px;font-size:11px;font-weight:900;width:100%" onclick="_mavro.recordRouteVisitMob('+_args+',\'no_sale\')">📍 وصول GPS</button>' +
+                    '<button type="button" class="btn-sm" style="background:var(--card);color:var(--txt);border:1px solid var(--brd);padding:6px 4px;font-size:11px;font-weight:900;width:100%" onclick="_mavro.recordRouteVisitMob('+_args+',\'closed\')">🔒 مغلق</button>' +
                   '</div>' +
                 '</div>';
               }).join('') +
             '</div>';
           });
         }
-        if (_allVis.length) {
-          bodyHtml += '<div class="card"><div style="font-weight:900;font-size:13px;margin-bottom:8px;color:#fbbf24">📍 آخر الزيارات والتحصيلات ('+_allVis.length+')</div>' +
-            _allVis.slice(0, 25).map(function(v){
-              var _lbl = v.outcome === "collection" ? "💰 تحصيل" : (v.outcome === "sale" ? "✅ بيع" : (v.outcome === "closed" ? "🔒 مغلق" : "📍 وصول GPS"));
-              return '<div style="padding:7px 0;border-bottom:1px solid var(--brd);font-size:12px">' +
-                '<div class="row"><strong>'+esc(v.customerName)+'</strong><span class="badge '+(v.outcome==="collection"?"b-blue":"b-green")+'">'+_lbl+(Number(v.amount||0)>0?' '+num(v.amount)+' ج.م':'')+'</span></div>' +
-                '<div class="muted" style="font-size:11px;margin-top:2px;display:flex;justify-content:space-between;align-items:center"><span>'+esc(v.routeName)+' ('+esc(v.repName)+') • '+dt(v.createdAt)+'</span>' +
-                (v.lat!=null && v.lng!=null ? '<a href="https://www.google.com/maps?q='+v.lat+','+v.lng+'" target="_blank" style="color:#60a5fa;font-weight:900;text-decoration:none">🗺️ الخريطة</a>' : '') +
-                '</div>' +
-              '</div>';
-            }).join('') +
-          '</div>';
-        }
+        var _vDate = String(state.routeVisitDate || "");
+        var _vRep = String(state.routeVisitRep || "الكل");
+        var _vOut = String(state.routeVisitOutcome || "الكل");
+        var _visRepNames = Array.from(new Set(_allRepsMob.map(function(x){return String(x.name||"");}).concat(_allVis.map(function(v){return String(v.repName||"");})).filter(Boolean)));
+        var _filtVis = _allVis.filter(function(v){
+          if (_vDate && String(v.createdAt || "").slice(0, 10) !== _vDate) return false;
+          if (_vRep !== "الكل" && String(v.repName || "") !== _vRep) return false;
+          if (_vOut !== "الكل" && String(v.outcome || "") !== _vOut) return false;
+          return true;
+        });
+        bodyHtml += '<div class="card">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:8px;flex-wrap:wrap">' +
+            '<div style="font-weight:900;font-size:13px;color:var(--amber)">📍 سجل الزيارات والتحصيلات ('+_filtVis.length+')</div>' +
+            '<button type="button" class="btn-sm" style="background:#059669;color:#fff;padding:5px 9px;font-size:10.5px;font-weight:900" onclick="_mavro.exportRouteVisitsXlsxMob()">📊 تصدير Excel</button>' +
+          '</div>' +
+          '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:6px">' +
+            '<input type="date" class="inp" value="'+esc(_vDate)+'" onchange="state.routeVisitDate=this.value;render()" style="font-size:11px;padding:6px 8px">' +
+            '<select class="inp" onchange="state.routeVisitRep=this.value;render()" style="font-size:11px;padding:6px 8px"><option value="الكل">👤 كل المناديب</option>'+_visRepNames.map(function(rn){return '<option value="'+esc(rn)+'"'+(_vRep===rn?' selected':'')+'>'+esc(rn)+'</option>';}).join('')+'</select>' +
+          '</div>' +
+          '<div style="display:flex;gap:6px;margin-bottom:8px">' +
+            '<select class="inp" style="flex:1;font-size:11px;padding:6px 8px" onchange="state.routeVisitOutcome=this.value;render()">' +
+              '<option value="الكل"'+(_vOut==="الكل"?' selected':'')+'>كل النتائج</option>' +
+              '<option value="sale"'+(_vOut==="sale"?' selected':'')+'>✅ بيع</option>' +
+              '<option value="collection"'+(_vOut==="collection"?' selected':'')+'>💰 تحصيل</option>' +
+              '<option value="no_sale"'+(_vOut==="no_sale"?' selected':'')+'>📍 وصول GPS</option>' +
+              '<option value="closed"'+(_vOut==="closed"?' selected':'')+'>🔒 مغلق</option>' +
+            '</select>' +
+            ((_vDate || _vRep !== "الكل" || _vOut !== "الكل") ? '<button type="button" class="btn-sm" style="font-size:11px;white-space:nowrap" onclick="state.routeVisitDate=\'\';state.routeVisitRep=\'الكل\';state.routeVisitOutcome=\'الكل\';render()">مسح الفلتر</button>' : '') +
+          '</div>' +
+          (_filtVis.length ? _filtVis.slice(0, 35).map(function(v){
+            var _lbl = v.outcome === "collection" ? "💰 تحصيل" : (v.outcome === "sale" ? "✅ بيع" : (v.outcome === "closed" ? "🔒 مغلق" : "📍 وصول GPS"));
+            return '<div style="padding:8px 0;border-bottom:1px solid var(--brd);font-size:12px">' +
+              '<div class="row"><strong>'+esc(v.customerName)+'</strong><span class="badge '+(v.outcome==="collection"?"b-blue":"b-green")+'">'+_lbl+(Number(v.amount||0)>0?' '+num(v.amount)+' ج.م':'')+'</span></div>' +
+              (v.note ? '<div class="muted" style="font-size:11px;margin-top:2px">📝 '+esc(v.note)+'</div>' : '') +
+              '<div class="muted" style="font-size:11px;margin-top:3px;display:flex;justify-content:space-between;align-items:center;gap:6px">' +
+                '<span>'+esc(v.routeName)+' ('+esc(v.repName)+') • '+dt(v.createdAt)+'</span>' +
+                (v.lat!=null && v.lng!=null ? '<button type="button" class="btn-sm" style="background:rgba(37,99,235,.18);color:var(--accent);padding:3px 8px;font-size:10.5px;font-weight:900;white-space:nowrap" onclick="window.open(\'https://www.google.com/maps?q='+v.lat+','+v.lng+'\',\'_blank\')">🗺️ فتح الخريطة</button>' : '<span style="font-size:10px;opacity:.6">بدون GPS</span>') +
+              '</div>' +
+            '</div>';
+          }).join('') : '<div class="muted" style="text-align:center;padding:14px;font-size:12px">لا توجد زيارات مطابقة للفلتر</div>') +
+        '</div>';
       }
       if (state.manageSub === "shifts"){
         var _isAdmSh = state.user && (state.user.role === "admin" || state.user.role === "developer");
@@ -14940,6 +15153,44 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           }).join('') : '<div class="muted" style="text-align:center;padding:16px">لا يوجد مناديب مسجلون بعد</div>') +
         '</div>' +
       '</div></div>';
+    })() : '') + (state.routeVisitModal ? (function(){
+      var _vm = state.routeVisitModal;
+      var _needAmt = _vm.outcome === "sale" || _vm.outcome === "collection";
+      var _gpsCard = _vm.gpsStatus === "ready"
+        ? ('<div style="padding:10px;border-radius:12px;background:rgba(16,185,129,.12);border:1px solid rgba(16,185,129,.4);margin-bottom:10px">' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px;margin-bottom:6px">' +
+              '<strong style="font-size:12px;color:#10b981">🟢 تم التقاط موقع GPS بنجاح</strong>' +
+              '<button type="button" class="btn-sm" style="padding:3px 8px;font-size:10.5px" onclick="_mavro.captureVisitGpsMob()">🔄 تحديث</button>' +
+            '</div>' +
+            '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">' +
+              '<span dir="ltr" class="muted" style="font-size:11px;font-weight:800">'+_vm.lat+', '+_vm.lng+(_vm.accuracy?' (±'+_vm.accuracy+'م)':'')+'</span>' +
+              '<button type="button" class="btn-sm btn-blue" style="padding:4px 9px;font-size:11px;font-weight:900;white-space:nowrap" onclick="window.open(\'https://www.google.com/maps?q='+_vm.lat+','+_vm.lng+'\',\'_blank\')">🗺️ فتح الخريطة</button>' +
+            '</div>' +
+          '</div>')
+        : (_vm.gpsStatus === "loading"
+          ? '<div style="padding:10px;border-radius:12px;background:rgba(37,99,235,.12);border:1px solid rgba(37,99,235,.35);margin-bottom:10px;font-size:12px;font-weight:800;color:var(--accent)">🛰️ جاري تحديد موقعك عبر GPS تلقائياً...</div>'
+          : ('<div style="padding:10px;border-radius:12px;background:rgba(245,158,11,.12);border:1px solid rgba(245,158,11,.4);margin-bottom:10px">' +
+              '<div style="font-size:11.5px;font-weight:800;color:#f59e0b;margin-bottom:6px">⚠️ '+esc(_vm.gpsErr || "تعذر التقاط موقع GPS")+'</div>' +
+              '<button type="button" class="btn-sm" style="background:rgba(245,158,11,.2);color:#f59e0b;padding:4px 10px;font-size:11px;font-weight:900" onclick="_mavro.captureVisitGpsMob()">🔄 إعادة محاولة التقاط الموقع</button>' +
+            '</div>'));
+      return '<div class="modal-bg" style="z-index:260" onclick="if(event.target===this)_mavro.closeRouteVisitModalMob()">' +
+        '<div class="modal" style="max-width:460px">' +
+          '<div class="row" style="margin-bottom:10px;padding-bottom:8px;border-bottom:1px solid var(--brd)">' +
+            '<div><div style="font-weight:900;font-size:15px">📍 تسجيل زيارة عميل</div><div class="muted" style="font-size:11.5px;margin-top:2px">👤 '+esc(_vm.customerName)+' • '+esc(_vm.routeName)+'</div></div>' +
+            '<button type="button" class="btn-sm btn-rose" onclick="_mavro.closeRouteVisitModalMob()">✕</button>' +
+          '</div>' +
+          '<div style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;margin-bottom:10px">' +
+            '<button type="button" class="btn-sm" style="padding:8px 6px;font-size:12px;font-weight:900;'+(_vm.outcome==="sale"?'background:#059669;color:#fff':'background:var(--sub);color:var(--txt);border:1px solid var(--brd)')+'" onclick="_mavro.setRouteVisitOutcomeMob(\'sale\')">✅ بيع</button>' +
+            '<button type="button" class="btn-sm" style="padding:8px 6px;font-size:12px;font-weight:900;'+(_vm.outcome==="collection"?'background:#7c3aed;color:#fff':'background:var(--sub);color:var(--txt);border:1px solid var(--brd)')+'" onclick="_mavro.setRouteVisitOutcomeMob(\'collection\')">💰 تحصيل نقدي</button>' +
+            '<button type="button" class="btn-sm" style="padding:8px 6px;font-size:12px;font-weight:900;'+(_vm.outcome==="no_sale"?'background:#2563eb;color:#fff':'background:var(--sub);color:var(--txt);border:1px solid var(--brd)')+'" onclick="_mavro.setRouteVisitOutcomeMob(\'no_sale\')">📍 وصول GPS</button>' +
+            '<button type="button" class="btn-sm" style="padding:8px 6px;font-size:12px;font-weight:900;'+(_vm.outcome==="closed"?'background:#475569;color:#fff':'background:var(--sub);color:var(--txt);border:1px solid var(--brd)')+'" onclick="_mavro.setRouteVisitOutcomeMob(\'closed\')">🔒 المحل مغلق</button>' +
+          '</div>' +
+          _gpsCard +
+          (_needAmt ? '<div style="margin-bottom:8px"><label class="muted" style="font-size:11px;font-weight:800;display:block;margin-bottom:4px">'+(_vm.outcome==="collection"?'💰 مبلغ التحصيل النقدي (يُخصم من مديونية العميل ويُضاف للخزينة):':'🛒 قيمة المبيعات (اختياري):')+'</label><input id="rvAmountInp" class="inp" type="text" inputmode="decimal" value="'+esc(_vm.amount||"")+'" placeholder="أدخل المبلغ بالجنيه..."></div>' : '') +
+          '<div style="margin-bottom:12px"><label class="muted" style="font-size:11px;font-weight:800;display:block;margin-bottom:4px">📝 ملاحظة الزيارة (اختياري)</label><input id="rvNoteInp" class="inp" value="'+esc(_vm.note||"")+'" placeholder="اكتب أي ملاحظة عن الزيارة..."></div>' +
+          '<button type="button" class="btn-sm" style="width:100%;padding:11px;background:linear-gradient(135deg,#059669,#0d9488);color:#fff;font-weight:900;font-size:13.5px" '+(_vm.saving?'disabled':'')+' onclick="_mavro.submitRouteVisitMob()">'+(_vm.saving?'⏳ جاري الحفظ...':'✅ تأكيد وحفظ الزيارة')+'</button>' +
+        '</div>' +
+      '</div>';
     })() : '') + (state.structuredDetailModal ? (function(){
       var _sdm = state.structuredDetailModal;
       return '<div class="modal-bg" style="z-index:285" onclick="if(event.target===this)_mavro.closeStructuredDetail()"><div class="modal" style="max-width:460px;max-height:86vh;display:flex;flex-direction:column;gap:10px">' +
@@ -15181,6 +15432,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     }
     if (state.visaSettleModal) { _mavro.closeVisaSettleModal(); return; }
     if (state.whContentsModal) { _mavro.closeWhContents(); return; }
+    if (state.routeVisitModal) { _mavro.closeRouteVisitModalMob(); return; }
     if (state.structuredDetailModal) { _mavro.closeStructuredDetail(); return; }
     if (state.purCamOpen) { _mavro.closePurScanner(); return; }
     if (state.purchaseDetailsModal) { state.purchaseDetailsModal = null; render(); return; }
@@ -15546,6 +15798,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
   } catch(e){}
   function _isUserScrolling(){ return (Date.now() - (window._mavroLastScrollTs || 0)) < 5000; }
   setInterval(function(){ if(!document.hidden && !state.offline && state.baseUrl && state.pairToken && state.user && !isUserTyping() && !_isUserScrolling() && !_hasOpenModal() && !(state.tab === "pos" && !state.posCamPaused)) { loadTab(state.tab, false); if (state.tab === "manage" && state.manageSub === "wallets" && window._mavro) window._mavro.loadWalletsFawry(true); } }, 60000);
+  setInterval(function(){ if(!document.hidden && !state.offline && state.baseUrl && state.pairToken && state.user && !isUserTyping() && !_isUserScrolling() && !_hasOpenModal() && typeof prefetchFullSystemSnapshot === "function") { prefetchFullSystemSnapshot(false).catch(function(){}); } }, 300000);
   setInterval(async function(){
     if (document.hidden || !state.baseUrl || !state.pairToken || !state.user || state.offline) return;
     try {
@@ -16000,5 +16253,3 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </script>
 </body>
 </html>
-
-<!-- MAVRO-OTA-SIG:-SWBkv-y5rj5JYFPk6crqBYC8G5Y4S7JkKv0jg8q-qidNv6TEaLbtbc_uBUUqtdkKWOeSSrhPuGqZaASkcgNDw -->
