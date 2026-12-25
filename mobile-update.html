@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.374';
+  var BUNDLED_VER = '48.8.376';
   if (window.__MAVRO_OTA_ACTIVE__) {
     try {
       var _maxTid = setTimeout(function(){}, 0);
@@ -1168,7 +1168,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.374";
+const MAVRO_APP_VERSION = "48.8.376";
 
 // ═══ MAVRO Activity-Aware Smart Units & Composite Pack Engine (13 Activities) ═══
 const MAVRO_SMART_UNITS = (function(){
@@ -8284,6 +8284,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         var apBatches = (state.editModal && Array.isArray(state.editModal.batches) ? state.editModal.batches : []).filter(function(b){ return Number(b && b.qty || 0) > 0; }).map(function(b){ return { qty: Number(b.qty), expiry: String(b.expiry || "").trim(), batchCode: String(b.batchCode || "").trim() }; });
         var apExpiry = (document.getElementById("emPSingleExp") && document.getElementById("emPSingleExp").value || "").trim();
         var wasFromPurchases = Boolean(state.editModal && state.editModal.fromPurchases);
+        var wasFromWarehouse = Boolean(state.editModal && state.editModal.fromWarehouse);
         var pstock = _mavro.parseNum(document.getElementById("emPStock").value) || 0;
         var pmin = _mavro.parseNum(document.getElementById("emPMin").value) || 5;
         if (!pname || pprice <= 0) { if (btn) { btn.disabled = false; btn.textContent = "حفظ الصنف الجديد"; } return toast("أدخل اسم الصنف وسعر البيع"); }
@@ -8334,6 +8335,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             if (res.data && res.data.id) {
               state.products = (state.products || []).map(function(x){ return x.id === optId ? res.data : x; });
               if (wasFromPurchases && state.purForm) { state.purForm.productId = String(res.data.id); state.purForm.prodSearch = String(res.data.name || pname); state.purForm.cost = String(res.data.cost != null ? res.data.cost : finalCost); state.purForm.dismissNotFound = false; render(); }
+              if (wasFromWarehouse && state.whContentsModal) { state.whContentsModal.selectedProductId = String(res.data.id); state.whContentsModal.prodSearch = String(res.data.name || pname); state.whContentsModal.dropdownClosed = true; state.whContentsModal.dismissNotFound = false; render(); }
             }
             if (!res.queued) { loadTab("inventory", true); }
           } else if (res && res.data && res.data.error) {
@@ -10004,7 +10006,128 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     openWhContents: function(whId){
       var w = (state.warehouses || []).find(function(x){ return String(x.id) === String(whId); });
       if (!w) return;
-      state.whContentsModal = { warehouseId: w.id, warehouseName: w.name, search: "", queue: [] };
+      state.whContentsModal = { warehouseId: w.id, warehouseName: w.name, search: "", prodSearch: "", selectedProductId: "", qty: "", dropdownClosed: false, dismissNotFound: false, queue: [] };
+      render();
+    },
+    _buildWhMatchHtml: function(){
+      var m = state.whContentsModal;
+      if (!m) return '';
+      var prods = Array.isArray(state.products) ? state.products : [];
+      var selProd = m.selectedProductId ? prods.find(function(x){ return String(x.id) === String(m.selectedProductId); }) : null;
+      if (selProd) {
+        return '<div style="margin-top:4px;padding:7px 10px;border-radius:10px;background:rgba(5,150,105,.12);border:1px solid rgba(5,150,105,.35);font-size:12px;font-weight:800;display:flex;justify-content:space-between;align-items:center;gap:6px"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">✅ '+esc(selProd.name)+' (الإجمالي: '+num(selProd.stock)+')</span><button type="button" class="btn-sm" style="padding:3px 8px;background:var(--sub);color:var(--txt);flex-shrink:0" onclick="_mavro.whClearProduct()">تغيير</button></div>';
+      }
+      var qSearch = String(m.prodSearch || "").trim().toLowerCase();
+      if (!qSearch) return '';
+      var matchedProds = prods.filter(function(p){
+        return String(p.name || "").toLowerCase().indexOf(qSearch) !== -1 || String(p.barcode || "").toLowerCase().indexOf(qSearch) !== -1;
+      }).slice(0, 8);
+      if (matchedProds.length) {
+        if (m.dropdownClosed) return '';
+        return '<div style="margin-top:4px;border-radius:12px;background:var(--card);border:1.5px solid var(--accent);box-shadow:0 10px 24px rgba(15,23,42,.15);overflow:hidden">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 10px;background:var(--sub);border-bottom:1px solid var(--brd)">' +
+            '<span style="font-size:11.5px;font-weight:900;color:var(--accent)">🔎 أصناف مطابقة ('+matchedProds.length+')</span>' +
+            '<button type="button" onclick="_mavro.whCloseDropdown()" style="padding:2px 8px;border-radius:999px;border:1px solid var(--brd);background:var(--card);color:var(--txt);font-size:11px;font-weight:900;cursor:pointer">✕ إغلاق</button>' +
+          '</div>' +
+          '<div style="display:flex;flex-direction:column;gap:4px;padding:6px;max-height:170px;overflow-y:auto">' +
+            matchedProds.map(function(p){
+              return '<button type="button" onclick="_mavro.whSelectProduct(\''+escJs(p.id)+'\')" style="text-align:right;padding:8px 10px;border-radius:10px;background:var(--sub);border:1px solid var(--brd);color:var(--txt);cursor:pointer;display:flex;justify-content:space-between;align-items:center;font-size:12px;font-weight:800"><span>'+esc(p.name)+'</span><span class="muted" style="font-size:11px">رصيد: '+num(p.stock)+'</span></button>';
+            }).join("") +
+          '</div>' +
+        '</div>';
+      }
+      if (!m.dismissNotFound) {
+        return '<div style="margin-top:6px;padding:11px 12px;border-radius:14px;background:linear-gradient(135deg,rgba(245,158,11,.13),rgba(37,99,235,.09));border:1.5px solid rgba(245,158,11,.42);box-shadow:0 6px 18px rgba(15,23,42,.08)">' +
+          '<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:5px">' +
+            '<div style="font-size:12.5px;font-weight:900;color:var(--txt)">🔎 الصنف غير مسجل في المخزن</div>' +
+            '<button type="button" onclick="_mavro.whDismissNotFound()" style="width:26px;height:26px;border-radius:999px;border:1px solid var(--brd);background:var(--card);color:var(--txt);font-size:13px;font-weight:900;cursor:pointer;display:flex;align-items:center;justify-content:center;flex-shrink:0">✕</button>' +
+          '</div>' +
+          '<div class="muted" style="font-size:11.5px;margin-bottom:8px">لم يتم العثور على "<strong>'+esc(m.prodSearch)+'</strong>" — هل تريد إضافته كصنف جديد؟</div>' +
+          '<button type="button" class="btn-sm btn-blue" style="width:100%;padding:9px;border-radius:11px;font-weight:900;font-size:12.5px" onclick="_mavro.whQuickAddProduct()">➕ إضافة الصنف الآن</button>' +
+        '</div>';
+      }
+      return '';
+    },
+    _updateWhMatchUI: function(){
+      var box = document.getElementById("whContMatchBox");
+      if (box) box.innerHTML = _mavro._buildWhMatchHtml();
+    },
+    whSetProdSearch: function(val){
+      var m = state.whContentsModal;
+      if (!m) return;
+      var clean = toEnDigits(String(val || ""));
+      m.prodSearch = clean;
+      m.selectedProductId = "";
+      m.dropdownClosed = false;
+      m.dismissNotFound = false;
+      var q = clean.trim();
+      if (q) {
+        var exact = (state.products || []).find(function(p){
+          return String(p.barcode || "").trim() === q || String(p.name || "").trim().toLowerCase() === q.toLowerCase();
+        });
+        if (exact) {
+          m.selectedProductId = String(exact.id);
+          m.prodSearch = String(exact.name || q);
+          m.dropdownClosed = true;
+          var inp = document.getElementById("whContProdSearch");
+          if (inp) inp.value = m.prodSearch;
+        }
+      }
+      _mavro._updateWhMatchUI();
+    },
+    whSetQty: function(val){
+      var m = state.whContentsModal;
+      if (!m) return;
+      m.qty = toEnDigits(String(val || ""));
+    },
+    whSelectProduct: function(pid){
+      var m = state.whContentsModal;
+      if (!m) return;
+      var p = (state.products || []).find(function(x){ return String(x.id) === String(pid); });
+      if (!p) return;
+      m.selectedProductId = String(p.id);
+      m.prodSearch = String(p.name || "");
+      m.dropdownClosed = true;
+      m.dismissNotFound = false;
+      var inp = document.getElementById("whContProdSearch");
+      if (inp) inp.value = m.prodSearch;
+      _mavro._updateWhMatchUI();
+    },
+    whClearProduct: function(){
+      var m = state.whContentsModal;
+      if (!m) return;
+      m.selectedProductId = "";
+      m.prodSearch = "";
+      m.dropdownClosed = false;
+      m.dismissNotFound = false;
+      var inp = document.getElementById("whContProdSearch");
+      if (inp) { inp.value = ""; inp.focus(); }
+      _mavro._updateWhMatchUI();
+    },
+    whCloseDropdown: function(){
+      var m = state.whContentsModal;
+      if (!m) return;
+      m.dropdownClosed = true;
+      _mavro._updateWhMatchUI();
+    },
+    whDismissNotFound: function(){
+      var m = state.whContentsModal;
+      if (!m) return;
+      m.dismissNotFound = true;
+      _mavro._updateWhMatchUI();
+    },
+    whQuickAddProduct: function(){
+      var m = state.whContentsModal;
+      if (!m) return;
+      var q = String(m.prodSearch || "").trim();
+      var isDigits = /^\d{4,}$/.test(q);
+      state.editModal = {
+        kind: "addProduct",
+        fromWarehouse: true,
+        item: { id: "new", name: isDigits ? "" : q, barcode: isDigits ? q : "", category: "أصناف عامة", cost: "", price: "", price2: "", price3: "", stock: m.qty || "", minStock: "", expiry: "" },
+        batches: [],
+        dirtyBatches: false
+      };
       render();
     },
     addWhBatchItem: function(){
@@ -10154,9 +10277,27 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       if (e && e.preventDefault) e.preventDefault();
       var m = state.whContentsModal;
       if (!m || !m.warehouseId) return;
-      var pid = ((document.getElementById("whContProd")||{}).value||"").trim();
-      var q = Number(((document.getElementById("whContQty")||{}).value||""));
-      if (!pid) return toast("⚠️ اختر الصنف أولاً");
+      var pid = String(m.selectedProductId || "").trim();
+      var rawSearch = String(((document.getElementById("whContProdSearch")||{}).value || m.prodSearch || "")).trim();
+      if (!pid && rawSearch) {
+        var sq = rawSearch.toLowerCase();
+        var exact = (state.products || []).find(function(p){
+          return String(p.barcode || "").trim().toLowerCase() === sq || String(p.name || "").trim().toLowerCase() === sq;
+        });
+        if (exact) pid = String(exact.id);
+      }
+      if (!pid) {
+        if (rawSearch) {
+          m.prodSearch = rawSearch;
+          m.dismissNotFound = false;
+          _mavro._updateWhMatchUI();
+          return toast("⚠️ الصنف غير مسجل — اضغط «➕ إضافة الصنف الآن» أولاً");
+        }
+        return toast("⚠️ اختر الصنف أولاً");
+      }
+      var qRaw = toEnDigits(String(((document.getElementById("whContQty")||{}).value || m.qty || ""))).trim();
+      if (qRaw === "") return toast("⚠️ أدخل الكمية أولاً");
+      var q = Number(qRaw);
       if (!Number.isFinite(q) || q < 0) return toast("⚠️ أدخل كمية صحيحة (0 أو أكثر)");
       var r = await api("/api/warehouses", {
         method: "POST",
@@ -10164,7 +10305,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         body: JSON.stringify({ action: "setWarehouseProduct", warehouseId: m.warehouseId, productId: pid, qty: q })
       });
       if (!r || !r.ok || (r.data && r.data.error)) {
-        return toast((r && r.data && r.data.error) || "⛔ تعذر تحديث رصيد الصنف بالمخزن");
+        return toast((r && r.data && r.data.error) || "⛔ تعذر إضافة الصنف بالمخزن");
       }
       if (r.data && r.data.warehouseStocks) state.warehouseStocks = r.data.warehouseStocks;
       if (r.data && r.data.newTotalStock !== undefined) {
@@ -10172,10 +10313,14 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           return String(p.id) === String(pid) ? Object.assign({}, p, { stock: r.data.newTotalStock }) : p;
         });
       }
-      try { var qe = document.getElementById("whContQty"); if (qe) qe.value = ""; } catch(_e){}
+      m.selectedProductId = "";
+      m.prodSearch = "";
+      m.qty = "";
+      m.dropdownClosed = false;
+      m.dismissNotFound = false;
       saveCache();
       render();
-      toast("✅ تم حفظ رصيد الصنف داخل المخزن بنجاح");
+      toast("✅ تم إضافة الصنف داخل المخزن بنجاح");
     },
     removeWhProduct: async function(whId, pid, prodName){
       var ok = await mavroConfirm("إزالة الصنف من المخزن", "تصفير وإزالة «" + (prodName || "الصنف") + "» من هذا المخزن؟");
@@ -10394,15 +10539,102 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       toast("✅ تم تحويل " + num(amt) + " ج.م من الفيزا إلى الخزينة بنجاح");
       loadTab("home", true).catch(function(){});
     },
+    _getWhProdBal: function(pid, wid){
+      if (!pid || !wid) return 0;
+      var wm = state.warehouseStocks || {};
+      var pEntry = wm[pid];
+      if (pEntry && Object.keys(pEntry).length > 0) {
+        return Number(pEntry[wid] || 0);
+      }
+      var pr = (state.products || []).find(function(x){ return String(x.id) === String(pid); });
+      if (pr && pr.warehouseId && String(pr.warehouseId) === String(wid)) {
+        return Math.max(0, Number(pr.stock || 0));
+      }
+      return 0;
+    },
+    _isWhEmpty: function(wid){
+      if (!wid) return false;
+      var wm = state.warehouseStocks || {};
+      var keys = Object.keys(wm);
+      for (var i = 0; i < keys.length; i++) {
+        var ent = wm[keys[i]];
+        if (ent && Number(ent[wid] || 0) > 0) return false;
+      }
+      var assigned = (state.products || []).some(function(pr){
+        var hasExplicit = wm[pr.id] && Object.keys(wm[pr.id]).length > 0;
+        return !hasExplicit && pr.warehouseId && String(pr.warehouseId) === String(wid) && Number(pr.stock || 0) > 0;
+      });
+      return !assigned;
+    },
+    fillWhTransferAll: function(val){
+      var qe = document.getElementById("whTrQty");
+      if (qe) qe.value = String(val || "");
+      _mavro.updateWhTransferStatus();
+    },
+    updateWhTransferStatus: function(){
+      var box = document.getElementById("whTrStatusBox");
+      if (!box) return;
+      var pid = String((document.getElementById("whTrProd") && document.getElementById("whTrProd").value) || "").trim();
+      var fromId = String((document.getElementById("whTrFrom") && document.getElementById("whTrFrom").value) || "").trim();
+      var toId = String((document.getElementById("whTrTo") && document.getElementById("whTrTo").value) || "").trim();
+      var qtyRaw = String((document.getElementById("whTrQty") && document.getElementById("whTrQty").value) || "").trim();
+      var qty = _mavro.parseNum(qtyRaw);
+      if (!fromId && !pid) { box.innerHTML = ""; return; }
+      var fromWh = (state.warehouses || []).find(function(w){ return String(w.id) === String(fromId); });
+      var prod = (state.products || []).find(function(p){ return String(p.id) === String(pid); });
+      var fromName = (fromWh && fromWh.name) || "المخزن المصدر";
+      if (fromId && toId && fromId === toId) {
+        box.innerHTML = '<div style="padding:8px 10px;border-radius:10px;background:rgba(225,29,72,.12);border:1px solid rgba(225,29,72,.4);color:#e11d48;font-size:11.5px;font-weight:900">⛔ لا يمكن التحويل من وإلى نفس المخزن</div>';
+        return;
+      }
+      if (fromId && _mavro._isWhEmpty(fromId)) {
+        box.innerHTML = '<div style="padding:8px 10px;border-radius:10px;background:rgba(225,29,72,.12);border:1px solid rgba(225,29,72,.4);color:#e11d48;font-size:11.5px;font-weight:900">⛔ المخزن «'+esc(fromName)+'» فارغ تماماً ولا يحتوي على أي بضاعة للتحويل</div>';
+        return;
+      }
+      if (fromId && pid) {
+        var avail = _mavro._getWhProdBal(pid, fromId);
+        if (avail <= 0) {
+          box.innerHTML = '<div style="padding:8px 10px;border-radius:10px;background:rgba(225,29,72,.12);border:1px solid rgba(225,29,72,.4);color:#e11d48;font-size:11.5px;font-weight:900">⛔ الصنف «'+esc(prod ? prod.name : "")+'» غير موجود داخل مخزن «'+esc(fromName)+'» (الرصيد: 0)</div>';
+          return;
+        }
+        if (qtyRaw !== "" && qty > avail) {
+          box.innerHTML = '<div style="padding:8px 10px;border-radius:10px;background:rgba(225,29,72,.12);border:1px solid rgba(225,29,72,.4);color:#e11d48;font-size:11.5px;font-weight:900">⛔ الكمية المطلوبة ('+num(qty)+') أكبر من المتاح في «'+esc(fromName)+'» ('+num(avail)+' فقط)</div>';
+          return;
+        }
+        box.innerHTML = '<div style="padding:7px 10px;border-radius:10px;background:rgba(5,150,105,.12);border:1px solid rgba(5,150,105,.35);color:#059669;font-size:11.5px;font-weight:900;display:flex;justify-content:space-between;align-items:center;gap:6px"><span>📦 المتاح في «'+esc(fromName)+'»: '+num(avail)+'</span><button type="button" class="btn-sm btn-green" style="padding:3px 9px;font-size:11px" onclick="_mavro.fillWhTransferAll('+avail+')">الكل ('+num(avail)+')</button></div>';
+        return;
+      }
+      box.innerHTML = "";
+    },
     transferWarehouseStock: async function(e){
       if (e && e.preventDefault) e.preventDefault();
       var pid = String((document.getElementById("whTrProd") && document.getElementById("whTrProd").value) || "").trim();
       var fromId = String((document.getElementById("whTrFrom") && document.getElementById("whTrFrom").value) || "").trim();
       var toId = String((document.getElementById("whTrTo") && document.getElementById("whTrTo").value) || "").trim();
       var qty = _mavro.parseNum((document.getElementById("whTrQty") && document.getElementById("whTrQty").value) || "");
-      if (!pid || !fromId || !toId) return toast("⚠️ اختر الصنف والمخزن المصدر والمخزن الوجهة");
-      if (fromId === toId) return toast("⚠️ لا يمكن التحويل إلى نفس المخزن");
+      if (!pid || !fromId || !toId) return toast("⚠️ اختر الصنف والمخزن المصدر والمخزن الوجهة أولاً");
+      if (fromId === toId) {
+        showCenterAlert("تعذر التحويل", "⛔ لا يمكن التحويل من وإلى نفس المخزن");
+        return;
+      }
+      var fromWh = (state.warehouses || []).find(function(w){ return String(w.id) === String(fromId); });
+      var prod = (state.products || []).find(function(p){ return String(p.id) === String(pid); });
+      var fromName = (fromWh && fromWh.name) || "المخزن المصدر";
+      var prodName = (prod && prod.name) || "الصنف";
+      if (_mavro._isWhEmpty(fromId)) {
+        showCenterAlert("المخزن فارغ", "⛔ المخزن «" + fromName + "» فارغ تماماً ولا يحتوي على أي بضاعة للتحويل — أضف أصنافاً داخله أولاً");
+        return;
+      }
+      var avail = _mavro._getWhProdBal(pid, fromId);
+      if (avail <= 0) {
+        showCenterAlert("الصنف غير موجود بالمخزن", "⛔ الصنف «" + prodName + "» غير موجود داخل مخزن «" + fromName + "» (الرصيد: 0) — لا يمكن التحويل منه");
+        return;
+      }
       if (!qty || qty <= 0) return toast("⚠️ أدخل كمية صحيحة أكبر من الصفر");
+      if (qty > avail + 0.0005) {
+        showCenterAlert("الكمية غير متاحة", "⛔ الكمية المطلوبة (" + num(qty) + ") أكبر من الرصيد المتاح من «" + prodName + "» في مخزن «" + fromName + "» (" + num(avail) + " فقط)");
+        return;
+      }
       var btn = e && e.target && e.target.querySelector ? e.target.querySelector('button[type="submit"]') : null;
       if (btn) { btn.disabled = true; btn.textContent = "⏳ جاري التحويل..."; }
       var r = await api("/api/warehouses", {
@@ -10411,12 +10643,18 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         body: JSON.stringify({ action: "transferStock", productId: pid, fromWarehouseId: fromId, toWarehouseId: toId, qty: qty })
       });
       if (btn) { btn.disabled = false; btn.textContent = "🔄 تأكيد التحويل بين المخازن"; }
-      if (r && r.ok) {
+      if (r && r.ok && !r.queued && !(r.data && r.data.error)) {
+        if (r.data && r.data.warehouseStocks) state.warehouseStocks = r.data.warehouseStocks;
         try { var qEl = document.getElementById("whTrQty"); if (qEl) qEl.value = ""; } catch(_e){}
-        toast("✅ تم تحويل البضاعة بين المخازن بنجاح");
+        saveCache();
+        toast("✅ تم تحويل " + num(qty) + " من «" + prodName + "» بنجاح");
         loadTab("inventory", true);
+      } else if (r && r.queued) {
+        toast("⏳ لا يوجد اتصال حالياً — تعذر التحقق الفوري من رصيد المخزن على الكمبيوتر");
       } else {
-        toast((r && r.data && r.data.error) || "⚠️ تعذر التحويل بين المخازن");
+        var errMsg = (r && r.data && r.data.error) || "⛔ تعذر التحويل بين المخازن";
+        showCenterAlert("تعذر التحويل بين المخازن", errMsg);
+        toast(errMsg);
       }
     },
     deleteWarehouse: async function(id, name){
@@ -11481,18 +11719,19 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '<button type="submit" class="btn">إضافة المخزن</button></div></form>';
         if ((state.warehouses || []).length >= 2) {
           bodyHtml += '<form class="card" onsubmit="_mavro.transferWarehouseStock(event)"><strong>🔄 تحويل بضاعة بين المخازن</strong><div style="margin-top:9px;display:flex;flex-direction:column;gap:8px">' +
-            '<select id="whTrProd" class="inp" style="margin:0"><option value="">— اختر الصنف —</option>' +
-              (state.products || []).slice(0, 300).map(function(pr){ return '<option value="'+esc(pr.id)+'">'+esc(pr.name)+' (رصيد: '+num(pr.stock)+')</option>'; }).join('') +
+            '<select id="whTrProd" class="inp" style="margin:0" onchange="_mavro.updateWhTransferStatus()"><option value="">— اختر الصنف —</option>' +
+              (state.products || []).slice(0, 300).map(function(pr){ return '<option value="'+esc(pr.id)+'">'+esc(pr.name)+' (إجمالي: '+num(pr.stock)+')</option>'; }).join('') +
             '</select>' +
             '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
-              '<select id="whTrFrom" class="inp" style="margin:0"><option value="">📤 من مخزن</option>' +
+              '<select id="whTrFrom" class="inp" style="margin:0" onchange="_mavro.updateWhTransferStatus()"><option value="">📤 من مخزن</option>' +
                 (state.warehouses || []).map(function(w){ return '<option value="'+esc(w.id)+'">'+esc(w.name)+'</option>'; }).join('') +
               '</select>' +
-              '<select id="whTrTo" class="inp" style="margin:0"><option value="">📥 إلى مخزن</option>' +
+              '<select id="whTrTo" class="inp" style="margin:0" onchange="_mavro.updateWhTransferStatus()"><option value="">📥 إلى مخزن</option>' +
                 (state.warehouses || []).map(function(w){ return '<option value="'+esc(w.id)+'">'+esc(w.name)+'</option>'; }).join('') +
               '</select>' +
             '</div>' +
-            '<input id="whTrQty" type="text" inputmode="decimal" class="inp" style="margin:0" placeholder="الكمية المطلوب تحويلها..."/>' +
+            '<input id="whTrQty" type="text" inputmode="decimal" class="inp" style="margin:0" placeholder="الكمية المطلوب تحويلها..." oninput="_mavro.updateWhTransferStatus()"/>' +
+            '<div id="whTrStatusBox"></div>' +
             '<button type="submit" class="btn btn-blue">🔄 تأكيد التحويل بين المخازن</button>' +
           '</div></form>';
         }
@@ -12650,7 +12889,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '<div style="position:relative;margin-bottom:10px"><input id="emNewPw2" type="password" dir="auto" placeholder="تأكيد كلمة المرور الجديدة" style="margin-bottom:0;padding-left:42px"/><button type="button" onclick="_mavro.togglePw(\'emNewPw2\',this)" style="position:absolute;left:10px;top:50%;transform:translateY(-50%);background:none;border:none;font-size:17px;cursor:pointer;padding:4px">👁️</button></div>' +
           '<button type="submit" class="btn" style="background:linear-gradient(135deg,#d97706,#b45309)">✅ حفظ كلمة المرور الجديدة</button>';
       }
-      modalHtml = '<div class="modal-bg" onclick="_mavro.closeModals()"><form class="modal" oninput="_mavro.markModalDirty()" onsubmit="_mavro.submitEditModal(event)" onclick="event.stopPropagation()">' +
+      modalHtml = '<div class="modal-bg" style="z-index:280" onclick="_mavro.closeModals()"><form class="modal" oninput="_mavro.markModalDirty()" onsubmit="_mavro.submitEditModal(event)" onclick="event.stopPropagation()">' +
         '<div class="row" style="margin-bottom:12px"><strong style="font-size:15px">'+emTitle+'</strong><button type="button" class="btn-sm btn-rose" onclick="_mavro.closeModals()">✕ إغلاق</button></div>' +
         emBody + '</form></div>';
     } else if (state.otpModal) {
@@ -13273,26 +13512,12 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '<button type="button" class="btn-sm btn-green" style="padding:8px" onclick="_mavro.exportWhExcel(\''+escJs(_whId)+'\',\'الكل\')">📥 إكسيل هذا المخزن</button>' +
           '<label class="btn-sm btn-blue" style="padding:8px;text-align:center;cursor:pointer;display:block">📤 رفع إكسيل معدل<input type="file" accept=".xlsx,.xls,.csv" style="display:none" onchange="_mavro.uploadWhExcel(this,\''+escJs(_whId)+'\')"/></label>' +
         '</div>' +
-        '<form onsubmit="_mavro.saveWhProduct(event)" style="display:flex;flex-direction:column;gap:7px;padding:9px;border-radius:12px;background:var(--sub);border:1px solid var(--brd)">' +
-          '<strong style="font-size:12.5px">➕ إضافة أصناف دفعة واحدة داخل المخزن</strong>' +
-          '<select id="whContProd" class="inp" style="margin:0"><option value="">— اختر الصنف —</option>' +
-            (state.products || []).slice(0, 400).map(function(pr){
-              var _cur = (_map[pr.id] && _map[pr.id][_whId] !== undefined) ? Number(_map[pr.id][_whId] || 0) : 0;
-              return '<option value="'+esc(pr.id)+'">'+esc(pr.name)+' (بالمخزن: '+_cur+' | إجمالي: '+num(pr.stock)+')</option>';
-            }).join('') +
-          '</select>' +
-          '<div style="display:grid;grid-template-columns:1fr auto auto;gap:6px">' +
-            '<input id="whContQty" type="number" min="0" step="any" class="inp" style="margin:0" placeholder="الكمية"/>' +
-            '<button type="button" class="btn btn-blue" style="margin:0;padding:0 10px;font-size:12px" onclick="_mavro.addWhBatchItem()">➕ للقائمة</button>' +
-            '<button type="submit" class="btn btn-green" style="margin:0;padding:0 10px;font-size:12px">💾 فوري</button>' +
-          '</div>' +
-          (((_wm.queue || []).length) ? ('<div style="margin-top:4px;padding:7px;border-radius:10px;border:1px solid rgba(59,130,246,.35);display:flex;flex-direction:column;gap:5px">' +
-            '<div class="row"><strong style="font-size:11.5px;color:var(--accent)">📋 جاهز للحفظ ('+_wm.queue.length+')</strong><button type="button" class="btn-sm btn-rose" style="padding:2px 7px;font-size:10.5px" onclick="_mavro.clearWhBatchQueue()">مسح</button></div>' +
-            _wm.queue.map(function(qi){
-              return '<div class="row" style="font-size:11.5px;padding:3px 6px;border-radius:7px;background:rgba(15,23,42,.08)"><span>'+esc(qi.name)+'</span><div class="row" style="gap:5px"><span class="badge b-green">'+qi.qty+'</span><button type="button" style="border:none;background:none;color:#e11d48;font-weight:900;cursor:pointer" onclick="_mavro.removeWhBatchItem(\''+escJs(qi.productId)+'\')">✕</button></div></div>';
-            }).join('') +
-            '<button type="button" class="btn btn-green" style="margin:0;padding:8px;font-size:12px" onclick="_mavro.saveWhBatch()">💾 حفظ الكل دفعة واحدة ('+_wm.queue.length+' أصناف)</button>' +
-          '</div>') : '') +
+        '<form onsubmit="_mavro.saveWhProduct(event)" style="display:flex;flex-direction:column;gap:8px;padding:11px;border-radius:14px;background:var(--sub);border:1px solid var(--brd)">' +
+          '<strong style="font-size:13px;color:var(--txt)">➕ إضافة صنف داخل المخزن</strong>' +
+          '<input id="whContProdSearch" class="inp" style="margin:0" autocomplete="off" placeholder="🔍 ابحث باسم الصنف أو الباركود..." value="'+esc(_wm.prodSearch||"")+'" oninput="_mavro.whSetProdSearch(this.value)"/>' +
+          '<div id="whContMatchBox">' + _mavro._buildWhMatchHtml() + '</div>' +
+          '<input id="whContQty" type="text" inputmode="decimal" class="inp" style="margin:0" placeholder="الكمية في هذا المخزن..." value="'+esc(_wm.qty||"")+'" oninput="_mavro.whSetQty(this.value)"/>' +
+          '<button type="submit" class="btn btn-green" style="width:100%;margin:2px 0 0;padding:12px;border-radius:12px;font-size:13.5px;font-weight:900;background:linear-gradient(135deg,#059669,#0d9488);box-shadow:0 6px 18px rgba(5,150,105,.25)">➕ إضافة للمخزن</button>' +
         '</form>' +
         '<input id="whContSearch" class="inp" style="margin:0" placeholder="🔍 ابحث باسم الصنف أو الباركود داخل المخزن..." value="'+esc(_wm.search||"")+'" oninput="_mavro.setWhContentsSearch(this.value)"/>' +
         '<div style="overflow-y:auto;flex:1;display:flex;flex-direction:column;gap:6px;max-height:42vh">' +
@@ -14369,5 +14594,3 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </script>
 </body>
 </html>
-
-<!-- MAVRO-OTA-SIG:W6FXtJlbHRErrIfb4Ns1OuamchBrq3tRe_1MBspY6bLaq1SF__V8BsN4tJgye54ZeLAYpUlQtyWu0zHroJVgCQ -->
