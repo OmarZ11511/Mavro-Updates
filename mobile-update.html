@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.378';
+  var BUNDLED_VER = '48.8.379';
   if (window.__MAVRO_OTA_ACTIVE__) {
     try {
       var _maxTid = setTimeout(function(){}, 0);
@@ -823,6 +823,171 @@ body.light .btn-rose:not(:disabled) {
 }
 
 .badge{flex-shrink:0 !important}.inv-tile-ic{flex-shrink:0}.inv-tile>.row{flex:1;min-width:0}.inv-tile>.row>div:not(.inv-tile-ic){flex:1;min-width:0}.inv-tile>.badge{flex-shrink:0 !important;overflow:visible !important;text-overflow:clip !important;white-space:nowrap !important}
+
+/* ═══ MAVRO OBSIDIAN CHARCOAL LUXURY DARK THEME (v48.8.379 — Strictly Dark Mode Only) ═══ */
+:root{
+  --bg:#0B0C10;
+  --card:#14161D;
+  --sub:#1B1E27;
+  --inp:#101218;
+  --brd:rgba(255,255,255,.11);
+  --txt:#FAFAFA;
+  --mut:#C4CBD8;
+  --accent:#7DD3FC;
+  --cyan:#67E8F9;
+  --green:#4ADE80;
+  --amber:#FDE047;
+  --rose:#FDA4AF;
+  --gold:#FACC15;
+}
+html,body:not(.light){
+  background:radial-gradient(circle at 50% -15%,#1C1F2A 0%,#0E1016 42%,#090A0E 100%) fixed !important;
+  color:#FAFAFA !important;
+}
+body:not(.light) .topbar{
+  background:linear-gradient(180deg,#171922 0%,#0E1016 100%) !important;
+  color:#FAFAFA !important;
+  border-bottom:1.5px solid rgba(250,204,21,.36) !important;
+  box-shadow:0 12px 28px rgba(0,0,0,.62),inset 0 -1px 0 rgba(255,255,255,.06) !important;
+}
+body:not(.light) .topbar span,
+body:not(.light) .topbar strong{
+  color:#FAFAFA !important;
+}
+body:not(.light) .topbar #mSyncStatusText{
+  color:#D1D7E4 !important;
+}
+body:not(.light) .topbar .bell-btn{
+  background:rgba(255,255,255,.07) !important;
+  border:1px solid rgba(255,255,255,.16) !important;
+  color:#FAFAFA !important;
+}
+body:not(.light) .mavro-hero-card{
+  background:radial-gradient(circle at 88% 0%,rgba(250,204,21,.16) 0%,transparent 50%),linear-gradient(145deg,#1A1D27 0%,#12141C 62%,#0D0F15 100%) !important;
+  border:1.5px solid rgba(250,204,21,.40) !important;
+  box-shadow:0 14px 32px rgba(0,0,0,.55),inset 0 1px 0 rgba(255,255,255,.08) !important;
+}
+body:not(.light) .mavro-hero-card > div:last-child > div{
+  background:rgba(255,255,255,.05) !important;
+  border:1px solid rgba(255,255,255,.12) !important;
+}
+body:not(.light) .mavro-hero-card > div:last-child > div > div:first-child{
+  color:#D4DAE6 !important;
+}
+body:not(.light) .card:not(.card-colored),
+body:not(.light) .kpi,
+body:not(.light) .inv-tile,
+body:not(.light) .modal:not(.modal-receipt-white){
+  background:linear-gradient(160deg,#161922 0%,#11131A 100%) !important;
+  border:1px solid rgba(255,255,255,.11) !important;
+  color:#FAFAFA !important;
+  box-shadow:0 12px 28px rgba(0,0,0,.52),inset 0 1px 0 rgba(255,255,255,.05) !important;
+}
+body:not(.light) .subcard,
+body:not(.light) .audit-meta-box,
+body:not(.light) .audit-kv{
+  background:#1B1E28 !important;
+  border:1px solid rgba(255,255,255,.11) !important;
+  color:#FAFAFA !important;
+}
+body:not(.light) .muted{
+  color:#C4CBD8 !important;
+}
+body:not(.light) .pill{
+  background:#1B1E28 !important;
+  color:#F1F5F9 !important;
+  border:1px solid rgba(255,255,255,.16) !important;
+}
+body:not(.light) .pill.active{
+  background:linear-gradient(135deg,#252936 0%,#1B1F2B 100%) !important;
+  color:#FDE047 !important;
+  border:1.5px solid rgba(250,204,21,.72) !important;
+  box-shadow:0 6px 16px rgba(0,0,0,.45),0 0 0 1px rgba(250,204,21,.18) !important;
+}
+body:not(.light) .b-blue{
+  background:rgba(125,211,252,.14) !important;
+  color:#BAE6FD !important;
+  border:1px solid rgba(125,211,252,.36) !important;
+}
+body:not(.light) .b-green{
+  background:rgba(74,222,128,.16) !important;
+  color:#86EFAC !important;
+  border:1px solid rgba(74,222,128,.38) !important;
+}
+body:not(.light) .b-amber{
+  background:rgba(250,204,21,.16) !important;
+  color:#FEF08A !important;
+  border:1px solid rgba(250,204,21,.42) !important;
+}
+body:not(.light) .b-rose{
+  background:rgba(251,113,133,.18) !important;
+  color:#FECDD3 !important;
+  border:1px solid rgba(251,113,133,.40) !important;
+}
+body:not(.light) .btn-sm:not(.btn-blue):not(.btn-rose):not(.btn-red):not(.btn-amber):not(.btn-green){
+  background:#222633 !important;
+  color:#FAFAFA !important;
+  border:1px solid rgba(255,255,255,.18) !important;
+}
+body:not(.light) .btn-ghost{
+  background:#1F2330 !important;
+  color:#F8FAFC !important;
+  border:1px solid rgba(255,255,255,.18) !important;
+}
+body:not(.light) input:not([type="checkbox"]):not([type="radio"]),
+body:not(.light) select,
+body:not(.light) textarea{
+  background:#101218 !important;
+  color:#FAFAFA !important;
+  border:1.5px solid rgba(255,255,255,.16) !important;
+}
+body:not(.light) input:not([type="checkbox"]):not([type="radio"]):focus,
+body:not(.light) select:focus,
+body:not(.light) textarea:focus{
+  border-color:#FACC15 !important;
+  box-shadow:0 0 0 3px rgba(250,204,21,.18) !important;
+}
+body:not(.light) input::placeholder,
+body:not(.light) textarea::placeholder{
+  color:rgba(203,213,225,.48) !important;
+  font-weight:400 !important;
+}
+body:not(.light) .nav{
+  background:linear-gradient(180deg,#14161E 0%,#0B0C10 100%) !important;
+  border-top:1.5px solid rgba(250,204,21,.34) !important;
+  box-shadow:0 -10px 28px rgba(0,0,0,.65) !important;
+}
+body:not(.light) .nav button{
+  color:#D4DAE6 !important;
+}
+body:not(.light) .nav button.active{
+  color:#FDE047 !important;
+  background:rgba(250,204,21,.13) !important;
+  border:1.5px solid rgba(250,204,21,.56) !important;
+  box-shadow:0 6px 16px rgba(0,0,0,.45) !important;
+}
+body:not(.light) .toast,
+body:not(.light) .export-done-bar{
+  background:linear-gradient(135deg,#1B1E28,#12141B) !important;
+  color:#FAFAFA !important;
+  border:1.5px solid rgba(250,204,21,.48) !important;
+  box-shadow:0 16px 36px rgba(0,0,0,.72) !important;
+}
+body:not(.light) .center-screen{
+  background:radial-gradient(ellipse at 50% 0%,#1E212D 0%,#101218 48%,#08090C 100%) !important;
+}
+body:not(.light) .auth-card{
+  background:linear-gradient(168deg,#191C26 0%,#11131B 58%,#0C0E14 100%) !important;
+  border:1.5px solid rgba(250,204,21,.40) !important;
+  color:#FAFAFA !important;
+}
+body:not(.light) .auth-card .brand span{
+  color:#FDE047 !important;
+}
+body:not(.light) .auth-card .sub{
+  color:#CBD5E1 !important;
+}
+
 </style>
 </head>
 <body class="light">
@@ -1168,7 +1333,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.378";
+const MAVRO_APP_VERSION = "48.8.379";
 
 // ═══ MAVRO Activity-Aware Smart Units & Composite Pack Engine (13 Activities) ═══
 const MAVRO_SMART_UNITS = (function(){
@@ -14648,5 +14813,3 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </script>
 </body>
 </html>
-
-<!-- MAVRO-OTA-SIG:wLLKWy-kyM_co7w1EJjInhJFAUjyaaG0-nV7pPuAe9q3kgvVjKv1xZj0AnGtW1FPbj85S4i4uivtmHbXF08nAg -->
