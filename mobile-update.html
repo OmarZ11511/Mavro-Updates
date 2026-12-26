@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.424';
+  var BUNDLED_VER = '48.8.426';
   if (window.__MAVRO_OTA_ACTIVE__) {
     try {
       var _maxTid = setTimeout(function(){}, 0);
@@ -1349,7 +1349,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.424";
+const MAVRO_APP_VERSION = "48.8.427";
 
 function isPharmacyMob() {
   return String(state.activity || (state.settings && state.settings.activity) || "").trim().toLowerCase() === "pharmacy";
@@ -1998,8 +1998,9 @@ function buildPrintableReceiptHtml(inv){
         (stLogo ? '<img src="' + stLogo + '" alt="Logo"/>' : '') +
         '<h1>' + esc(stName) + '</h1>' +
         (stAddr ? '<div class="sub">' + esc(stAddr) + '</div>' : '') +
-        (stTax ? '<div class="sub">الرقم الضريبي: ' + esc(stTax) + '</div>' : '') +
-        '<div class="inv-badge">' + esc(docTitle + invNumBadge) + '</div>' +
+        (stTax
+          ? '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:3px;width:100%"><span class="sub" style="margin:0;white-space:nowrap">الرقم الضريبي: ' + esc(stTax) + '</span><span class="inv-badge" style="margin:0;white-space:nowrap">' + esc(docTitle + invNumBadge) + '</span></div>'
+          : '<div class="inv-badge">' + esc(docTitle + invNumBadge) + '</div>') +
         '<div style="margin-top:4px"><span style="display:inline-block;padding:2px 9px;border-radius:99px;font-weight:900;font-size:' + (is50 ? '8px' : '10px') + ';border:1.2px solid ' + (wCancelled ? '#dc2626;color:#b91c1c;background:#fef2f2' : '#059669;color:#047857;background:#ecfdf5') + '">' + (wCancelled ? 'عملية ملغاة' : 'عملية ناجحة') + '</span></div>' +
       '</div>' +
       '<div style="border-bottom:1px dashed #64748b;padding-bottom:5px;margin-bottom:5px;line-height:1.6">' +
@@ -2022,8 +2023,9 @@ function buildPrintableReceiptHtml(inv){
       (stLogo ? '<img src="' + stLogo + '" alt="Logo"/>' : '') +
       '<h1>' + esc(stName) + '</h1>' +
       (stAddr ? '<div class="sub">' + esc(stAddr) + '</div>' : '') +
-      (stTax ? '<div class="sub">الرقم الضريبي: ' + esc(stTax) + '</div>' : '') +
-      '<div class="inv-badge">' + esc(docTitle + invNumBadge) + '</div>' +
+      (stTax
+        ? '<div style="display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:3px;width:100%"><span class="sub" style="margin:0;white-space:nowrap">الرقم الضريبي: ' + esc(stTax) + '</span><span class="inv-badge" style="margin:0;white-space:nowrap">' + esc(docTitle + invNumBadge) + '</span></div>'
+        : '<div class="inv-badge">' + esc(docTitle + invNumBadge) + '</div>') +
     '</div>' +
     '<div class="meta">' +
       '<div class="tot-row"><span>' + esc(dt(inv.createdAt || new Date().toISOString())) + '</span><strong>' + esc(payLbl) + '</strong></div>' +
@@ -2456,7 +2458,7 @@ function renderThermalReceiptBase64(inv, paperWidthMm){
       if (typeof cached.walletsVisible === "boolean") state.walletsVisible = cached.walletsVisible;
       if (cached.stats) state.stats = cached.stats;
       if (cached.visaSummary) state.visaSummary = cached.visaSummary;
-    if (Array.isArray(cached.autoOffers)) state.autoOffers = cached.autoOffers; if (cached.activity) state.activity = cached.activity; if (cached.pharmacyMeta && typeof cached.pharmacyMeta === "object") state.pharmacyMeta = cached.pharmacyMeta; if (Array.isArray(cached.pharmacyShortages)) state.pharmacyShortages = cached.pharmacyShortages;
+    if (Array.isArray(cached.autoOffers)) state.autoOffers = cached.autoOffers; if (cached.activity) { state.activity = cached.activity; if (String(state.activity).trim().toLowerCase() !== "pharmacy") { state.pharmacyMeta = {}; state.pharmacyShortages = []; state.posRxDoctor = ""; state.posRxDosage = ""; state.phSubModal = null; state.phShortageModal = false; } } if (cached.pharmacyMeta && typeof cached.pharmacyMeta === "object") state.pharmacyMeta = cached.pharmacyMeta; if (Array.isArray(cached.pharmacyShortages)) state.pharmacyShortages = cached.pharmacyShortages;
       if (typeof cached.lowStockCount === "number") state.lowStockCount = cached.lowStockCount;
       if (cached.invoices) state.invoices = cached.invoices;
       if (cached.products) state.products = cached.products;
@@ -3033,7 +3035,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       if (Array.isArray(snap.hiddenCategories)) state.hiddenCategories = snap.hiddenCategories;
       if (snap.stats) state.stats = snap.stats;
       if (snap.visaSummary) state.visaSummary = snap.visaSummary;
-    if (Array.isArray(snap.autoOffers)) state.autoOffers = snap.autoOffers; if (snap.activity) state.activity = snap.activity; if (snap.pharmacyMeta && typeof snap.pharmacyMeta === "object") state.pharmacyMeta = snap.pharmacyMeta; if (Array.isArray(snap.pharmacyShortages)) state.pharmacyShortages = snap.pharmacyShortages;
+    if (Array.isArray(snap.autoOffers)) state.autoOffers = snap.autoOffers; if (snap.activity) { state.activity = snap.activity; if (String(state.activity).trim().toLowerCase() !== "pharmacy") { state.pharmacyMeta = {}; state.pharmacyShortages = []; state.posRxDoctor = ""; state.posRxDosage = ""; state.phSubModal = null; state.phShortageModal = false; } } if (snap.pharmacyMeta && typeof snap.pharmacyMeta === "object") state.pharmacyMeta = snap.pharmacyMeta; if (Array.isArray(snap.pharmacyShortages)) state.pharmacyShortages = snap.pharmacyShortages;
       if (snap.openShift !== undefined) state.openShift = snap.openShift;
       if (snap.invSummary) state.invSummary = snap.invSummary;
       if (typeof snap.lowStockCount === "number") state.lowStockCount = snap.lowStockCount;
@@ -3683,7 +3685,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               if (hr && hr.ok && hr.data) {
                 if (hr.data.stats) state.stats = hr.data.stats;
         if (hr.data.visaSummary) state.visaSummary = hr.data.visaSummary;
-    if (Array.isArray(hr.data.autoOffers)) state.autoOffers = hr.data.autoOffers; if (hr.data.activity) state.activity = hr.data.activity; if (hr.data.pharmacyMeta && typeof hr.data.pharmacyMeta === "object") state.pharmacyMeta = hr.data.pharmacyMeta; if (Array.isArray(hr.data.pharmacyShortages)) state.pharmacyShortages = hr.data.pharmacyShortages;
+    if (Array.isArray(hr.data.autoOffers)) state.autoOffers = hr.data.autoOffers; if (hr.data.activity) { state.activity = hr.data.activity; if (String(state.activity).trim().toLowerCase() !== "pharmacy") { state.pharmacyMeta = {}; state.pharmacyShortages = []; state.posRxDoctor = ""; state.posRxDosage = ""; state.phSubModal = null; state.phShortageModal = false; } } if (hr.data.pharmacyMeta && typeof hr.data.pharmacyMeta === "object") state.pharmacyMeta = hr.data.pharmacyMeta; if (Array.isArray(hr.data.pharmacyShortages)) state.pharmacyShortages = hr.data.pharmacyShortages;
                 if (hr.data.invoices) state.invoices = hr.data.invoices;
                 if (hr.data.audits) state.audits = hr.data.audits;
                 saveCache();
@@ -9046,15 +9048,20 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       ctx.font = "bold 32px Arial";
       ctx.fillText(sName, W / 2, hdrY);
       if (sAddr) { hdrY += 26; ctx.fillStyle = "#475569"; ctx.font = "bold 17px Arial"; ctx.fillText(sAddr, W / 2, hdrY); }
-      if (sTax) { hdrY += 24; ctx.fillStyle = "#64748b"; ctx.font = "16px Arial"; ctx.fillText("الرقم الضريبي: " + sTax, W / 2, hdrY); }
-
-      // Invoice badge
-      var badgeTop = hdrY + 14;
-      ctx.fillStyle = rm.status === "returned" ? "#fee2e2" : "#dbeafe";
-      ctx.fillRect(W / 2 - 190, badgeTop, 380, 38);
-      ctx.fillStyle = rm.status === "returned" ? "#b91c1c" : "#1d4ed8";
-      ctx.font = "bold 20px Arial";
-      ctx.fillText((rm.status === "returned" ? "إيصال مرتجع" : "فاتورة مبيعات") + " #" + (rm.invoiceNumber || ""), W / 2, badgeTop + 26);
+      var badgeTop = hdrY + 12;
+      if (sTax) {
+        ctx.fillStyle = "#475569"; ctx.font = "bold 17px Arial"; ctx.textAlign = "right";
+        ctx.fillText("الرقم الضريبي: " + sTax, W - 32, badgeTop + 24);
+        ctx.fillStyle = rm.status === "returned" ? "#b91c1c" : "#1d4ed8"; ctx.font = "bold 18px Arial"; ctx.textAlign = "left";
+        ctx.fillText((rm.status === "returned" ? "إيصال مرتجع" : "فاتورة مبيعات") + " #" + (rm.invoiceNumber || ""), 32, badgeTop + 24);
+        ctx.textAlign = "center";
+      } else {
+        ctx.fillStyle = rm.status === "returned" ? "#fee2e2" : "#dbeafe";
+        ctx.fillRect(W / 2 - 190, badgeTop, 380, 38);
+        ctx.fillStyle = rm.status === "returned" ? "#b91c1c" : "#1d4ed8";
+        ctx.font = "bold 20px Arial";
+        ctx.fillText((rm.status === "returned" ? "إيصال مرتجع" : "فاتورة مبيعات") + " #" + (rm.invoiceNumber || ""), W / 2, badgeTop + 26);
+      }
 
       function dash(y){
         ctx.save();
@@ -9285,15 +9292,21 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       ctx.font = "bold 32px Arial";
       ctx.fillText(sName, W / 2, hdrYD);
       if (sAddrD) { hdrYD += 26; ctx.fillStyle = "#475569"; ctx.font = "bold 17px Arial"; ctx.fillText(sAddrD, W / 2, hdrYD); }
-      if (sTaxD) { hdrYD += 24; ctx.fillStyle = "#64748b"; ctx.font = "16px Arial"; ctx.fillText("الرقم الضريبي: " + sTaxD, W / 2, hdrYD); }
-
       var isRet = dm.status === "returned";
-      var badgeTopD = hdrYD + 14;
-      ctx.fillStyle = isRet ? "#fee2e2" : "#dbeafe";
-      ctx.fillRect(W / 2 - 190, badgeTopD, 380, 38);
-      ctx.fillStyle = isRet ? "#b91c1c" : "#1d4ed8";
-      ctx.font = "bold 20px Arial";
-      ctx.fillText((isRet ? "إيصال مرتجع توصيل" : "فاتورة طلبات وتوصيل") + " #" + delNum, W / 2, badgeTopD + 26);
+      var badgeTopD = hdrYD + 12;
+      if (sTaxD) {
+        ctx.fillStyle = "#475569"; ctx.font = "bold 17px Arial"; ctx.textAlign = "right";
+        ctx.fillText("الرقم الضريبي: " + sTaxD, W - 32, badgeTopD + 24);
+        ctx.fillStyle = isRet ? "#b91c1c" : "#1d4ed8"; ctx.font = "bold 18px Arial"; ctx.textAlign = "left";
+        ctx.fillText((isRet ? "إيصال مرتجع توصيل" : "فاتورة طلبات وتوصيل") + " #" + delNum, 32, badgeTopD + 24);
+        ctx.textAlign = "center";
+      } else {
+        ctx.fillStyle = isRet ? "#fee2e2" : "#dbeafe";
+        ctx.fillRect(W / 2 - 190, badgeTopD, 380, 38);
+        ctx.fillStyle = isRet ? "#b91c1c" : "#1d4ed8";
+        ctx.font = "bold 20px Arial";
+        ctx.fillText((isRet ? "إيصال مرتجع توصيل" : "فاتورة طلبات وتوصيل") + " #" + delNum, W / 2, badgeTopD + 26);
+      }
 
       function dash(y){
         ctx.save();
@@ -11227,6 +11240,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     },
     openPhSubstitutes: function(prodId, ev){
       if (ev && ev.stopPropagation) ev.stopPropagation();
+      if (!isPharmacyMob()) return;
       var p = (state.products || []).find(function(x){ return String(x.id) === String(prodId); });
       var pm = (state.pharmacyMeta && p) ? state.pharmacyMeta[p.id] : null;
       if (!p || !pm || !pm.activeIngredient) return toast("⚠️ لا توجد مادة فعالة مسجلة لهذا الدواء");
@@ -11234,7 +11248,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       render();
     },
     closePhSubstitutes: function(){ state.phSubModal = null; render(); },
-    openPhShortages: function(){ state.phShortageModal = true; render(); },
+    openPhShortages: function(){ if (!isPharmacyMob()) return; state.phShortageModal = true; render(); },
     closePhShortages: function(){ state.phShortageModal = false; render(); },
     entLoad: async function(){
       state.entLoading = true;
@@ -11909,7 +11923,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var wBox = document.getElementById("mPosDupRefWarn");
       if (wBox) {
         wBox.style.display = dup ? "block" : "none";
-        if (dup) wBox.textContent = "🚨 تحذير: رقم المرجع هذا مستخدم اليوم في " + dup + " — تأكد من عدم تكرار صورة التحويل!";
+        if (dup) wBox.textContent = "🚨 تحذير: رقم المرجع هذا مستخدم اليوم في " + dup + " — تأكد من عدم تكرار التحويل!";
       }
     },
     posHoldCart: function(){
@@ -13164,7 +13178,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         return toast((r && r.data && r.data.error) || "⛔ تعذر تحويل رصيد الفيزا للخزينة");
       }
       if (r.data && r.data.visaSummary) state.visaSummary = r.data.visaSummary;
-    if (r.data && Array.isArray(r.data.autoOffers)) state.autoOffers = r.data.autoOffers; if (r.data && r.data.activity) state.activity = r.data.activity; if (r.data && r.data.pharmacyMeta && typeof r.data.pharmacyMeta === "object") state.pharmacyMeta = r.data.pharmacyMeta; if (r.data && Array.isArray(r.data.pharmacyShortages)) state.pharmacyShortages = r.data.pharmacyShortages;
+    if (r.data && Array.isArray(r.data.autoOffers)) state.autoOffers = r.data.autoOffers; if (r.data && r.data.activity) { state.activity = r.data.activity; if (String(state.activity).trim().toLowerCase() !== "pharmacy") { state.pharmacyMeta = {}; state.pharmacyShortages = []; state.posRxDoctor = ""; state.posRxDosage = ""; state.phSubModal = null; state.phShortageModal = false; } } if (r.data && r.data.pharmacyMeta && typeof r.data.pharmacyMeta === "object") state.pharmacyMeta = r.data.pharmacyMeta; if (r.data && Array.isArray(r.data.pharmacyShortages)) state.pharmacyShortages = r.data.pharmacyShortages;
       try {
         var aEl = document.getElementById("mVisaAmt"); if (aEl) aEl.value = "";
         var nEl = document.getElementById("mVisaNote"); if (nEl) nEl.value = "";
@@ -16631,8 +16645,15 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             (state.settings && state.settings.logoData ? '<img src="' + state.settings.logoData + '" alt="Logo" style="height:36px;max-width:100%;object-fit:contain;margin:0 auto 4px;display:block"/>' : '') +
             '<div style="font-size:15.5px;font-weight:900;color:#0f172a">'+esc(storeName)+'</div>' +
             (state.settings && state.settings.address ? '<div style="font-size:12px;color:#475569;font-weight:700;margin-top:2px">'+esc(state.settings.address)+'</div>' : '') +
-            (state.settings && state.settings.taxId ? '<div style="font-size:12px;color:var(--mut);font-weight:700;margin-top:1px">الرقم الضريبي: '+esc(state.settings.taxId)+'</div>' : '') +
-            (rm._docType==="wallet" && !getWalletShowRef() ? '' : '<div style="font-size:11.5px;color:#475569;font-weight:800;margin-top:3px">'+(rm._docType==="purchase" ? "فاتورة مشتريات" : rm._docType==="wallet" ? "إيصال دفع إلكتروني" : rm.status==="returned" ? "إيصال مرتجع" : "فاتورة مبيعات")+' #'+esc(rm.invoiceNumber || "")+'</div>') +
+            (function(){
+              var _tx = (state.settings && state.settings.taxId) ? String(state.settings.taxId).trim() : "";
+              var _showDoc = !(rm._docType==="wallet" && !getWalletShowRef());
+              var _docLbl = (rm._docType==="purchase" ? "فاتورة مشتريات" : rm._docType==="wallet" ? "إيصال دفع إلكتروني" : rm.status==="returned" ? "إيصال مرتجع" : "فاتورة مبيعات") + ' #' + esc(rm.invoiceNumber || "");
+              if (_tx && _showDoc) {
+                return '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:4px;font-size:11.5px;font-weight:800;width:100%"><span style="color:#475569;white-space:nowrap">الرقم الضريبي: '+esc(_tx)+'</span><span style="color:#0f172a;white-space:nowrap">'+_docLbl+'</span></div>';
+              }
+              return (_tx ? '<div style="font-size:12px;color:#475569;font-weight:700;margin-top:2px">الرقم الضريبي: '+esc(_tx)+'</div>' : '') + (_showDoc ? '<div style="font-size:11.5px;color:#0f172a;font-weight:800;margin-top:3px">'+_docLbl+'</div>' : '');
+            })() +
           '</div>' +
           (rm._docType === "wallet" ? '' : ('<div style="font-size:12px;color:#334155;border-bottom:1px dashed #94a3b8;padding-bottom:5px;margin-bottom:5px;line-height:1.5">' +
             '<div class="row"><span>🕒 '+dt(rm.createdAt || new Date().toISOString())+'</span><span>💳 <strong style="color:#0f172a">'+payLabel+'</strong></span></div>' +
@@ -17109,7 +17130,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           }).join('') +
         '</div>' +
         ((state.posPayMethod === "instapay" || state.posPayMethod === "wallet")
-          ? '<div style="margin-top:8px"><input type="text" dir="ltr" class="inp" style="margin:0;font-size:12px;font-weight:800" value="'+esc(state.posTransferRef || "")+'" oninput="_mavro.posSetTransferRef(this.value)" placeholder="'+(state.posPayMethod==="instapay" ? '⚡ رقم مرجع InstaPay (لمنع تكرار السكرين شوت)' : '📱 رقم مرجع تحويل المحفظة (اختياري)')+'"/><div id="mPosDupRefWarn" style="display:'+(_mavro._checkDupTransferRef(state.posTransferRef)?'block':'none')+';margin-top:5px;padding:6px 9px;border-radius:9px;background:rgba(225,29,72,.18);border:1px solid rgba(225,29,72,.5);color:var(--rose);font-size:11px;font-weight:900">🚨 تحذير: رقم المرجع هذا مستخدم اليوم في '+esc(_mavro._checkDupTransferRef(state.posTransferRef) || "")+' — تأكد من عدم تكرار صورة التحويل!</div></div>'
+          ? '<div style="margin-top:8px"><input type="text" dir="ltr" class="inp" style="margin:0;font-size:12px;font-weight:800" value="'+esc(state.posTransferRef || "")+'" oninput="_mavro.posSetTransferRef(this.value)" placeholder="'+(state.posPayMethod==="instapay" ? '⚡ رقم مرجع إنستاباي (اختياري)' : '📱 رقم مرجع تحويل المحفظة (اختياري)')+'"/><div id="mPosDupRefWarn" style="display:'+(_mavro._checkDupTransferRef(state.posTransferRef)?'block':'none')+';margin-top:5px;padding:6px 9px;border-radius:9px;background:rgba(225,29,72,.18);border:1px solid rgba(225,29,72,.5);color:var(--rose);font-size:11px;font-weight:900">🚨 تحذير: رقم المرجع هذا مستخدم اليوم في '+esc(_mavro._checkDupTransferRef(state.posTransferRef) || "")+' — تأكد من عدم تكرار التحويل!</div></div>'
           : '') +
         ((function(){
           var _uRole = (state.user && state.user.role) || "";
@@ -17210,7 +17231,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '</div>';
         }).join("") + '</div>' : '<div class="muted" style="text-align:center;padding:18px">لا يوجد موردون مسجلون بعد — أضف أول مورد من الأعلى</div>') +
       '</div></div>';
-    })() : '') + (state.phSubModal && state.phSubModal.product ? (function(){
+    })() : '') + (isPharmacyMob() && state.phSubModal && state.phSubModal.product ? (function(){
       var tKey = String(state.phSubModal.activeIngredient || "").trim().toLowerCase();
       var matches = (state.products || []).filter(function(x){
         var pm = state.pharmacyMeta ? state.pharmacyMeta[x.id] : null;
@@ -17228,7 +17249,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       return '<div class="modal-bg" style="z-index:260" onclick="if(event.target===this)_mavro.closePhSubstitutes()"><div class="modal" style="max-width:460px">' +
         '<div class="row" style="margin-bottom:10px"><strong>🧬 بدائل: '+esc(state.phSubModal.activeIngredient)+'</strong><button type="button" class="btn-sm btn-rose" onclick="_mavro.closePhSubstitutes()">✕</button></div>' +
         rows + '</div></div>';
-    })() : '') + (state.phShortageModal ? (function(){
+    })() : '') + (isPharmacyMob() && state.phShortageModal ? (function(){
       var list = Array.isArray(state.pharmacyShortages) ? state.pharmacyShortages : [];
       var rows = list.length ? list.map(function(s){
         var wd = String(s.phone || "").replace(/[^0-9]/g, "");
@@ -18233,4 +18254,4 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </body>
 </html>
 
-<!-- MAVRO-OTA-SIG:fdw5YFzSlLXlgGoDd2n-5GUsnkB1kSUeNhA5wmedgZsQ32QvQ3J3QrVMc_aLdjyBGdSTdHZ7DvbmKarOb9CuBw -->
+<!-- MAVRO-OTA-SIG:gmyyqWDuedSnCd02FBtnFnU5rkn93C931VB9hCXWoYpoInNbji_oDdZlYAtmp0DdcDrwlwNFFJ1y6WLXGeRxCw -->
