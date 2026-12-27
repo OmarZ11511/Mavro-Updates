@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.445';
+  var BUNDLED_VER = '48.8.448';
   if (window.__MAVRO_OTA_ACTIVE__) {
     try {
       var _maxTid = setTimeout(function(){}, 0);
@@ -1455,7 +1455,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.445";
+const MAVRO_APP_VERSION = "48.8.448";
 
 function isPharmacyMob() {
   return String(state.activity || (state.settings && state.settings.activity) || "").trim().toLowerCase() === "pharmacy";
@@ -4609,7 +4609,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         }
         if (tabName === "home") state.periodLoading = false;
         if (res.data.settings) state.settings = res.data.settings;
-        if (res.data.usdPricing) { state.usdPricing = Object.assign({}, state.usdPricing || {}, res.data.usdPricing); if (!state.usdRateDraft && Number(res.data.usdPricing.rate || 0) > 0) state.usdRateDraft = String(res.data.usdPricing.rate); }
+        if (res.data.usdPricing) { state.usdPricing = Object.assign({}, state.usdPricing || {}, res.data.usdPricing); var _syncU = Number(res.data.usdPricing.exchangeRate || res.data.usdPricing.rate || 0); if (!state.usdRateDraft && _syncU > 0) state.usdRateDraft = String(_syncU); }
         if (res.data.stats) {
           state.stats = res.data.stats;
           if (!state._serverStatsByPeriod) state._serverStatsByPeriod = {};
@@ -5548,6 +5548,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       else if (s === "purchases" || s === "suppliers") { window._mavro.loadPurchasesData(); }
       else if (s === "shifts") { loadTab("home", true).catch(function(){}); loadTab("audit", true).catch(function(){}); }
       else if (s === "routes") { window._mavro.loadRoutesData(); }
+      else if (s === "employees") { if (window._mavro && window._mavro.loadMobSalesRewards) window._mavro.loadMobSalesRewards(); }
       
       render();
     },
@@ -7965,7 +7966,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       } else if (section === "audit") {
         var af = state.auditFilter || "الكل";
         var aq = String(state.auditSearch || "").trim().toLowerCase();
-        var au = (state.auditLogs || []).filter(function(a){
+        var au = (state.audits || []).filter(function(a){
           if (af !== "الكل" && String(a.username || a.actorName || a.userName || "").toLowerCase() !== String(af).toLowerCase()) return false;
           if (aq && (String(a.action || "") + " " + String(a.details || "") + " " + String(a.username || "")).toLowerCase().indexOf(aq) < 0) return false;
           return true;
@@ -8898,7 +8899,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       render();
       try {
         var fresh = await api("/api/audit", { method: "GET" });
-        if (Array.isArray(fresh)) state.auditLogs = fresh;
+        if (Array.isArray(fresh)) state.audits = fresh;
       } catch(e){}
       if (state.invoiceAuditModal) {
         state.invoiceAuditModal.loading = false;
@@ -10170,12 +10171,12 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     calcLocalFromUsd: function(usdVal){
       var u = _mavro.parseNum(usdVal) || 0;
       var cfg = state.usdPricing || {};
-      var rate = Number(cfg.rate || 0);
+      var rate = Number(cfg.exchangeRate || cfg.rate || 0);
       if (u <= 0 || rate <= 0) return 0;
       var raw = u * rate;
       var step = Number(cfg.roundingStep || 0);
       if (step > 0) {
-        var dir = String(cfg.roundingDir || "ceil");
+        var dir = String(cfg.roundMode || cfg.roundingDir || "ceil");
         if (dir === "floor") raw = Math.floor(raw / step) * step;
         else if (dir === "round") raw = Math.round(raw / step) * step;
         else raw = Math.ceil(raw / step) * step;
@@ -10202,7 +10203,38 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var inp = document.getElementById("mUsdRateInp");
       var rateVal = _mavro.parseNum(inp ? inp.value : state.usdRateDraft) || 0;
       if (rateVal <= 0) return toast("⚠️ أدخل سعر صرف دولار صحيح أكبر من الصفر");
-      if (!(await mavroConfirm("تحديث أسعار جميع الأصناف المربوطة بالدولار وفق السعر الجديد (" + rateVal + ")؟\nلن يتم المساس بأي فواتير أو أرصدة سابقة.", false))) return;
+      var savedRate = Number((state.usdPricing && (state.usdPricing.exchangeRate || state.usdPricing.rate)) || 0);
+      var linkedCnt = (state.products || []).filter(function(p){ return Number(p.usdPrice||0) > 0 || Number(p.usdCost||0) > 0; }).length;
+      if (linkedCnt === 0 && savedRate > 0 && rateVal !== savedRate) {
+        var pct = Math.round(((rateVal - savedRate) / savedRate) * 1000) / 10;
+        var dirTxt = pct > 0 ? ("📈 زيادة +" + pct + "%") : ("📉 تخفيض " + pct + "%");
+        if (!(await mavroConfirm("سيتم ربط الأصناف على السعر السابق (" + savedRate + ") ثم تحديث كل الأسعار فوراً على (" + rateVal + ") بنسبة " + dirTxt + ".\nلن يتم المساس بأي فواتير سابقة. متابعة؟", false))) return;
+        state.usdBusy = true; render();
+        try {
+          var rl = await api("/api/usd-pricing", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "autoLinkAll", baseRate: savedRate, overwrite: false }) });
+          if (!rl || !rl.ok || !rl.data || !rl.data.ok) { toast("⚠️ " + String((rl && rl.data && rl.data.error) || "تعذر ربط الأصناف")); return; }
+          var ra = await api("/api/usd-pricing", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ action: "apply", mode: "usdLinked", newRate: rateVal, updateCost: true, updateWholesale: true, updateUnits: true, roundingStep: Number((state.usdPricing && state.usdPricing.roundingStep) || 0), roundMode: (state.usdPricing && (state.usdPricing.roundMode || state.usdPricing.roundingDir)) || "ceil" })
+          });
+          if (ra && ra.ok && ra.data && ra.data.ok) {
+            if (ra.data.config) state.usdPricing = Object.assign({}, state.usdPricing || {}, ra.data.config);
+            state.usdRateDraft = String(rateVal);
+            toast("✅ تم ربط وتحديث " + Number(ra.data.updatedCount || 0) + " صنف (" + savedRate + " ← " + rateVal + ")");
+            loadTab(state.tab, true);
+          } else { toast("⚠️ " + String((ra && ra.data && ra.data.error) || "تعذر تحديث الأسعار")); }
+        } catch(_e) { toast("⚠️ تعذر الاتصال بالكمبيوتر لتحديث الأسعار"); }
+        finally { state.usdBusy = false; render(); }
+        return;
+      }
+      if (linkedCnt === 0) {
+        return _mavro.autoLinkMobUsd();
+      }
+      var diffMsg = savedRate > 0 && savedRate !== rateVal
+        ? ("\nالتغير: " + (rateVal > savedRate ? "📈 زيادة +" : "📉 تخفيض ") + (Math.round(((rateVal - savedRate) / savedRate) * 1000) / 10) + "%")
+        : "";
+      if (!(await mavroConfirm("تحديث أسعار جميع الأصناف المربوطة بالدولار (" + linkedCnt + " صنف) وفق السعر الجديد (" + rateVal + ")؟" + diffMsg + "\nلن يتم المساس بأي فواتير أو أرصدة سابقة.", false))) return;
       state.usdBusy = true; render();
       try {
         var r = await api("/api/usd-pricing", {
@@ -14658,9 +14690,11 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '</div>' +
           '<span class="badge '+(_livePc?'b-green':'b-amber')+'" style="white-space:nowrap;flex-shrink:0;font-size:10.5px">'+(_livePc?'متصل مباشر':'خارج النظام')+'</span>' +
         '</div>' +
-        (!_livePc && _lastEx
-          ? '<div class="muted" style="font-size:11px;margin-top:4px">🔴 آخر '+(_lastEx.reason==="close"?'إغلاق':'خروج')+': <strong>'+esc(_lastEx.fullName)+'</strong> • '+dt(_lastEx.at)+'</div>'
-          : '') +
+        (_livePc && _livePc.loginAt
+          ? '<div class="muted" style="font-size:11px;margin-top:4px">🕒 وقت الدخول: '+dt(_livePc.loginAt)+'</div>'
+          : (!_livePc && _lastEx
+            ? '<div class="muted" style="font-size:11px;margin-top:4px">🔴 آخر '+(_lastEx.reason==="close"?'إغلاق':'خروج')+': <strong>'+esc(_lastEx.fullName)+'</strong> • '+dt(_lastEx.at)+'</div>'
+            : '')) +
         '<div style="border-top:1px solid var(--brd);margin:9px 0 8px"></div>' +
         (state.openShift
           ? '<div class="row" style="gap:8px;align-items:center">' +
@@ -14668,7 +14702,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               '<span class="badge b-green" style="white-space:nowrap;flex-shrink:0;font-size:10.5px">عهدة: '+num(state.openShift.openingCash)+' '+esc(_cur())+'</span>' +
             '</div>' +
             '<div class="row" style="gap:8px;align-items:center;margin-top:8px">' +
-              '<div class="muted" style="font-size:11.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🕒 '+dt(state.openShift.openedAt)+'</div>' +
+              '<div class="muted" style="font-size:11.5px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">🕒 مفتوحة منذ: '+dt(state.openShift.openedAt)+'</div>' +
               '<button class="btn-sm btn-rose" style="white-space:nowrap;flex-shrink:0;padding:6px 12px;font-size:11.5px;font-weight:900" onclick="_mavro.openShiftModal(\'close\')">🔒 إغلاق الوردية</button>' +
             '</div>'
           : '<div class="row" style="gap:8px;align-items:center">' +
@@ -14733,10 +14767,10 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         if(state.auditType === "staff") return /موظف|حساب|دخول|خروج|إغلاق|مستخدم/.test(txt);
         return true;
       });
-      var _rfCleared = (state.auditLogs || []).filter(function(a){ return /تفريغ/.test(String(a.action||"")); }).length;
-      var _rfVoidRet = (state.auditLogs || []).filter(function(a){ return /مرتجع|إلغاء|حذف/.test(String(a.action||"")); }).length;
-      var _rfManDisc = (state.auditLogs || []).filter(function(a){ return /خصم يدوي/.test(String(a.action||"")); }).length;
-      var _rfShiftVar = (state.auditLogs || []).filter(function(a){ return /تنبيه عجز|تنبيه زيادة/.test(String(a.details||"")); }).length;
+      var _rfCleared = (state.audits || []).filter(function(a){ return /تفريغ/.test(String(a.action||"")); }).length;
+      var _rfVoidRet = (state.audits || []).filter(function(a){ return /مرتجع|إلغاء|حذف/.test(String(a.action||"")); }).length;
+      var _rfManDisc = (state.audits || []).filter(function(a){ return /خصم يدوي/.test(String(a.action||"")); }).length;
+      var _rfShiftVar = (state.audits || []).filter(function(a){ return /تنبيه عجز|تنبيه زيادة/.test(String(a.details||"")); }).length;
       bodyHtml += '<div class="card" style="padding:10px 12px;border:1px solid rgba(225,29,72,.35)"><div style="font-weight:900;font-size:12.5px;color:var(--rose);margin-bottom:7px">🛡️ ملخص الرقابة ومنع التسريب</div>' +
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;font-size:11px;font-weight:900">' +
           '<div class="subcard" style="margin:0;padding:6px 8px;color:var(--amber)">🛒 تفريغ سلة: '+_rfCleared+'</div>' +
@@ -14988,6 +15022,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               '<div class="row" style="margin-top:8px;justify-content:flex-start;gap:6px">' +
                 '<button type="button" class="btn-sm btn-blue" onclick="_mavro.openEditModal(\'product\',\''+escJs(p.id)+'\')">✏️ تعديل</button>' +
                 '<button type="button" class="btn-sm btn-rose" onclick="_mavro.deleteProduct(\''+escJs(p.id)+'\',\''+escJs(p.name)+'\')">🗑️ حذف</button>' +
+                ((state.user && (state.user.role === 'admin' || state.user.role === 'developer')) ? (function(){ var rt = String(p.rewardType||'none'); var rv = Number(p.rewardValue||0); var hasR = (rt==='fixed'||rt==='percent') && rv>0; var lbl = hasR ? ('🎁 ' + (rt==='fixed' ? (num(rv)+' '+esc(_cur())) : (rv+'%'))) : '🎁 مكافأة بيع'; var st = hasR ? 'background:rgba(16,185,129,0.18);color:#059669;border:1px solid rgba(16,185,129,0.45);' : 'background:rgba(139,92,246,0.15);color:#7c3aed;border:1px solid rgba(139,92,246,0.35);'; return '<button type="button" class="btn-sm" style="'+st+'" onclick="_mavro.openProductRewardModal(\''+escJs(p.id)+'\')">'+lbl+'</button>'; })() : '') +
               '</div></div>';
           }).join("");
           _out += '<div style="text-align:center;margin:10px 0 14px">' +
@@ -16486,6 +16521,44 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
                   '</div>';
               })() + '</div>';
           }).join("") : '<div class="muted" style="text-align:center;padding:12px">لا يوجد موظفون مسجلون بعد</div>') + '</div></div>';
+        if (state.user && (state.user.role === 'admin' || state.user.role === 'developer')) {
+          var _sr = state.mobSalesRewards || { loading: false, loaded: false, balances: [], config: { autoMergeToSalary: false }, rewardedProductsCount: 0 };
+          if (!_sr.loaded && !_sr.loading && window._mavro && window._mavro.loadMobSalesRewards) { setTimeout(function(){ window._mavro.loadMobSalesRewards(); }, 30); }
+          var _totAvail = (_sr.balances || []).reduce(function(a, b){ return a + Number(b.availableBalance || 0); }, 0);
+          var _autoOn = Boolean(_sr.config && _sr.config.autoMergeToSalary);
+          bodyHtml += '<div class="card" style="border:1.5px solid rgba(139,92,246,0.35)">' +
+            '<div class="row" style="justify-content:space-between;align-items:center;gap:8px">' +
+              '<div><strong style="font-size:15px">🎁 قسم مكافآت البيع (حوافز الكاشير)</strong><div class="muted" style="font-size:11.5px;margin-top:2px">مستقل تماماً عن الراتب — صرف دوري أو ضم اختياري للراتب</div></div>' +
+              '<button type="button" class="btn-sm btn-blue" onclick="_mavro.loadMobSalesRewards(true)">🔄 تحديث</button>' +
+            '</div>' +
+            '<div class="grid2" style="margin-top:10px">' +
+              '<div class="kpi"><div class="kpi-l">رصيد المكافآت المتاح</div><div class="kpi-v" style="color:#10b981">'+num(_totAvail)+' <span style="font-size:11px">'+esc(_cur())+'</span></div></div>' +
+              '<div class="kpi"><div class="kpi-l">أصناف عليها مكافأة</div><div class="kpi-v" style="color:#8b5cf6">'+Number(_sr.rewardedProductsCount||0)+' <span style="font-size:11px">صنف</span></div></div>' +
+            '</div>' +
+            '<div class="subcard" style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;gap:8px">' +
+              '<div style="font-size:12px"><strong>الدمج التلقائي مع عمولات الراتب</strong><div class="muted" style="font-size:11px">'+(_autoOn ? 'مفعّل: تُضاف تلقائياً لعمولات الموظف المطابق' : 'مغلق (الأكثر مرونة): تبقى في قسم المكافآت المستقل')+'</div></div>' +
+              '<button type="button" class="btn-sm" style="background:'+(_autoOn?'#10b981':'#64748b')+';color:#fff;white-space:nowrap" onclick="_mavro.toggleMobRewardAutoMerge()">'+(_autoOn?'✅ مفعّل':'⚪ مغلق')+'</button>' +
+            '</div>' +
+            '<div style="margin-top:10px">' +
+              (_sr.loading && !_sr.loaded ? '<div class="muted" style="text-align:center;padding:12px">⏳ جاري تحميل أرصدة المكافآت...</div>' :
+                ((_sr.balances || []).length ? (_sr.balances || []).map(function(b){
+                  var avail = Number(b.availableBalance || 0);
+                  return '<div class="subcard">' +
+                    '<div class="row" style="justify-content:space-between;align-items:flex-start">' +
+                      '<div><strong>👤 '+esc(b.cashierName || b.cashierUsername)+'</strong> <span class="muted" style="font-size:11px">(@'+esc(b.cashierUsername)+')</span>' +
+                        '<div class="muted" style="font-size:11.5px;margin-top:3px">مكتسب: '+num(b.totalEarned)+' • مصروف: '+num(b.totalPaidOut)+' • مدموج للراتب: '+num(b.totalTransferredToSalary)+'</div>' +
+                      '</div>' +
+                      '<div style="text-align:left"><div style="font-weight:900;font-size:15px;color:'+(avail>0?'#10b981':'var(--muted)')+'">'+num(avail)+' '+esc(_cur())+'</div><div class="muted" style="font-size:10px">متاح للصرف</div></div>' +
+                    '</div>' +
+                    '<div class="row" style="margin-top:8px;justify-content:flex-start;flex-wrap:wrap;gap:6px">' +
+                      (avail > 0 ? '<button type="button" class="btn-sm" style="background:#10b981;color:#fff" onclick="_mavro.openMobRewardPayout(\''+escJs(b.cashierUsername)+'\',\''+escJs(b.cashierName||b.cashierUsername)+'\','+avail+')">💵 صرف مكافأة</button>' : '') +
+                      (avail > 0 ? '<button type="button" class="btn-sm btn-blue" onclick="_mavro.openMobRewardTransfer(\''+escJs(b.cashierUsername)+'\',\''+escJs(b.cashierName||b.cashierUsername)+'\','+avail+')">➕ ضم للراتب</button>' : '') +
+                      '<button type="button" class="btn-sm" style="background:rgba(139,92,246,0.15);color:#7c3aed" onclick="_mavro.openMobRewardLedger(\''+escJs(b.cashierUsername)+'\',\''+escJs(b.cashierName||b.cashierUsername)+'\')">📋 التفاصيل</button>' +
+                    '</div>' +
+                  '</div>';
+                }).join('') : '<div class="muted" style="text-align:center;padding:12px">لا توجد مكافآت بيع مسجلة بعد — اضغط «🎁 مكافأة بيع» على أي صنف في المخزون لتفعيلها</div>')) +
+            '</div></div>';
+        }
       } else if (state.manageSub === "accounts"){
         bodyHtml += '<form class="card" onsubmit="_mavro.addAccount(event)"><strong>🔑 إضافة أو تعديل حساب دخول (كاشير / مدير النظام)</strong><div style="margin-top:10px">' +
           '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">' +
@@ -16988,7 +17061,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             '<div class="subcard" style="margin-bottom:10px;padding:9px 10px;border:1.5px solid rgba(16,185,129,.42);background:rgba(16,185,129,.07)">' +
               '<div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:6px">' +
                 '<span style="font-weight:900;font-size:11.5px;color:#059669">💵 التسعير بالدولار ($)</span>' +
-                '<span class="muted" style="font-size:10.5px;font-weight:800">1$ = '+esc(Number(state.usdPricing.rate||0).toLocaleString("en-US"))+' '+esc((state.settings&&state.settings.currency)||"ج.م")+'</span>' +
+                '<span class="muted" style="font-size:10.5px;font-weight:800">1$ = '+esc(Number(state.usdPricing.exchangeRate||state.usdPricing.rate||0).toLocaleString("en-US"))+' '+esc((state.settings&&state.settings.currency)||"ج.م")+'</span>' +
               '</div>' +
               '<div class="row" style="gap:6px">' +
                 '<input id="emPUsdCost" type="text" inputmode="decimal" oninput="_mavro.onMobUsdInput(\'cost\')" value="'+esc(ei.usdCost!=null&&ei.usdCost!==''&&Number(ei.usdCost)>0?ei.usdCost:'')+'" placeholder="شراء بالدولار ($)" style="margin:0;border:1.5px solid rgba(16,185,129,.45)"/>' +
@@ -17297,7 +17370,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var iaNum = iaKind === "delivery" ? String(iaItem.orderNumber || iaItem.id || "") : String(iaItem.invoiceNumber || iaItem.id || "");
       var iaId = String(iaItem.id || "");
       var iaCur = (state.settings && state.settings.currency) || "ج.م";
-      var iaLogs = (Array.isArray(state.auditLogs) ? state.auditLogs : []).filter(function(a){
+      var iaLogs = (Array.isArray(state.audits) ? state.audits : []).filter(function(a){
         var det = String(a.details || "");
         var act = String(a.action || "");
         if (iaKind === "delivery") {
@@ -18240,7 +18313,87 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         '</div>' +
         '<button type="button" onclick="_mavro.posApplyQtyModal()" style="width:100%;padding:12px;border-radius:13px;background:linear-gradient(135deg,#059669,#10b981);border:none;color:#fff;font-weight:900;font-size:14px;cursor:pointer;box-shadow:0 4px 12px rgba(16,185,129,.35);-webkit-tap-highlight-color:transparent">✅ اعتماد الكمية في السلة</button>' +
       '</div></div>';
-    })() : '') + (state.posReceipt ? buildUnifiedReceiptModalHtml(state.posReceipt, "pos") : '') + (state.printerUpgradeModal ? '<div class="modal-bg" style="z-index:12500" onclick="_mavro.closePrinterUpgradeModal()"><div class="modal" style="max-width:360px;text-align:center" onclick="event.stopPropagation()"><div style="font-size:36px;margin-bottom:6px">🖨️</div><div style="font-size:15.5px;font-weight:900;margin-bottom:6px">تفعيل الطباعة المباشرة (3 في 1)</div><div class="muted" style="font-size:12.5px;line-height:1.6;margin-bottom:14px">للطباعة المباشرة على ماكينات التصوير وطابعات الواي فاي والبلوتوث، اضغط بالأسفل لتحميل التحديث وتثبيته فوق النسخة الحالية في 3 ثوانٍ — <strong>لن تُفقد أي بيانات</strong>.</div><button type="button" class="btn" style="background:linear-gradient(135deg,#2563eb,#4f46e5);margin-bottom:8px" onclick="_mavro.openNativeApkDownload()">⬇️ تحميل وتحديث التطبيق الآن</button><button type="button" class="btn-sm" style="width:100%;padding:9px;background:var(--sub);color:var(--txt);border:1px solid var(--brd);font-weight:800" onclick="_mavro.closePrinterUpgradeModal()">إغلاق</button></div></div>' : '') + (state.barcodeScanTarget ? '<div class="modal-bg" style="z-index:12000" onclick="_mavro.stopBarcodeScan()"><div class="modal" onclick="event.stopPropagation()"><div class="row" style="margin-bottom:10px"><strong>📷 وجّه الكاميرا نحو الباركود</strong><button type="button" class="btn-sm btn-rose" onclick="_mavro.stopBarcodeScan()">✕ إغلاق</button></div><video id="bcScanVideo" autoplay muted playsinline style="width:100%;border-radius:14px;background:#000;max-height:48vh"></video></div></div>' : '');
+    })() : '') + (state.posReceipt ? buildUnifiedReceiptModalHtml(state.posReceipt, "pos") : '') + (state.mobRewardProdModal ? (function(){
+      var m = state.mobRewardProdModal;
+      var rt = m.rewardType || 'none';
+      var rv = m.rewardValue === undefined || m.rewardValue === null ? '' : String(m.rewardValue);
+      return '<div class="modal-bg" style="z-index:960" onclick="if(event.target===this){state.mobRewardProdModal=null;render();}">' +
+        '<div class="modal-card" style="max-width:420px;width:92%">' +
+          '<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">' +
+            '<strong style="font-size:15px">🎁 مكافأة بيع على الصنف</strong>' +
+            '<button type="button" class="btn-sm btn-rose" onclick="state.mobRewardProdModal=null;render();">✕</button>' +
+          '</div>' +
+          '<div class="subcard" style="margin-bottom:10px"><strong>'+esc(m.name)+'</strong><div class="muted" style="font-size:11.5px;margin-top:2px">السعر: '+num(m.price)+' '+esc(_cur())+' • الباركود: '+esc(m.barcode||'-')+'</div></div>' +
+          '<label class="acc-lbl">نوع المكافأة</label>' +
+          '<div class="row" style="gap:6px;margin-bottom:10px">' +
+            '<button type="button" class="btn-sm" style="flex:1;padding:9px 4px;background:'+(rt==='none'?'#475569':'rgba(148,163,184,0.15)')+';color:'+(rt==='none'?'#fff':'var(--txt)')+'" onclick="state.mobRewardProdModal.rewardType=\'none\';state.mobRewardProdModal.rewardValue=\'0\';render();">بدون مكافأة</button>' +
+            '<button type="button" class="btn-sm" style="flex:1;padding:9px 4px;background:'+(rt==='fixed'?'#10b981':'rgba(148,163,184,0.15)')+';color:'+(rt==='fixed'?'#fff':'var(--txt)')+'" onclick="state.mobRewardProdModal.rewardType=\'fixed\';render();">💵 مبلغ ثابت</button>' +
+            '<button type="button" class="btn-sm" style="flex:1;padding:9px 4px;background:'+(rt==='percent'?'#8b5cf6':'rgba(148,163,184,0.15)')+';color:'+(rt==='percent'?'#fff':'var(--txt)')+'" onclick="state.mobRewardProdModal.rewardType=\'percent\';render();">📊 نسبة %</button>' +
+          '</div>' +
+          (rt !== 'none' ? '<label class="acc-lbl">'+(rt==='fixed' ? 'قيمة المكافأة لكل قطعة ('+esc(_cur())+')' : 'النسبة المئوية من سعر البيع (%)')+'</label><input id="mobRewardValInp" type="number" step="any" min="0" value="'+esc(rv)+'" oninput="if(state.mobRewardProdModal)state.mobRewardProdModal.rewardValue=this.value" placeholder="'+(rt==='fixed'?'مثال: 5':'مثال: 3')+'" />' : '<div class="muted" style="font-size:12px;margin-bottom:10px">لن يتم احتساب مكافأة بيع لهذا الصنف.</div>') +
+          '<div class="muted" style="font-size:11px;margin-bottom:10px">🔒 هذا الإعداد خاص بالمدير فقط ولا يظهر للكاشير.</div>' +
+          '<button type="button" class="btn" onclick="_mavro.saveMobProductReward()">💾 حفظ المكافأة</button>' +
+        '</div></div>';
+    })() : '') + (state.mobRewardPayoutModal ? (function(){
+      var m = state.mobRewardPayoutModal;
+      return '<div class="modal-bg" style="z-index:960" onclick="if(event.target===this){state.mobRewardPayoutModal=null;render();}">' +
+        '<div class="modal-card" style="max-width:420px;width:92%">' +
+          '<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">' +
+            '<strong style="font-size:15px">💵 صرف مكافأة بيع (مستقل عن الراتب)</strong>' +
+            '<button type="button" class="btn-sm btn-rose" onclick="state.mobRewardPayoutModal=null;render();">✕</button>' +
+          '</div>' +
+          '<div class="subcard" style="margin-bottom:10px"><strong>👤 '+esc(m.cashierName)+'</strong><div class="muted" style="font-size:12px;margin-top:2px">الرصيد المتاح للصرف: <strong style="color:#10b981">'+num(m.available)+' '+esc(_cur())+'</strong></div></div>' +
+          '<label class="acc-lbl">المبلغ المراد صرفه الآن (كلي أو جزئي)</label>' +
+          '<input id="mobRewardPayAmt" type="number" step="any" min="0.01" max="'+m.available+'" value="'+esc(String(m.amount))+'" oninput="if(state.mobRewardPayoutModal)state.mobRewardPayoutModal.amount=this.value"/>' +
+          '<label class="acc-lbl">ملاحظة الصرف (اختياري)</label>' +
+          '<input id="mobRewardPayNote" value="'+esc(m.note||'')+'" oninput="if(state.mobRewardPayoutModal)state.mobRewardPayoutModal.note=this.value" placeholder="مثال: صرف مكافأة أسبوعية"/>' +
+          '<label style="display:flex;align-items:center;gap:8px;font-size:12.5px;margin-bottom:12px;cursor:pointer"><input type="checkbox" '+(m.recordTreasury?'checked':'')+' onchange="if(state.mobRewardPayoutModal){state.mobRewardPayoutModal.recordTreasury=this.checked;render();}" style="width:18px;height:18px;margin:0"/> تسجيل كمصروف في الخزينة</label>' +
+          '<button type="button" class="btn" style="background:#10b981" onclick="_mavro.confirmMobRewardPayout()">✅ تأكيد الصرف الآن</button>' +
+        '</div></div>';
+    })() : '') + (state.mobRewardTransferModal ? (function(){
+      var m = state.mobRewardTransferModal;
+      var emps = state.employees || [];
+      return '<div class="modal-bg" style="z-index:960" onclick="if(event.target===this){state.mobRewardTransferModal=null;render();}">' +
+        '<div class="modal-card" style="max-width:420px;width:92%">' +
+          '<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">' +
+            '<strong style="font-size:15px">➕ ضم المكافأة إلى راتب موظف</strong>' +
+            '<button type="button" class="btn-sm btn-rose" onclick="state.mobRewardTransferModal=null;render();">✕</button>' +
+          '</div>' +
+          '<div class="subcard" style="margin-bottom:10px"><strong>👤 '+esc(m.cashierName)+'</strong><div class="muted" style="font-size:12px;margin-top:2px">الرصيد المتاح للترحيل: <strong style="color:#10b981">'+num(m.available)+' '+esc(_cur())+'</strong></div></div>' +
+          '<label class="acc-lbl">اختر الموظف في جدول الرواتب</label>' +
+          '<select id="mobRewardTrEmp" onchange="if(state.mobRewardTransferModal)state.mobRewardTransferModal.employeeId=this.value" style="width:100%;padding:10px;border-radius:11px;border:1px solid var(--brd);background:var(--card);color:var(--txt);margin-bottom:10px">' +
+            '<option value="">-- اختر الموظف --</option>' +
+            emps.map(function(e){ return '<option value="'+esc(e.id)+'" '+(String(m.employeeId)===String(e.id)?'selected':'')+'>'+esc(e.name)+' ('+esc(e.role||'موظف')+')</option>'; }).join('') +
+          '</select>' +
+          '<label class="acc-lbl">المبلغ المراد ضمه لعمولات الراتب</label>' +
+          '<input id="mobRewardTrAmt" type="number" step="any" min="0.01" max="'+m.available+'" value="'+esc(String(m.amount))+'" oninput="if(state.mobRewardTransferModal)state.mobRewardTransferModal.amount=this.value"/>' +
+          '<button type="button" class="btn" onclick="_mavro.confirmMobRewardTransfer()">✅ ضم إلى الراتب الآن</button>' +
+        '</div></div>';
+    })() : '') + (state.mobRewardLedgerModal ? (function(){
+      var m = state.mobRewardLedgerModal;
+      var rows = m.entries || [];
+      return '<div class="modal-bg" style="z-index:960" onclick="if(event.target===this){state.mobRewardLedgerModal=null;render();}">' +
+        '<div class="modal-card" style="max-width:460px;width:94%;max-height:82vh;overflow-y:auto">' +
+          '<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">' +
+            '<strong style="font-size:15px">📋 سجل مكافآت: '+esc(m.cashierName)+'</strong>' +
+            '<button type="button" class="btn-sm btn-rose" onclick="state.mobRewardLedgerModal=null;render();">✕</button>' +
+          '</div>' +
+          (m.loading ? '<div class="muted" style="text-align:center;padding:18px">⏳ جاري تحميل السجل...</div>' :
+            (rows.length ? rows.map(function(r){
+              var amt = Number(r.rewardAmount || 0);
+              var isPos = amt >= 0;
+              var et = String(r.entryType || 'earn');
+              var badge = et==='earn' ? '🟢 بيع' : et==='refund' ? '🔴 مرتجع' : et==='payout' ? '💵 صرف' : '➕ ضم للراتب';
+              return '<div class="subcard" style="margin-bottom:6px;padding:8px 10px">' +
+                '<div class="row" style="justify-content:space-between;align-items:center">' +
+                  '<strong style="font-size:12.5px">'+badge+' — '+esc(r.productName || r.note || '-')+'</strong>' +
+                  '<strong style="color:'+(isPos?'#10b981':'#ef4444')+'">'+(isPos?'+':'')+num(amt)+' '+esc(_cur())+'</strong>' +
+                '</div>' +
+                '<div class="muted" style="font-size:11px;margin-top:3px">'+(r.invoiceId ? 'فاتورة #'+esc(String(r.invoiceId).slice(-6))+' • ' : '')+(r.qty ? 'الكمية: '+r.qty+' • ' : '')+dt(r.createdAt)+'</div>' +
+              '</div>';
+            }).join('') : '<div class="muted" style="text-align:center;padding:18px">لا توجد حركات مسجلة لهذا الكاشير</div>')) +
+        '</div></div>';
+    })() : '') + (state.printerUpgradeModal ? '<div class="modal-bg" style="z-index:12500" onclick="_mavro.closePrinterUpgradeModal()"><div class="modal" style="max-width:360px;text-align:center" onclick="event.stopPropagation()"><div style="font-size:36px;margin-bottom:6px">🖨️</div><div style="font-size:15.5px;font-weight:900;margin-bottom:6px">تفعيل الطباعة المباشرة (3 في 1)</div><div class="muted" style="font-size:12.5px;line-height:1.6;margin-bottom:14px">للطباعة المباشرة على ماكينات التصوير وطابعات الواي فاي والبلوتوث، اضغط بالأسفل لتحميل التحديث وتثبيته فوق النسخة الحالية في 3 ثوانٍ — <strong>لن تُفقد أي بيانات</strong>.</div><button type="button" class="btn" style="background:linear-gradient(135deg,#2563eb,#4f46e5);margin-bottom:8px" onclick="_mavro.openNativeApkDownload()">⬇️ تحميل وتحديث التطبيق الآن</button><button type="button" class="btn-sm" style="width:100%;padding:9px;background:var(--sub);color:var(--txt);border:1px solid var(--brd);font-weight:800" onclick="_mavro.closePrinterUpgradeModal()">إغلاق</button></div></div>' : '') + (state.barcodeScanTarget ? '<div class="modal-bg" style="z-index:12000" onclick="_mavro.stopBarcodeScan()"><div class="modal" onclick="event.stopPropagation()"><div class="row" style="margin-bottom:10px"><strong>📷 وجّه الكاميرا نحو الباركود</strong><button type="button" class="btn-sm btn-rose" onclick="_mavro.stopBarcodeScan()">✕ إغلاق</button></div><video id="bcScanVideo" autoplay muted playsinline style="width:100%;border-radius:14px;background:#000;max-height:48vh"></video></div></div>' : '');
     try {
       var _newPills = document.querySelectorAll(".pills");
       for (var _pj = 0; _pj < _newPills.length; _pj++) {
@@ -18684,7 +18837,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     }
   } catch(e){}
   function _isUserScrolling(){ return (Date.now() - (window._mavroLastScrollTs || 0)) < 5000; }
-  setInterval(function(){ if(!document.hidden && !state.offline && state.baseUrl && state.pairToken && state.user && !isUserTyping() && !_isUserScrolling() && !_hasOpenModal() && !(state.tab === "pos" && !state.posCamPaused)) { loadTab(state.tab, false); if (state.tab === "manage" && state.manageSub === "wallets" && window._mavro) window._mavro.loadWalletsFawry(true); } }, 60000);
+  setInterval(function(){ if(!document.hidden && !state.offline && state.baseUrl && state.pairToken && state.user && !isUserTyping() && !_isUserScrolling() && !_hasOpenModal() && !(state.tab === "pos" && !state.posCamPaused)) { loadTab(state.tab, false); if (state.tab === "manage" && state.manageSub === "wallets" && window._mavro) window._mavro.loadWalletsFawry(true); } }, 15000);
   setInterval(function(){ if(!document.hidden && !state.offline && state.baseUrl && state.pairToken && state.user && !isUserTyping() && !_isUserScrolling() && !_hasOpenModal() && typeof prefetchFullSystemSnapshot === "function") { prefetchFullSystemSnapshot(false).catch(function(){}); } }, 300000);
   setInterval(async function(){
     if (document.hidden || !state.baseUrl || !state.pairToken || !state.user || state.offline) return;
@@ -19168,4 +19321,4 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </body>
 </html>
 
-<!-- MAVRO-OTA-SIG:Z6ztlgbI1gqCYWvA8lV1ejZGYKF6N88WFlUK2SC1UKi7PtfvLJIBXn3w5XRX6rWKxnrRwOvTuOVHVz5ZwT4mBQ -->
+<!-- MAVRO-OTA-SIG:XpuR9dbmBrKyjOO7jgcZcVAx3XdqTVfF6EU2Px0eo8Gp6sjb2UOQg5R0fdN8TOyB5NpGGOw-a9ln9QcQawAYDA -->
