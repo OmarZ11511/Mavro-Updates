@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.441';
+  var BUNDLED_VER = '48.8.442';
   if (window.__MAVRO_OTA_ACTIVE__) {
     try {
       var _maxTid = setTimeout(function(){}, 0);
@@ -1454,7 +1454,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.441";
+const MAVRO_APP_VERSION = "48.8.442";
 
 function isPharmacyMob() {
   return String(state.activity || (state.settings && state.settings.activity) || "").trim().toLowerCase() === "pharmacy";
@@ -15556,7 +15556,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       if (!state.entData && !state.entLoading) { setTimeout(function(){ _mavro.entLoad(); }, 20); }
       var _ed = state.entData || {};
       var _esub = state.entSub || "quotations";
-      var _cur = (state.settings && state.settings.currency) || "ج.م";
+      var _entCur = (state.settings && state.settings.currency) || "ج.م";
       var _qList = Array.isArray(_ed.quotations) ? _ed.quotations : [];
       var _bList = [_ed.currentBranch].concat(Array.isArray(_ed.branches) ? _ed.branches : []).filter(Boolean);
       var _cons = _ed.consolidated || null;
@@ -15571,18 +15571,18 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               '<input id="mEntQtPhone" class="inp" style="margin:0" placeholder="رقم الواتساب"/>' +
             '</div>' +
             '<select id="mEntQtProd" class="inp" style="margin-bottom:6px"><option value="">— اختر الصنف —</option>' +
-              (state.products || []).slice(0, 150).map(function(p){ return '<option value="'+esc(p.id)+'">'+esc(p.name)+' ('+num(p.price)+' '+esc(_cur)+')</option>'; }).join('') +
+              (state.products || []).slice(0, 150).map(function(p){ return '<option value="'+esc(p.id)+'">'+esc(p.name)+' ('+num(p.price)+' '+esc(_entCur)+')</option>'; }).join('') +
             '</select>' +
             '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px">' +
               '<input id="mEntQtQty" type="text" inputmode="decimal" class="inp" style="margin:0" placeholder="الكمية (1)"/>' +
-              '<input id="mEntQtDisc" type="text" inputmode="decimal" class="inp" style="margin:0" placeholder="خصم ('+esc(_cur())+')"/>' +
+              '<input id="mEntQtDisc" type="text" inputmode="decimal" class="inp" style="margin:0" placeholder="خصم ('+esc(_entCur)+')"/>' +
             '</div>' +
             '<button type="button" class="btn" onclick="_mavro.entCreateQuote()">💾 حفظ عرض السعر</button>' +
           '</div>' +
           '<div class="card"><div style="font-weight:900;font-size:13px;margin-bottom:8px">📋 عروض الأسعار المحفوظة ('+_qList.length+')</div>' +
           (!_qList.length ? '<div class="muted" style="text-align:center;padding:12px">لا توجد عروض أسعار محفوظة بعد</div>' : _qList.map(function(q){
             return '<div style="padding:9px 0;border-bottom:1px solid var(--brd)">' +
-              '<div class="row"><strong>'+esc(q.quoteNumber)+' • '+esc(q.customerName)+'</strong><strong style="color:var(--green)">'+num(q.total)+' '+esc(_cur)+'</strong></div>' +
+              '<div class="row"><strong>'+esc(q.quoteNumber)+' • '+esc(q.customerName)+'</strong><strong style="color:var(--green)">'+num(q.total)+' '+esc(_entCur)+'</strong></div>' +
               '<div class="muted" style="font-size:11px;margin:3px 0">'+(q.status==="converted" ? '✅ تحول لفاتورة '+esc(q.convertedInvoiceNumber||"") : 'ساري حتى '+esc(q.validUntil))+'</div>' +
               '<div style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px">' +
                 '<button type="button" class="btn-sm btn-green" onclick="_mavro.entShareQuote(\''+escJs(q.id)+'\')">💬 واتساب</button>' +
@@ -15594,8 +15594,8 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       } else if (_esub === "branches") {
         _bodyHtml =
           (_cons ? '<div style="display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-bottom:10px">' +
-            '<div class="card" style="margin:0;padding:10px"><div class="muted" style="font-size:10.5px">مبيعات اليوم (كل الفروع)</div><strong style="color:var(--green);font-size:15px">'+num(_cons.todaySales)+' '+esc(_cur)+'</strong></div>' +
-            '<div class="card" style="margin:0;padding:10px"><div class="muted" style="font-size:10.5px">مبيعات الشهر (كل الفروع)</div><strong style="color:var(--accent);font-size:15px">'+num(_cons.monthSales)+' '+esc(_cur)+'</strong></div>' +
+            '<div class="card" style="margin:0;padding:10px"><div class="muted" style="font-size:10.5px">مبيعات اليوم (كل الفروع)</div><strong style="color:var(--green);font-size:15px">'+num(_cons.todaySales)+' '+esc(_entCur)+'</strong></div>' +
+            '<div class="card" style="margin:0;padding:10px"><div class="muted" style="font-size:10.5px">مبيعات الشهر (كل الفروع)</div><strong style="color:var(--accent);font-size:15px">'+num(_cons.monthSales)+' '+esc(_entCur)+'</strong></div>' +
           '</div>' : '') +
           '<div class="card" style="margin-bottom:10px">' +
             '<div class="row" style="margin-bottom:8px"><strong>🏬 الفروع المرتبطة ('+_bList.length+')</strong><button type="button" class="btn-sm btn-green" onclick="_mavro.entSyncBranches()">🔄 مزامنة</button></div>' +
@@ -19154,4 +19154,4 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </body>
 </html>
 
-<!-- MAVRO-OTA-SIG:GuLbH5eZVs-bizXAeMT7n6jPTvyWZeCJHIhHjENaQpVJaDJ7s5_0uMdsML8zyV9IQIHGhJ4a1jgbC8johibDCQ -->
+<!-- MAVRO-OTA-SIG:24QQQH6sTkwFbbRV_JnR3B_A_w5rq-jfTohVZsD6L-vSzPmpBI8ZjX6TpqWgpAuUtKGLozOD6z8xoOZvIRBQAA -->
