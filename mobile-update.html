@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.448';
+  var BUNDLED_VER = '48.8.451';
   if (window.__MAVRO_OTA_ACTIVE__) {
     try {
       var _maxTid = setTimeout(function(){}, 0);
@@ -1455,7 +1455,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.448";
+const MAVRO_APP_VERSION = "48.8.451";
 
 function isPharmacyMob() {
   return String(state.activity || (state.settings && state.settings.activity) || "").trim().toLowerCase() === "pharmacy";
@@ -3575,6 +3575,12 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     if (state.user && state.user.role === "developer") return true;
     return Array.isArray(state.enabledModules) && state.enabledModules.indexOf("routes") !== -1;
   }
+  function isProductionActive(){
+    if (state.user && state.user.role === "developer") return true;
+    var act = String((state.settings && state.settings.activity) || "");
+    if (/detergent|منظف/i.test(act)) return true;
+    return Array.isArray(state.enabledModules) && state.enabledModules.indexOf("production") !== -1;
+  }
   function isModNavVisible(tabName){
     if (tabName === "home" || tabName === "pos") return true;
     if (tabName === "audit") return isModEnabled("audit");
@@ -4670,6 +4676,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         if (tabName === "inventory" && state.invView === "trash" && window._mavro && window._mavro.loadTrash) window._mavro.loadTrash();
         if (tabName === "manage" && state.manageSub === "wallets" && window._mavro && window._mavro.loadWalletsFawry) window._mavro.loadWalletsFawry(true);
         if (tabName === "manage" && state.manageSub === "routes" && window._mavro && window._mavro.loadRoutesData) window._mavro.loadRoutesData();
+        if (tabName === "manage" && state.manageSub === "production" && window._mavro && window._mavro.loadProductionData) window._mavro.loadProductionData();
                 if (tabName === "pos" && (!state.customers || !state.customers.length)) {
           api("/api/customers?_t=" + Date.now()).then(function(cr){
             if (cr && cr.ok && Array.isArray(cr.data)) { state.customers = cr.data; if (state.tab === "pos" && !isUserTyping()) render(); }
@@ -4703,6 +4710,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           if (state.manageSub === "wallets") state.manageSub = "";
         }
         if (!isRoutesActive() && state.manageSub === "routes") state.manageSub = "";
+      if (!isProductionActive() && state.manageSub === "production") state.manageSub = "";
         if (Array.isArray(res.data.enabledModules)) {
           state.enabledModules = res.data.enabledModules;
           if (!isModNavVisible(state.tab)) state.tab = "home";
@@ -5548,11 +5556,154 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       else if (s === "purchases" || s === "suppliers") { window._mavro.loadPurchasesData(); }
       else if (s === "shifts") { loadTab("home", true).catch(function(){}); loadTab("audit", true).catch(function(){}); }
       else if (s === "routes") { window._mavro.loadRoutesData(); }
+      else if (s === "production") { window._mavro.loadProductionData(); }
       else if (s === "employees") { if (window._mavro && window._mavro.loadMobSalesRewards) window._mavro.loadMobSalesRewards(); }
       
       render();
     },
     prefetchFullSystemSnapshot: function(force){ return prefetchFullSystemSnapshot(Boolean(force)); },
+    loadProductionData: async function(){
+      try {
+        var ts = Date.now();
+        var r = await api("/api/production-orders?_t=" + ts);
+        if (r && r.ok && r.data) {
+          state.productionData = r.data;
+          if (!state.prodForm) {
+            state.prodForm = { editingRecipeId: "", recipeName: "", outputProductId: "", outputQty: "1", overheadCost: "0", updateOutputCost: true, notes: "", ingredients: [{ productId: "", qty: "1" }] };
+          }
+          if (!state.prodSubTab) state.prodSubTab = "execute";
+          if (!state.products || !state.products.length) {
+            api("/api/products?limit=250&_t=" + ts).then(function(pr){
+              if (pr && pr.ok && pr.data) {
+                var arr = Array.isArray(pr.data) ? pr.data : (Array.isArray(pr.data.products) ? pr.data.products : []);
+                if (arr.length) { state.products = arr; if (state.manageSub === "production") render(); }
+              }
+            }).catch(function(){});
+          }
+          render();
+        } else if (r && r.status === 403) {
+          toast((r.data && r.data.error) || "قسم أمر التشغيل غير مفعّل لهذا النشاط", true);
+          state.manageSub = "";
+          render();
+        }
+      } catch (e) {}
+    },
+    setProdSubTab: function(t){
+      state.prodSubTab = t || "execute";
+      render();
+    },
+    prodSetField: function(k, v){
+      if (!state.prodForm) state.prodForm = { editingRecipeId: "", recipeName: "", outputProductId: "", outputQty: "1", overheadCost: "0", updateOutputCost: true, notes: "", ingredients: [{ productId: "", qty: "1" }] };
+      state.prodForm[k] = v;
+      if (k === "outputProductId" || k === "updateOutputCost") render();
+    },
+    prodAddIng: function(){
+      if (!state.prodForm) state.prodForm = { editingRecipeId: "", recipeName: "", outputProductId: "", outputQty: "1", overheadCost: "0", updateOutputCost: true, notes: "", ingredients: [] };
+      state.prodForm.ingredients.push({ productId: "", qty: "1" });
+      render();
+    },
+    prodRemoveIng: function(idx){
+      if (!state.prodForm || !Array.isArray(state.prodForm.ingredients)) return;
+      if (state.prodForm.ingredients.length <= 1) state.prodForm.ingredients = [{ productId: "", qty: "1" }];
+      else state.prodForm.ingredients.splice(idx, 1);
+      render();
+    },
+    prodUpdateIng: function(idx, field, val){
+      if (!state.prodForm || !Array.isArray(state.prodForm.ingredients) || !state.prodForm.ingredients[idx]) return;
+      state.prodForm.ingredients[idx][field] = val;
+      if (field === "productId") render();
+    },
+    prodLoadRecipe: function(recId, mult){
+      var list = (state.productionData && Array.isArray(state.productionData.recipes)) ? state.productionData.recipes : [];
+      var rec = list.find(function(x){ return String(x.id) === String(recId); });
+      if (!rec) return;
+      var m = Number(mult || 1) || 1;
+      state.prodForm = {
+        editingRecipeId: rec.id,
+        recipeName: rec.name || "",
+        outputProductId: rec.outputProductId || "",
+        outputQty: String(Math.round((Number(rec.defaultOutputQty || 1) * m) * 1000) / 1000),
+        overheadCost: String(Math.round((Number(rec.overheadCost || 0) * m) * 100) / 100),
+        updateOutputCost: true,
+        notes: rec.notes || "",
+        ingredients: (Array.isArray(rec.ingredients) && rec.ingredients.length)
+          ? rec.ingredients.map(function(i){ return { productId: i.productId, qty: String(Math.round((Number(i.qty || 1) * m) * 1000) / 1000) }; })
+          : [{ productId: "", qty: "1" }]
+      };
+      state.prodSubTab = "execute";
+      toast("🧪 تم تحميل الخلطة «" + rec.name + "»");
+      render();
+    },
+    prodSaveRecipe: async function(){
+      var f = state.prodForm || {};
+      var ings = (f.ingredients || []).filter(function(x){ return x.productId && Number(x.qty) > 0; }).map(function(x){ return { productId: x.productId, qty: Number(x.qty) }; });
+      if (!String(f.recipeName || "").trim()) return toast("أدخل اسم الخلطة أولاً", true);
+      if (!f.outputProductId) return toast("اختر المنتج التام (الناتج)", true);
+      if (!ings.length) return toast("أضف خامة واحدة على الأقل", true);
+      var r = await api("/api/production-orders", {
+        method: "POST",
+        body: JSON.stringify({
+          action: "saveRecipe",
+          id: f.editingRecipeId || undefined,
+          name: String(f.recipeName).trim(),
+          outputProductId: f.outputProductId,
+          defaultOutputQty: Number(f.outputQty || 1),
+          ingredients: ings,
+          overheadCost: Number(f.overheadCost || 0),
+          notes: String(f.notes || "")
+        })
+      });
+      if (!r || !r.ok) return toast((r && r.data && r.data.error) || "تعذّر حفظ الخلطة", true);
+      toast("✅ تم حفظ الخلطة الجاهزة بنجاح");
+      await window._mavro.loadProductionData();
+    },
+    prodExecuteOrder: async function(){
+      var f = state.prodForm || {};
+      var ings = (f.ingredients || []).filter(function(x){ return x.productId && Number(x.qty) > 0; }).map(function(x){ return { productId: x.productId, qty: Number(x.qty) }; });
+      if (!f.outputProductId) return toast("اختر المنتج التام أولاً", true);
+      if (!(Number(f.outputQty) > 0)) return toast("أدخل كمية إنتاج صحيحة", true);
+      if (!ings.length) return toast("أضف خامة واحدة على الأقل", true);
+      var r = await api("/api/production-orders", {
+        method: "POST",
+        body: JSON.stringify({
+          action: "executeOrder",
+          recipeId: f.editingRecipeId || "",
+          recipeName: String(f.recipeName || "").trim(),
+          outputProductId: f.outputProductId,
+          outputQty: Number(f.outputQty),
+          ingredients: ings,
+          overheadCost: Number(f.overheadCost || 0),
+          updateOutputCost: f.updateOutputCost !== false,
+          notes: String(f.notes || "")
+        })
+      });
+      if (!r || !r.ok) return toast((r && r.data && r.data.error) || "تعذّر تنفيذ أمر التشغيل", true);
+      toast("✅ تم تنفيذ أمر التشغيل " + ((r.data && r.data.order && r.data.order.orderNumber) || ""));
+      state.prodSubTab = "orders";
+      await window._mavro.loadProductionData();
+    },
+    prodDeleteRecipe: function(recId){
+      var run = async function(){
+        var r = await api("/api/production-orders", { method: "POST", body: JSON.stringify({ action: "deleteRecipe", id: recId }) });
+        if (!r || !r.ok) return toast((r && r.data && r.data.error) || "تعذّر حذف الخلطة", true);
+        toast("🗑️ تم حذف الخلطة بنجاح");
+        await window._mavro.loadProductionData();
+      };
+      if (typeof openMavroConfirm === "function") {
+        openMavroConfirm("حذف الخلطة المحفوظة؟", "لن تتأثر أوامر التشغيل المنفذة سابقاً.", run);
+      } else { run(); }
+    },
+    prodCancelOrder: function(orderId, orderNum){
+      var run = async function(){
+        var r = await api("/api/production-orders", { method: "POST", body: JSON.stringify({ action: "cancelOrder", orderId: orderId, reason: "إلغاء من الموبايل واسترجاع الخامات" }) });
+        if (!r || !r.ok) return toast((r && r.data && r.data.error) || "تعذّر إلغاء الأمر", true);
+        toast("↩️ تم إلغاء " + (orderNum || "أمر التشغيل") + " واسترجاع الخامات");
+        await window._mavro.loadProductionData();
+      };
+      if (typeof openMavroConfirm === "function") {
+        openMavroConfirm("إلغاء أمر التشغيل " + (orderNum || "") + "؟", "سيتم خصم الكمية المنتجة واسترجاع جميع الخامات إلى المخزن تلقائياً.", run);
+      } else { run(); }
+    },
     loadRoutesData: async function(){
       try {
         var ts = Date.now();
@@ -15019,10 +15170,10 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               '<img data-prod-photo-id="'+esc(p.id)+'" src="'+resolveRealProductPhoto(p)+'" alt="" loading="lazy" decoding="async" onerror="this.onerror=null;if(window._mavroGenericPhoto)this.src=window._mavroGenericPhoto;" style="width:46px;height:46px;border-radius:11px;background:#fff;object-fit:'+((p.imageData||_mgrPhotoCache[p.id])?'cover':'contain')+';padding:'+((p.imageData||_mgrPhotoCache[p.id])?'0':'3px')+';border:1px solid var(--brd);flex-shrink:0;box-sizing:border-box"/>' +
               '<div style="flex:1;min-width:0"><strong>'+esc(p.name)+'</strong>'+(p._pendingSync?' <span class="badge b-amber">⏳ بانتظار المزامنة</span>':'')+'<div class="muted">'+esc(p.barcode)+' • شراء '+num(p.cost)+' '+esc(_cur())+'</div></div>' +
               (function(){ var _pb = MAVRO_SMART_UNITS.formatPackBreakdown(p); var _bu = String(p.baseUnitName || "").trim(); return '<div style="text-align:left;flex-shrink:0"><div class="inv-price-txt">'+num(p.price)+' '+esc(_cur())+'</div><span class="badge '+(low?'b-rose':'b-green')+'" style="margin-top:3px">رصيد: '+p.stock+(_bu && _bu !== 'قطعة' ? ' '+esc(_bu) : '')+'</span>'+(_pb ? '<div style="font-size:10.5px;font-weight:800;color:var(--accent);margin-top:3px">('+esc(_pb)+')</div>' : '')+'</div></div>'; })() +
-              '<div class="row" style="margin-top:8px;justify-content:flex-start;gap:6px">' +
+              '<div style="margin-top:8px;display:grid;grid-template-columns:'+((state.user && (state.user.role==='admin'||state.user.role==='developer'))?'1fr 1.25fr 1fr':'1fr 1fr')+';gap:6px;align-items:center">' +
                 '<button type="button" class="btn-sm btn-blue" onclick="_mavro.openEditModal(\'product\',\''+escJs(p.id)+'\')">✏️ تعديل</button>' +
-                '<button type="button" class="btn-sm btn-rose" onclick="_mavro.deleteProduct(\''+escJs(p.id)+'\',\''+escJs(p.name)+'\')">🗑️ حذف</button>' +
                 ((state.user && (state.user.role === 'admin' || state.user.role === 'developer')) ? (function(){ var rt = String(p.rewardType||'none'); var rv = Number(p.rewardValue||0); var hasR = (rt==='fixed'||rt==='percent') && rv>0; var lbl = hasR ? ('🎁 ' + (rt==='fixed' ? (num(rv)+' '+esc(_cur())) : (rv+'%'))) : '🎁 مكافأة بيع'; var st = hasR ? 'background:rgba(16,185,129,0.18);color:#059669;border:1px solid rgba(16,185,129,0.45);' : 'background:rgba(139,92,246,0.15);color:#7c3aed;border:1px solid rgba(139,92,246,0.35);'; return '<button type="button" class="btn-sm" style="'+st+'" onclick="_mavro.openProductRewardModal(\''+escJs(p.id)+'\')">'+lbl+'</button>'; })() : '') +
+                '<button type="button" class="btn-sm btn-rose" onclick="_mavro.deleteProduct(\''+escJs(p.id)+'\',\''+escJs(p.name)+'\')">🗑️ حذف</button>' +
               '</div></div>';
           }).join("");
           _out += '<div style="text-align:center;margin:10px 0 14px">' +
@@ -15269,6 +15420,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         { id: "autoparts", icon: "🚗", label: "قطع غيار السيارات", bg: "linear-gradient(135deg,rgba(234,88,12,.22),rgba(15,23,42,.24))", brd: "rgba(234,88,12,.50)", icBg: "linear-gradient(135deg,#ea580c,#0f172a)" },
           { id: "enterprise", icon: "🏢", label: "الأعمال والفروع وQR", bg: "linear-gradient(135deg,rgba(37,99,235,.18),rgba(16,185,129,.14))", brd: "rgba(37,99,235,.38)", col: "var(--accent)", sub: "عروض أسعار، فروع، QR ضريبي", count: "" },
         { id: "routes",     icon: "🗺️", label: "خطوط السير",       bg: "linear-gradient(135deg,rgba(16,185,129,.18),rgba(59,130,246,.10))", brd: "rgba(16,185,129,.42)", icBg: "linear-gradient(135deg,#10b981,#2563eb)" },
+        { id: "production", icon: "⚙️", label: "أمر التشغيل",     bg: "linear-gradient(135deg,rgba(6,182,212,.20),rgba(14,116,144,.14))", brd: "rgba(6,182,212,.45)", icBg: "linear-gradient(135deg,#06b6d4,#0284c7)" },
         { id: "wallets",    icon: "💳", label: "المحافظ والشحن", bg: "linear-gradient(135deg,rgba(37,99,235,.18),rgba(79,70,229,.10))",  brd: "rgba(59,130,246,.38)", icBg: "linear-gradient(135deg,#2563eb,#4f46e5)" },
         { id: "employees",  icon: "👷", label: "الموظفين",        bg: "linear-gradient(135deg,rgba(16,185,129,.18),rgba(13,148,136,.10))", brd: "rgba(16,185,129,.38)", icBg: "linear-gradient(135deg,#059669,#0d9488)" },
         { id: "printers",   icon: "🖨️", label: "الطابعات",        bg: "linear-gradient(135deg,rgba(14,165,233,.18),rgba(2,132,199,.10))",  brd: "rgba(14,165,233,.38)", icBg: "linear-gradient(135deg,#0284c7,#0ea5e9)" },
@@ -15278,9 +15430,10 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         { id: "suppliers",  icon: "🚚", label: "الموردين",        bg: "linear-gradient(135deg,rgba(99,102,241,.18),rgba(67,56,202,.10))",  brd: "rgba(99,102,241,.38)", icBg: "linear-gradient(135deg,#4f46e5,#4338ca)" },
         { id: "drivers",    icon: "🏍️", label: "المناديب",        bg: "linear-gradient(135deg,rgba(236,72,153,.18),rgba(219,39,119,.10))", brd: "rgba(236,72,153,.38)", icBg: "linear-gradient(135deg,#db2777,#be185d)" },
         { id: "categories", icon: "🗂️", label: "الأقسام",         bg: "linear-gradient(135deg,rgba(20,184,166,.18),rgba(15,118,110,.10))", brd: "rgba(20,184,166,.38)", icBg: "linear-gradient(135deg,#0d9488,#0f766e)" }
-      ].filter(function(it){ return it && (it.id !== "wallets" || isWalletsActive()) && (it.id !== "routes" || isRoutesActive()) && (it.id !== "restaurant" || /restaurant|cafe|مطعم|كافي|مقه/i.test(String((state.settings && state.settings.activity) || ""))) && (it.id !== "apparel" || /apparel|clothing|ملابس|أحذي|احذي|أزياء|ازياء/i.test(String((state.settings && state.settings.activity) || ""))) && (it.id !== "electronics" || /electronics|mobile|phone|موبايل|محمول|إلكتروني|الكتروني|صيان/i.test(String((state.settings && state.settings.activity) || ""))) && (it.id !== "autoparts" || /autoparts|auto_parts|cars|قطع غيار|سيارات|ميكانيك/i.test(String((state.settings && state.settings.activity) || ""))); });
+      ].filter(function(it){ return it && (it.id !== "wallets" || isWalletsActive()) && (it.id !== "routes" || isRoutesActive()) && (it.id !== "production" || isProductionActive()) && (it.id !== "restaurant" || /restaurant|cafe|مطعم|كافي|مقه/i.test(String((state.settings && state.settings.activity) || ""))) && (it.id !== "apparel" || /apparel|clothing|ملابس|أحذي|احذي|أزياء|ازياء/i.test(String((state.settings && state.settings.activity) || ""))) && (it.id !== "electronics" || /electronics|mobile|phone|موبايل|محمول|إلكتروني|الكتروني|صيان/i.test(String((state.settings && state.settings.activity) || ""))) && (it.id !== "autoparts" || /autoparts|auto_parts|cars|قطع غيار|سيارات|ميكانيك/i.test(String((state.settings && state.settings.activity) || ""))); });
       if (!isWalletsActive() && state.manageSub === "wallets") state.manageSub = "";
       if (!isRoutesActive() && state.manageSub === "routes") state.manageSub = "";
+      if (!isProductionActive() && state.manageSub === "production") state.manageSub = "";
       if (!state.manageSub) {
         bodyHtml += _buildHomeLicenseBadgeHtml();
         bodyHtml += '<div class="card" style="padding:10px 13px;margin-bottom:11px"><div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:nowrap"><div style="min-width:0"><div style="font-weight:900;font-size:13px;white-space:nowrap">🚀 تحديثات التطبيق</div><div class="muted" dir="ltr" style="font-size:11px;font-weight:800;text-align:right">v'+MAVRO_APP_VERSION+'</div></div><button type="button" class="btn-sm btn-blue" style="padding:8px 14px;font-weight:900;white-space:nowrap;flex-shrink:0" onclick="_mavro.checkApkUpdate()">⚡ فحص التحديث</button></div></div>';
@@ -15357,6 +15510,105 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '<button type="button" class="btn-sm" style="background:var(--sub);color:var(--txt);border:1px solid var(--brd);padding:7px 12px;font-weight:900;font-size:12px" onclick="_mavro.setManageSub(\'\')">→ رجوع للإدارة</button>' +
           '<div style="font-weight:900;font-size:13.5px">'+curHubItem.icon+' '+curHubItem.label+'</div>' +
         '</div>';
+      }
+      if (state.manageSub === "production"){
+        var _pd = state.productionData || { recipes: [], orders: [], summary: {} };
+        var _pRecs = Array.isArray(_pd.recipes) ? _pd.recipes : [];
+        var _pOrds = Array.isArray(_pd.orders) ? _pd.orders : [];
+        var _pSum = _pd.summary || {};
+        var _pTab = state.prodSubTab || "execute";
+        var _pForm = state.prodForm || { editingRecipeId: "", recipeName: "", outputProductId: "", outputQty: "1", overheadCost: "0", updateOutputCost: true, notes: "", ingredients: [{ productId: "", qty: "1" }] };
+        var _allProds = Array.isArray(state.products) ? state.products : [];
+        var _pCur = (state.settings && state.settings.currency) || "ج.م";
+
+        bodyHtml += '<div class="card" style="padding:12px;margin-bottom:10px;background:linear-gradient(135deg,rgba(6,182,212,.16),rgba(15,23,42,.25));border-color:rgba(6,182,212,.38)">' +
+          '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px">' +
+            '<div><div style="font-weight:900;font-size:15px">⚙️ أمر التشغيل والتصنيع</div><div class="muted" style="font-size:11px">خصم الخامات وإضافة المنتج التام تلقائياً</div></div>' +
+            '<button type="button" class="btn-sm btn-ghost" onclick="_mavro.setManageSub(\'\')">← رجوع</button>' +
+          '</div>' +
+          '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:10px">' +
+            '<div style="background:rgba(15,23,42,.35);padding:8px;border-radius:10px;text-align:center"><div class="muted" style="font-size:10px">المنفذة</div><div style="font-weight:900;font-size:15px;color:#34d399">' + Number(_pSum.completedOrdersCount || 0) + '</div></div>' +
+            '<div style="background:rgba(15,23,42,.35);padding:8px;border-radius:10px;text-align:center"><div class="muted" style="font-size:10px">الخلطات</div><div style="font-weight:900;font-size:15px;color:#38bdf8">' + _pRecs.length + '</div></div>' +
+            '<div style="background:rgba(15,23,42,.35);padding:8px;border-radius:10px;text-align:center"><div class="muted" style="font-size:10px">التكلفة</div><div style="font-weight:900;font-size:13px;color:#fbbf24">' + Number(_pSum.totalProductionCost || 0).toFixed(0) + ' ' + esc(_pCur) + '</div></div>' +
+          '</div>' +
+          '<div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px">' +
+            '<button type="button" class="btn-sm ' + (_pTab === "execute" ? "btn-blue" : "btn-ghost") + '" onclick="_mavro.setProdSubTab(\'execute\')">⚡ تنفيذ</button>' +
+            '<button type="button" class="btn-sm ' + (_pTab === "recipes" ? "btn-blue" : "btn-ghost") + '" onclick="_mavro.setProdSubTab(\'recipes\')">🧪 الخلطات</button>' +
+            '<button type="button" class="btn-sm ' + (_pTab === "orders" ? "btn-blue" : "btn-ghost") + '" onclick="_mavro.setProdSubTab(\'orders\')">📋 السجل</button>' +
+          '</div>' +
+        '</div>';
+
+        if (_pTab === "execute") {
+          var _outOpts = '<option value="">-- اختر المنتج التام --</option>';
+          for (var pi = 0; pi < _allProds.length && pi < 250; pi++) {
+            var pr = _allProds[pi];
+            _outOpts += '<option value="' + esc(pr.id) + '"' + (String(pr.id) === String(_pForm.outputProductId) ? ' selected' : '') + '>' + esc(pr.name) + ' (رصيد: ' + Number(pr.stock || 0) + ')</option>';
+          }
+          var _ingRowsHtml = "";
+          var _fIngs = Array.isArray(_pForm.ingredients) && _pForm.ingredients.length ? _pForm.ingredients : [{ productId: "", qty: "1" }];
+          for (var ii = 0; ii < _fIngs.length; ii++) {
+            var ir = _fIngs[ii];
+            var _rawOpts = '<option value="">-- اختر الخامة --</option>';
+            for (var rj = 0; rj < _allProds.length && rj < 250; rj++) {
+              var rp = _allProds[rj];
+              if (String(rp.id) === String(_pForm.outputProductId)) continue;
+              _rawOpts += '<option value="' + esc(rp.id) + '"' + (String(rp.id) === String(ir.productId) ? ' selected' : '') + '>' + esc(rp.name) + ' (متاح: ' + Number(rp.stock || 0) + ')</option>';
+            }
+            _ingRowsHtml += '<div style="display:grid;grid-template-columns:1fr 72px 40px;gap:6px;align-items:center;margin-bottom:6px">' +
+              '<select class="inp" style="padding:8px;font-size:12px" onchange="_mavro.prodUpdateIng(' + ii + ',\'productId\',this.value)">' + _rawOpts + '</select>' +
+              '<input type="number" step="any" min="0.001" class="inp" style="padding:8px;font-size:12px;text-align:center" value="' + esc(ir.qty || "1") + '" oninput="_mavro.prodUpdateIng(' + ii + ',\'qty\',this.value)" placeholder="كمية"/>' +
+              '<button type="button" class="btn-sm" style="background:rgba(244,63,94,.2);color:#fda4af;border:1px solid rgba(244,63,94,.35);padding:8px 0" onclick="_mavro.prodRemoveIng(' + ii + ')">🗑️</button>' +
+            '</div>';
+          }
+          bodyHtml += '<div class="card" style="padding:12px;display:flex;flex-direction:column;gap:10px">' +
+            '<div><div class="muted" style="font-size:11px;margin-bottom:4px">1️⃣ المنتج التام (الناتج)</div><select class="inp" onchange="_mavro.prodSetField(\'outputProductId\',this.value)">' + _outOpts + '</select></div>' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+              '<div><div class="muted" style="font-size:11px;margin-bottom:4px">الكمية المنتجة</div><input type="number" step="any" min="0.001" class="inp" value="' + esc(_pForm.outputQty || "1") + '" oninput="_mavro.prodSetField(\'outputQty\',this.value)"/></div>' +
+              '<div><div class="muted" style="font-size:11px;margin-bottom:4px">مصاريف تشغيل إضافية</div><input type="number" step="any" min="0" class="inp" value="' + esc(_pForm.overheadCost || "0") + '" oninput="_mavro.prodSetField(\'overheadCost\',this.value)"/></div>' +
+            '</div>' +
+            '<div><div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><span class="muted" style="font-size:11px;font-weight:800">2️⃣ الخامات المسحوبة</span><button type="button" class="btn-sm btn-ghost" onclick="_mavro.prodAddIng()">+ إضافة خامة</button></div>' + _ingRowsHtml + '</div>' +
+            '<div><div class="muted" style="font-size:11px;margin-bottom:4px">اسم الخلطة (اختياري للحفظ)</div><input type="text" class="inp" value="' + esc(_pForm.recipeName || "") + '" oninput="_mavro.prodSetField(\'recipeName\',this.value)" placeholder="مثال: برميل صابون سائل 60 لتر"/></div>' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px">' +
+              '<button type="button" class="btn-sm btn-green" style="padding:11px;font-weight:900" onclick="_mavro.prodExecuteOrder()">🚀 تنفيذ الأمر الآن</button>' +
+              '<button type="button" class="btn-sm btn-blue" style="padding:11px;font-weight:900" onclick="_mavro.prodSaveRecipe()">💾 حفظ كخلطة</button>' +
+            '</div>' +
+          '</div>';
+        } else if (_pTab === "recipes") {
+          if (!_pRecs.length) {
+            bodyHtml += '<div class="card" style="padding:20px;text-align:center" class="muted">لا توجد خلطات محفوظة بعد</div>';
+          } else {
+            for (var ri = 0; ri < _pRecs.length; ri++) {
+              var rc = _pRecs[ri];
+              bodyHtml += '<div class="card" style="padding:12px;margin-bottom:8px">' +
+                '<div style="font-weight:900;font-size:14px">🧪 ' + esc(rc.name) + '</div>' +
+                '<div class="muted" style="font-size:11px;margin:3px 0 8px">الناتج: ' + esc(rc.outputProductName) + ' × ' + Number(rc.defaultOutputQty || 1) + ' • ' + (rc.ingredients ? rc.ingredients.length : 0) + ' خامات</div>' +
+                '<div style="display:grid;grid-template-columns:1fr 64px 72px;gap:6px">' +
+                  '<button type="button" class="btn-sm btn-green" onclick="_mavro.prodLoadRecipe(\'' + esc(rc.id) + '\',1)">⚡ تشغيل ×1</button>' +
+                  '<button type="button" class="btn-sm btn-blue" onclick="_mavro.prodLoadRecipe(\'' + esc(rc.id) + '\',2)">×2</button>' +
+                  '<button type="button" class="btn-sm" style="background:rgba(244,63,94,.2);color:#fda4af;border:1px solid rgba(244,63,94,.35)" onclick="_mavro.prodDeleteRecipe(\'' + esc(rc.id) + '\')">حذف</button>' +
+                '</div>' +
+              '</div>';
+            }
+          }
+        } else {
+          if (!_pOrds.length) {
+            bodyHtml += '<div class="card" style="padding:20px;text-align:center" class="muted">لم يتم تنفيذ أي أمر تشغيل بعد</div>';
+          } else {
+            for (var oi = 0; oi < _pOrds.length; oi++) {
+              var od = _pOrds[oi];
+              var isCanc = od.status === "cancelled";
+              bodyHtml += '<div class="card" style="padding:12px;margin-bottom:8px">' +
+                '<div style="display:flex;justify-content:space-between;align-items:center;gap:6px">' +
+                  '<strong style="color:#38bdf8;font-family:monospace">' + esc(od.orderNumber) + '</strong>' +
+                  '<span style="font-size:11px;font-weight:900;padding:2px 8px;border-radius:999px;' + (isCanc ? 'background:rgba(244,63,94,.2);color:#fda4af' : 'background:rgba(16,185,129,.2);color:#6ee7b7') + '">' + (isCanc ? '↩️ ملغي' : '✓ مكتمل') + '</span>' +
+                '</div>' +
+                '<div style="font-weight:900;font-size:13px;margin-top:4px">' + esc(od.outputProductName) + ' × ' + Number(od.outputQty || 0) + '</div>' +
+                '<div class="muted" style="font-size:11px;margin-top:2px">تكلفة الوحدة: ' + Number(od.unitCost || 0).toFixed(2) + ' ' + esc(_pCur) + ' • الإجمالي: ' + Number(od.totalCost || 0).toFixed(2) + ' ' + esc(_pCur) + '</div>' +
+                (!isCanc ? '<div style="margin-top:8px;display:flex;justify-content:flex-end"><button type="button" class="btn-sm" style="background:rgba(244,63,94,.18);color:#fda4af;border:1px solid rgba(244,63,94,.35)" onclick="_mavro.prodCancelOrder(\'' + esc(od.id) + '\',\'' + esc(od.orderNumber) + '\')">↩️ إلغاء واسترجاع الخامات</button></div>' : '') +
+              '</div>';
+            }
+          }
+        }
       }
       if (state.manageSub === "routes"){
         var _rd = state.routesData || { routes: [], visits: [], todayVisits: [], repStats: [], summary: {} };
@@ -19321,4 +19573,4 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </body>
 </html>
 
-<!-- MAVRO-OTA-SIG:XpuR9dbmBrKyjOO7jgcZcVAx3XdqTVfF6EU2Px0eo8Gp6sjb2UOQg5R0fdN8TOyB5NpGGOw-a9ln9QcQawAYDA -->
+<!-- MAVRO-OTA-SIG:VSCt4ZbUCUd-K8WX8EQ-y5xYd0Y26JmQMA3rBIUfoj-wp484111jnFPrWv4RSV4FYsuJYQP_yZouSkF2L9urDw -->
