@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.442';
+  var BUNDLED_VER = '48.8.444';
   if (window.__MAVRO_OTA_ACTIVE__) {
     try {
       var _maxTid = setTimeout(function(){}, 0);
@@ -1367,6 +1367,7 @@ window.onerror = function(msg, src, line) {
     audits: [],
     openShift: null,
     activePcUser: null,
+    lastPcExit: null,
     employees: [],
     empLogs: [],
     treasuryTxs: [],
@@ -1454,7 +1455,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.442";
+const MAVRO_APP_VERSION = "48.8.444";
 
 function isPharmacyMob() {
   return String(state.activity || (state.settings && state.settings.activity) || "").trim().toLowerCase() === "pharmacy";
@@ -3200,6 +3201,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       openShift: state.openShift || null,
           openPoCount: Number(state.openPoCount || 0),
       activePcUser: state.activePcUser || null,
+      lastPcExit: state.lastPcExit || null,
       usdPricing: state.usdPricing || null,
       invSummary: state.invSummary || null,
       lowStockCount: Number(state.lowStockCount || 0),
@@ -3290,6 +3292,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       if (snap.openShift !== undefined) state.openShift = snap.openShift;
         if (snap.openPoCount !== undefined) state.openPoCount = Number(snap.openPoCount || 0);
       if (snap.activePcUser !== undefined) state.activePcUser = snap.activePcUser;
+      if (snap.lastPcExit !== undefined) state.lastPcExit = snap.lastPcExit;
       if (snap.usdPricing && typeof snap.usdPricing === "object") state.usdPricing = Object.assign({}, state.usdPricing || {}, snap.usdPricing);
       if (snap.invSummary) state.invSummary = snap.invSummary;
       if (typeof snap.lowStockCount === "number") state.lowStockCount = snap.lowStockCount;
@@ -3410,6 +3413,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             if (mr.data.openShift !== undefined) state.openShift = mr.data.openShift;
           if (mr.data.openPoCount !== undefined) state.openPoCount = Number(mr.data.openPoCount || 0);
             if (mr.data.activePcUser !== undefined) state.activePcUser = mr.data.activePcUser;
+            if (mr.data.lastPcExit !== undefined) state.lastPcExit = mr.data.lastPcExit;
             if (mr.data.usdPricing) state.usdPricing = Object.assign({}, state.usdPricing || {}, mr.data.usdPricing);
             if (Array.isArray(mr.data.customCategories)) state.customCategories = mr.data.customCategories;
             if (Array.isArray(mr.data.hiddenCategories)) state.hiddenCategories = mr.data.hiddenCategories;
@@ -4637,6 +4641,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         if ("openShift" in res.data) state.openShift = res.data.openShift;
           if ("openPoCount" in res.data) state.openPoCount = Number(res.data.openPoCount || 0);
         if ("activePcUser" in res.data) state.activePcUser = res.data.activePcUser;
+        if ("lastPcExit" in res.data) state.lastPcExit = res.data.lastPcExit;
         if (res.data.employees) state.employees = res.data.employees;
         if (res.data.empLogs) state.empLogs = res.data.empLogs;
         if (Array.isArray(res.data.treasuryTxs)) state.treasuryTxs = res.data.treasuryTxs;
@@ -14640,27 +14645,38 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           : '');
     } else if (state.tab === "audit"){
       bodyHtml += '<div style="display:flex;gap:6px;margin-bottom:9px"><button type="button" class="btn-sm" style="flex:1;background:rgba(16,185,129,.16);color:var(--green);border:1px solid rgba(16,185,129,.35);padding:8px;font-weight:900" onclick="_mavro.exportSection(\'audit\',\'xlsx\')">📊 تصدير الرقابة Excel</button><button type="button" class="btn-sm" style="flex:1;background:rgba(59,130,246,.16);color:var(--accent);border:1px solid rgba(59,130,246,.35);padding:8px;font-weight:900" onclick="_mavro.exportSection(\'audit\',\'pdf\')">📄 طباعة / PDF</button></div>';
+      var _livePc = (state.activePcUser && state.activePcUser.fullName) ? state.activePcUser : null;
+      var _lastEx = (state.lastPcExit && state.lastPcExit.fullName) ? state.lastPcExit : null;
+      bodyHtml += '<div class="card" style="margin-bottom:9px;border-color:'+(_livePc?'rgba(16,185,129,.45)':'rgba(148,163,184,.4)')+';background:'+(_livePc?'rgba(16,185,129,.08)':'rgba(148,163,184,.08)')+'">' +
+        '<div class="row" style="gap:8px;align-items:center">' +
+          '<strong style="color:'+(_livePc?'var(--green)':'var(--mut)')+';font-size:13.5px">'+(_livePc?'🟢 المتواجد الآن على الكمبيوتر':'⚪ حالة الكمبيوتر الآن')+'</strong>' +
+          '<span class="badge '+(_livePc?'b-green':'b-amber')+'" style="white-space:nowrap">'+(_livePc?'متصل مباشر':'غير مسجل دخول')+'</span>' +
+        '</div>' +
+        (_livePc
+          ? '<div style="margin-top:6px;font-size:13px;font-weight:900">💻 '+esc(_livePc.fullName)+(_livePc.role?' <span class="muted" style="font-size:11px;font-weight:700">('+esc(_livePc.role==="admin"||_livePc.role==="developer"?"مدير النظام":"كاشير")+')</span>':'')+'</div>' +
+            (_livePc.loginAt ? '<div class="muted" style="font-size:11.5px;margin-top:3px">🕒 وقت الدخول: '+dt(_livePc.loginAt)+'</div>' : '')
+          : '<div style="margin-top:6px;font-size:12.5px;font-weight:800;color:var(--mut)">لا يوجد مستخدم مسجل دخول على الكمبيوتر حالياً</div>' +
+            (_lastEx ? '<div class="muted" style="font-size:11.5px;margin-top:3px">🔴 آخر '+(_lastEx.reason==="close"?'إغلاق':'خروج')+': <strong>'+esc(_lastEx.fullName)+'</strong> — '+dt(_lastEx.at)+'</div>' : '')
+        ) +
+      '</div>';
       if (state.openShift){
-        var pcActive = state.openShift.activePcUser || state.openShift.cashierName || "غير محدد";
-        var pcTag = state.openShift.activePcUser ? "💻 يعمل الآن على الكمبيوتر" : "👤 فاتح الوردية";
-        bodyHtml += '<div class="card" style="border-color:rgba(37,99,235,.45);background:rgba(37,99,235,.10)">' +
+        bodyHtml += '<div class="card" style="border-color:rgba(37,99,235,.45);background:rgba(37,99,235,.08)">' +
           '<div class="row" style="gap:8px;align-items:center">' +
-            '<strong style="color:var(--accent);font-size:14px;white-space:nowrap">🔵 الوردية المفتوحة الآن</strong>' +
+            '<strong style="color:var(--accent);font-size:13.5px;white-space:nowrap">🔵 الوردية المالية المفتوحة</strong>' +
             '<span class="badge b-green" style="white-space:nowrap;flex-shrink:0">عهدة: '+num(state.openShift.openingCash)+' '+esc(_cur())+'</span>' +
           '</div>' +
-          '<div style="margin-top:8px;font-size:12.5px;font-weight:800;line-height:1.5">'+pcTag+': <span style="color:var(--accent)">'+esc(pcActive)+'</span></div>' +
+          '<div style="margin-top:6px;font-size:12px;font-weight:800">👤 فاتح الوردية: <span style="color:var(--accent)">'+esc(state.openShift.cashierName || "غير محدد")+'</span></div>' +
           '<div class="row" style="margin-top:8px;align-items:center">' +
-            '<div class="muted" style="font-size:12.5px;white-space:nowrap">🕒 بداية: '+dt(state.openShift.openedAt)+'</div>' +
+            '<div class="muted" style="font-size:12px;white-space:nowrap">🕒 بداية الوردية: '+dt(state.openShift.openedAt)+'</div>' +
             '<button class="btn-sm btn-rose" onclick="_mavro.openShiftModal(\'close\')">🔒 إغلاق الوردية</button>' +
           '</div>' +
         '</div>';
       } else {
         bodyHtml += '<div class="card" style="border-color:rgba(148,163,184,.35)">' +
           '<div class="row" style="align-items:center">' +
-            '<strong style="font-size:13.5px;color:var(--mut)">⚪ لا توجد وردية مفتوحة حالياً</strong>' +
+            '<strong style="font-size:13.5px;color:var(--mut)">⚪ لا توجد وردية مالية مفتوحة حالياً</strong>' +
             '<button class="btn-sm btn-blue" onclick="_mavro.openShiftModal(\'open\')">🟢 فتح وردية جديدة</button>' +
           '</div>' +
-          ((state.activePcUser && state.activePcUser.fullName) ? '<div class="muted" style="font-size:11.5px;font-weight:800;margin-top:6px">💻 متصل على الكمبيوتر الآن: <span style="color:var(--accent)">'+esc(state.activePcUser.fullName)+'</span> (لم يتم فتح وردية بعد)</div>' : '') +
         '</div>';
       }
       bodyHtml += '<input value="'+esc(state.auditSearch)+'" oninput="_mavro.setAuditSearch(this.value)" placeholder="🔍 بحث في سجل الرقابة (صنف، فاتورة، موظف، حذف...)"/>';
@@ -19154,4 +19170,4 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </body>
 </html>
 
-<!-- MAVRO-OTA-SIG:24QQQH6sTkwFbbRV_JnR3B_A_w5rq-jfTohVZsD6L-vSzPmpBI8ZjX6TpqWgpAuUtKGLozOD6z8xoOZvIRBQAA -->
+<!-- MAVRO-OTA-SIG:6wgNTmEG6uxzpuX7a17eb0DU0p0jTiDU9NKsz9IK-hV6ACr_JQEarVmBjcDDU7_VVl7ZQYydMM5IRJ0J-ZamBw -->
