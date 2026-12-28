@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.455';
+  var BUNDLED_VER = '48.8.456';
   if (window.__MAVRO_OTA_ACTIVE__) {
     try {
       var _maxTid = setTimeout(function(){}, 0);
@@ -1516,7 +1516,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.455";
+const MAVRO_APP_VERSION = "48.8.456";
 
 function isPharmacyMob() {
   return String(state.activity || (state.settings && state.settings.activity) || "").trim().toLowerCase() === "pharmacy";
@@ -5619,6 +5619,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       else if (s === "routes") { window._mavro.loadRoutesData(); }
       else if (s === "production") { window._mavro.loadProductionData(); }
       else if (s === "employees") { if (window._mavro && window._mavro.loadMobSalesRewards) window._mavro.loadMobSalesRewards(); }
+      else if (s === "finance") { if (window._mavro && window._mavro.loadFinanceOverview) window._mavro.loadFinanceOverview(); }
       
       render();
     },
@@ -12050,6 +12051,122 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       if (!p || !Array.isArray(p.variants) || !p.variants[varIdx]) { render(); return; }
       _mavro.posAddProduct(p.id, qty, { variant: p.variants[varIdx] });
     },
+    _getRealSellingUnitsMob: function(p){
+      var raw = Array.isArray(p && p.units) ? p.units : [];
+      var out = [];
+      var hasBase = false;
+      for (var i = 0; i < raw.length; i++){
+        var u = raw[i];
+        var nm = String((u && u.name) || "").trim();
+        if (!nm || nm.indexOf("🏷️ ") === 0) continue;
+        var f = Math.max(0.001, Number((u && u.factor) || 1));
+        var pr = f === 1 ? Number((p && p.price) || (u && u.price) || 0) : Number((u && u.price) || (p && p.price) || 0);
+        if (f === 1) hasBase = true;
+        out.push({ name: nm, factor: f, price: pr });
+      }
+      if (out.length > 0 && !hasBase) {
+        out.unshift({ name: String((p && p.unit) || "قطعة"), factor: 1, price: Number((p && p.price) || 0) });
+      }
+      return out;
+    },
+    closeUnitPickerModal: function(){
+      state.unitPickerModal = null;
+      render();
+    },
+    posPickUnit: function(prodId, unitIdx){
+      var p = (state.products || []).find(function(x){ return String(x.id) === String(prodId); });
+      var qty = (state.unitPickerModal && Number(state.unitPickerModal.customQty || 1)) || 1;
+      state.unitPickerModal = null;
+      if (!p) { render(); return; }
+      var realU = _mavro._getRealSellingUnitsMob(p);
+      var chosen = realU[Number(unitIdx) || 0];
+      if (!chosen) { render(); return; }
+      _mavro.posAddProduct(p.id, qty, { unit: chosen, skipUnitPicker: true });
+    },
+    loadFinanceOverview: async function(periodArg, yearArg){
+      var p = periodArg || state.financePeriod || "month";
+      var y = Number(yearArg || state.financeYear || new Date().getFullYear());
+      state.financePeriod = p;
+      state.financeYear = y;
+      if (!state.financeData) {
+        try {
+          var cached = localStorage.getItem("mavro_apk_finance_cache");
+          if (cached) state.financeData = JSON.parse(cached);
+        } catch(_e){}
+      }
+      state.financeLoading = true;
+      render();
+      try {
+        var r = await api("/api/finance-overview?period=" + encodeURIComponent(p) + "&year=" + encodeURIComponent(String(y)) + "&_t=" + Date.now());
+        if (r && r.ok && r.data && r.data.ok) {
+          state.financeData = r.data;
+          try { localStorage.setItem("mavro_apk_finance_cache", JSON.stringify(r.data)); } catch(_e){}
+        }
+      } catch(_e){}
+      state.financeLoading = false;
+      render();
+    },
+    setFinancePeriod: function(p){ _mavro.loadFinanceOverview(p, state.financeYear); },
+    setFinanceYear: function(y){ _mavro.loadFinanceOverview(state.financePeriod, Number(y)); },
+    closeFiscalYearMob: async function(){
+      var y = Number(state.financeYear || new Date().getFullYear());
+      var ok = await mavroConfirm({
+        title: "🔒 اعتماد إقفال السنة المالية " + y,
+        message: "سيتم توثيق قيد إقفال وترحيل معتمد لسنة " + y + " (المبيعات، صافي الربح، الخزينة، الفيزا، المخزون، العملاء والموردين) بدون حذف أي فواتير سابقة.",
+        confirmText: "اعتماد الإقفال",
+        cancelText: "إلغاء"
+      });
+      if (!ok) return;
+      var notesEl = document.getElementById("mFinCloseNotes");
+      var notes = notesEl ? String(notesEl.value || "").trim() : "";
+      state.financeClosing = true;
+      render();
+      try {
+        var r = await api("/api/finance-overview", {
+          method: "POST",
+          body: JSON.stringify({ action: "close_fiscal_year", year: y, notes: notes })
+        });
+        if (r && r.ok && r.data && r.data.ok) {
+          toast("✅ تم اعتماد وحفظ قيد إقفال السنة المالية " + y);
+          await _mavro.loadFinanceOverview(state.financePeriod, y);
+        } else {
+          toast((r && r.data && r.data.error) || "تعذر تنفيذ قيد الإقفال الآن");
+        }
+      } catch(_e) {
+        toast("تعذر الاتصال بالسيرفر لتنفيذ الإقفال");
+      } finally {
+        state.financeClosing = false;
+        render();
+      }
+    },
+    exportFinanceXlsxMob: function(){
+      var d = state.financeData;
+      if (!d) return toast("يرجى تحميل البيانات المالية أولاً");
+      var cf = d.cashFlow || {};
+      var pos = d.position || {};
+      var cur = _cur();
+      var rows = [
+        ["التدفقات الداخلة", "مبيعات نقدية", Number(cf.cashSales || 0)],
+        ["التدفقات الداخلة", "مبيعات فيزا / إنستاباي", Number(cf.cardSales || 0)],
+        ["التدفقات الداخلة", "تحصيلات عملاء آجل", Number(cf.customerCollections || 0)],
+        ["التدفقات الداخلة", "إيداعات أخرى", Number(cf.otherInflows || 0)],
+        ["الإجمالي", "إجمالي التدفقات الداخلة", Number(cf.totalInflows || 0)],
+        ["التدفقات الخارجة", "مشتريات مسددة نقداً", Number(cf.purchasesPaid || 0)],
+        ["التدفقات الخارجة", "سندات صرف للموردين", Number(cf.supplierPayments || 0)],
+        ["التدفقات الخارجة", "مصروفات تشغيلية", Number(cf.expenses || 0)],
+        ["التدفقات الخارجة", "رواتب وسلف موظفين", Number(cf.salariesAndAdvances || 0)],
+        ["التدفقات الخارجة", "مرتجعات مبيعات نقدية", Number(cf.returnsOut || 0)],
+        ["الإجمالي", "إجمالي التدفقات الخارجة", Number(cf.totalOutflows || 0)],
+        ["النتيجة", "صافي التدفق النقدي", Number(cf.netCashFlow || 0)],
+        ["المركز المالي", "رصيد الخزينة النقدية", Number(pos.treasuryBalance || 0)],
+        ["المركز المالي", "رصيد الفيزا غير المسوى", Number(pos.visaUnsettled || 0)],
+        ["المركز المالي", "قيمة المخزون بالتكلفة", Number(pos.inventoryCostValue || 0)],
+        ["المركز المالي", "مستحقات لدى العملاء", Number(pos.customerReceivables || 0)],
+        ["المركز المالي", "مستحقات للموردين", Number(pos.supplierPayables || 0)],
+        ["المركز المالي", "صافي المركز المالي", Number(pos.netEquity || 0)]
+      ];
+      _mavro.exportXlsx("mavro_cashflow_" + (d.period || "month"), "قائمة التدفقات النقدية والمركز المالي", ["التصنيف", "البند", "القيمة (" + cur + ")"], rows);
+    },
     openPhSubstitutes: function(prodId, ev){
       if (ev && ev.stopPropagation) ev.stopPropagation();
       if (!isPharmacyMob()) return;
@@ -12450,6 +12567,12 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         render();
         return;
       }
+      var _realSellUnits = _mavro._getRealSellingUnitsMob(p);
+      if (!chosenVar && !(opts && opts.fromScale) && !(opts && opts.unit) && !(opts && opts.skipUnitPicker) && _realSellUnits.length > 1) {
+        state.unitPickerModal = { product: p, customQty: Math.max(0.001, Number(customQty || 1)) };
+        render();
+        return;
+      }
       var addQty = Math.max(0.001, Number(customQty || 1));
       var stk = chosenVar ? Number(chosenVar.stock || 0) : _mavro._getPosProdStock(p);
       var _effWhId = _mavro._getEffectivePosWhId();
@@ -12543,7 +12666,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       if (p) {
         playMavroBeep("scan");
         state.posSearch = "";
-        _mavro.posAddProduct(p.id, 1);
+        _mavro.posAddProduct(p.id, 1, { skipUnitPicker: true });
         return;
       }
       var _uProd = null, _uMatch = null;
@@ -15497,6 +15620,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     } else if (state.tab === "manage"){
       var manageHubItems = [
         { id: "shifts",     icon: "🏦", label: "الوردية والخزينة", bg: "linear-gradient(135deg,rgba(79,70,229,.18),rgba(37,99,235,.10))",  brd: "rgba(99,102,241,.42)", icBg: "linear-gradient(135deg,#4f46e5,#2563eb)" },
+        { id: "finance",    icon: "💹", label: "التدفقات والإقفال المالي", bg: "linear-gradient(135deg,rgba(16,185,129,.18),rgba(37,99,235,.12))", brd: "rgba(16,185,129,.45)", icBg: "linear-gradient(135deg,#059669,#2563eb)" },
       { id: "restaurant", icon: "🍽️", label: "الصالات والمطبخ", bg: "linear-gradient(135deg,rgba(245,158,11,.22),rgba(239,68,68,.16))", brd: "rgba(245,158,11,.45)", icBg: "linear-gradient(135deg,#f59e0b,#ef4444)" },
         { id: "apparel", icon: "👗", label: "الملابس والمقاسات", bg: "linear-gradient(135deg,rgba(236,72,153,.20),rgba(168,85,247,.16))", brd: "rgba(236,72,153,.45)", icBg: "linear-gradient(135deg,#ec4899,#a855f7)" },
         { id: "electronics", icon: "📱", label: "الموبايلات والصيانة", bg: "linear-gradient(135deg,rgba(6,182,212,.20),rgba(99,102,241,.16))", brd: "rgba(6,182,212,.45)", icBg: "linear-gradient(135deg,#06b6d4,#6366f1)" },
@@ -16383,6 +16507,85 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '<button type="button" class="btn-sm'+(_asub==="exchange"?' btn-green':'')+'" onclick="_mavro.appSetSub(\'exchange\')">🔄 استبدال</button>' +
           '<button type="button" class="btn-sm'+(_asub==="radar"?' btn-blue':'')+'" onclick="_mavro.appSetSub(\'radar\')">📊 كسر مقاس</button>' +
         '</div>' + _aBody;
+    }
+    if (state.manageSub === "finance"){
+      var _isAdmFin = state.user && (state.user.role === "admin" || state.user.role === "developer");
+      var _fPer = state.financePeriod || "month";
+      var _fYr = Number(state.financeYear || new Date().getFullYear());
+      var _fd = state.financeData || null;
+      var _cf = (_fd && _fd.cashFlow) || {};
+      var _fp = (_fd && _fd.position) || {};
+      var _fy = (_fd && _fd.fiscalYearSummary) || {};
+      var _fCls = (_fd && Array.isArray(_fd.closings)) ? _fd.closings : [];
+      var _curFin = _cur();
+      var _yrsHtml = "";
+      var _baseY = new Date().getFullYear();
+      for (var _yi = _baseY - 3; _yi <= _baseY + 2; _yi++) {
+        _yrsHtml += '<option value="' + _yi + '"' + (_yi === _fYr ? ' selected' : '') + '>' + _yi + '</option>';
+      }
+      var _pBtns = [["today","اليوم"],["week","أسبوع"],["month","شهر"],["year","سنة"],["all","الكل"]].map(function(pair){
+        var act = _fPer === pair[0];
+        return '<button type="button" class="btn-sm ' + (act ? 'btn-blue' : '') + '" style="flex:1;min-width:52px;font-weight:900" onclick="_mavro.setFinancePeriod(\'' + pair[0] + '\')">' + pair[1] + '</button>';
+      }).join("");
+      bodyHtml += '<div class="card" style="border-color:rgba(16,185,129,.42)">' +
+        '<div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">' +
+          '<strong style="font-size:14px">💹 التدفقات النقدية والمركز المالي</strong>' +
+          '<div class="row" style="gap:6px;align-items:center">' +
+            '<select onchange="_mavro.setFinanceYear(this.value)" style="padding:5px 8px;border-radius:9px;font-weight:900;font-size:12px">' + _yrsHtml + '</select>' +
+            '<button type="button" class="btn-sm btn-green" onclick="_mavro.exportFinanceXlsxMob()">📊 Excel</button>' +
+          '</div>' +
+        '</div>' +
+        '<div class="row" style="gap:5px;flex-wrap:wrap">' + _pBtns + '</div>' +
+      '</div>';
+      if (state.financeLoading && !_fd) {
+        bodyHtml += '<div class="card" style="text-align:center;padding:24px"><div class="mut">⏳ جاري احتساب التدفقات النقدية والمركز المالي...</div></div>';
+      } else if (_fd) {
+        bodyHtml += '<div class="grid2" style="gap:8px;margin-bottom:10px">' +
+          '<div class="card" style="margin:0;border-color:rgba(16,185,129,.4)"><div class="mut" style="font-size:11px">⬆️ التدفقات الداخلة</div><div style="font-size:17px;font-weight:900;color:var(--green);margin-top:4px" dir="ltr">+' + num(_cf.totalInflows || 0) + ' ' + _curFin + '</div></div>' +
+          '<div class="card" style="margin:0;border-color:rgba(244,63,94,.4)"><div class="mut" style="font-size:11px">⬇️ التدفقات الخارجة</div><div style="font-size:17px;font-weight:900;color:var(--rose);margin-top:4px" dir="ltr">-' + num(_cf.totalOutflows || 0) + ' ' + _curFin + '</div></div>' +
+          '<div class="card" style="margin:0;border-color:rgba(59,130,246,.4)"><div class="mut" style="font-size:11px">⚖️ صافي التدفق النقدي</div><div style="font-size:17px;font-weight:900;color:' + (Number(_cf.netCashFlow || 0) >= 0 ? 'var(--accent)' : 'var(--rose)') + ';margin-top:4px" dir="ltr">' + num(_cf.netCashFlow || 0) + ' ' + _curFin + '</div></div>' +
+          '<div class="card" style="margin:0;border-color:rgba(245,158,11,.45)"><div class="mut" style="font-size:11px">🏛️ صافي المركز المالي</div><div style="font-size:17px;font-weight:900;color:var(--amber);margin-top:4px" dir="ltr">' + num(_fp.netEquity || 0) + ' ' + _curFin + '</div></div>' +
+        '</div>';
+        bodyHtml += '<div class="card">' +
+          '<div style="font-weight:900;color:var(--green);margin-bottom:6px;font-size:13px">⬆️ تفاصيل التدفقات الداخلة</div>' +
+          '<div class="row" style="justify-content:space-between;padding:4px 0"><span>مبيعات نقدية (كاش)</span><b>' + num(_cf.cashSales || 0) + ' ' + _curFin + '</b></div>' +
+          '<div class="row" style="justify-content:space-between;padding:4px 0"><span>مبيعات فيزا / إنستاباي</span><b>' + num(_cf.cardSales || 0) + ' ' + _curFin + '</b></div>' +
+          '<div class="row" style="justify-content:space-between;padding:4px 0"><span>تحصيلات عملاء آجل</span><b>' + num(_cf.customerCollections || 0) + ' ' + _curFin + '</b></div>' +
+          '<div class="row" style="justify-content:space-between;padding:4px 0"><span>إيداعات أخرى</span><b>' + num(_cf.otherInflows || 0) + ' ' + _curFin + '</b></div>' +
+        '</div>';
+        bodyHtml += '<div class="card">' +
+          '<div style="font-weight:900;color:var(--rose);margin-bottom:6px;font-size:13px">⬇️ تفاصيل التدفقات الخارجة</div>' +
+          '<div class="row" style="justify-content:space-between;padding:4px 0"><span>مشتريات مسددة نقداً</span><b>' + num(_cf.purchasesPaid || 0) + ' ' + _curFin + '</b></div>' +
+          '<div class="row" style="justify-content:space-between;padding:4px 0"><span>سندات صرف للموردين</span><b>' + num(_cf.supplierPayments || 0) + ' ' + _curFin + '</b></div>' +
+          '<div class="row" style="justify-content:space-between;padding:4px 0"><span>مصروفات تشغيلية</span><b>' + num(_cf.expenses || 0) + ' ' + _curFin + '</b></div>' +
+          '<div class="row" style="justify-content:space-between;padding:4px 0"><span>رواتب وسلف موظفين</span><b>' + num(_cf.salariesAndAdvances || 0) + ' ' + _curFin + '</b></div>' +
+          '<div class="row" style="justify-content:space-between;padding:4px 0"><span>مرتجعات مبيعات نقدية</span><b>' + num(_cf.returnsOut || 0) + ' ' + _curFin + '</b></div>' +
+        '</div>';
+        bodyHtml += '<div class="card">' +
+          '<div style="font-weight:900;color:var(--accent);margin-bottom:6px;font-size:13px">🏦 المركز المالي اللحظي</div>' +
+          '<div class="row" style="justify-content:space-between;padding:4px 0"><span>رصيد الخزينة النقدية</span><b>' + num(_fp.treasuryBalance || 0) + ' ' + _curFin + '</b></div>' +
+          '<div class="row" style="justify-content:space-between;padding:4px 0"><span>رصيد الفيزا غير المسوى</span><b>' + num(_fp.visaUnsettled || 0) + ' ' + _curFin + '</b></div>' +
+          '<div class="row" style="justify-content:space-between;padding:4px 0"><span>قيمة المخزون بالتكلفة</span><b>' + num(_fp.inventoryCostValue || 0) + ' ' + _curFin + '</b></div>' +
+          '<div class="row" style="justify-content:space-between;padding:4px 0"><span>مستحقات لدى العملاء (آجل)</span><b style="color:var(--green)">' + num(_fp.customerReceivables || 0) + ' ' + _curFin + '</b></div>' +
+          '<div class="row" style="justify-content:space-between;padding:4px 0"><span>مستحقات للموردين (المورد له)</span><b style="color:var(--rose)">' + num(_fp.supplierPayables || 0) + ' ' + _curFin + '</b></div>' +
+        '</div>';
+        bodyHtml += '<div class="card" style="border-color:rgba(99,102,241,.45)">' +
+          '<div style="font-weight:900;font-size:13.5px;margin-bottom:6px">🔒 إقفال وترحيل السنة المالية (' + _fYr + ')</div>' +
+          '<div class="mut" style="font-size:11.5px;line-height:1.7;margin-bottom:8px">مبيعات ' + _fYr + ': <b>' + num(_fy.salesTotal || 0) + ' ' + _curFin + '</b> (' + (_fy.invoiceCount || 0) + ' فاتورة) · مصروفات: <b>' + num(_fy.expensesTotal || 0) + ' ' + _curFin + '</b> · صافي الربح: <b style="color:var(--green)">' + num(_fy.netProfit || 0) + ' ' + _curFin + '</b></div>' +
+          (_isAdmFin ? ('<input id="mFinCloseNotes" type="text" placeholder="ملاحظة قيد الإقفال (اختياري)" style="width:100%;margin-bottom:8px" />' +
+            '<button type="button" class="btn btn-blue" style="width:100%;font-weight:900" ' + (state.financeClosing ? 'disabled' : '') + ' onclick="_mavro.closeFiscalYearMob()">' + (state.financeClosing ? '⏳ جاري التوثيق...' : ('🔒 اعتماد إقفال سنة ' + _fYr)) + '</button>') : '') +
+          (_fCls.length > 0 ? ('<div style="margin-top:10px;border-top:1px solid var(--brd);padding-top:8px">' +
+            '<div style="font-weight:900;font-size:12px;margin-bottom:6px">📑 السنوات المالية المقفلة المعتمدة</div>' +
+            _fCls.map(function(c){
+              return '<div class="subcard" style="padding:8px 10px;margin-bottom:6px;border-radius:10px">' +
+                '<div class="row" style="justify-content:space-between"><b>سنة ' + esc(c.year) + '</b><b style="color:var(--green)">صافي ربح: ' + num(c.netProfit || 0) + ' ' + _curFin + '</b></div>' +
+                '<div class="mut" style="font-size:11px;margin-top:3px">مبيعات: ' + num(c.salesTotal || 0) + ' · خزينة: ' + num(c.closingCash || 0) + ' · مخزون: ' + num(c.closingInventoryCost || 0) + ' · المركز: ' + num(c.netEquity || 0) + ' ' + _curFin + '</div>' +
+              '</div>';
+            }).join("") + '</div>') : '') +
+        '</div>';
+      } else {
+        bodyHtml += '<div class="card" style="text-align:center;padding:20px"><div class="mut">اضغط لتحديث البيانات المالية من الكمبيوتر</div><button type="button" class="btn btn-blue" style="margin-top:8px" onclick="_mavro.loadFinanceOverview()">🔄 تحميل الآن</button></div>';
+      }
     }
     if (state.manageSub === "shifts"){
         var _isAdmSh = state.user && (state.user.role === "admin" || state.user.role === "developer");
@@ -18590,6 +18793,29 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         '<div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px"><input id="mPhShPat" placeholder="اسم المريض"/><input id="mPhShPhone" placeholder="رقم الواتساب 010..." dir="ltr"/></div>' +
         '<button type="button" onclick="_mavro.addPhShortage()" class="btn" style="width:100%;margin-bottom:10px;background:#0d9488;color:#fff">➕ تسجيل في دفتر النواقص</button>' +
         rows + '</div></div>';
+    })() : '') + (state.unitPickerModal && state.unitPickerModal.product ? (function(){
+      var up = state.unitPickerModal.product;
+      var curU = _cur();
+      var uList = _mavro._getRealSellingUnitsMob(up);
+      var liveStkU = _mavro._getPosProdStock(up);
+      var uRows = uList.map(function(u, ui){
+        var availU = u.factor > 0 ? Math.floor((liveStkU / u.factor) * 100) / 100 : liveStkU;
+        return '<button type="button" class="subcard" style="width:100%;padding:12px;border-radius:12px;border:1px solid var(--brd);display:flex;align-items:center;justify-content:space-between;text-align:right;margin-bottom:8px;cursor:pointer" onclick="_mavro.posPickUnit(\'' + escJs(up.id) + '\',' + ui + ')">' +
+          '<div><div style="font-weight:900;font-size:14px">' + esc(u.name) + '</div>' +
+          '<div class="mut" style="font-size:11px;margin-top:2px">' + (u.factor === 1 ? 'الوحدة الأساسية (×1)' : ('تساوي ' + u.factor + ' ' + esc(up.unit || 'قطعة'))) + '</div></div>' +
+          '<div style="text-align:left"><div style="font-weight:900;font-size:14px;color:var(--accent)">' + num(u.price) + ' ' + curU + '</div>' +
+          '<div style="font-size:11px;font-weight:800;color:' + (availU <= 0 ? 'var(--rose)' : 'var(--green)') + '">متاح: ' + availU + '</div></div>' +
+        '</button>';
+      }).join("");
+      return '<div class="modal-bg" style="z-index:260" onclick="if(event.target===this)_mavro.closeUnitPickerModal()">' +
+        '<div class="modal" style="max-width:420px;width:92%">' +
+          '<div class="row" style="justify-content:space-between;align-items:center;margin-bottom:10px">' +
+            '<div><div style="font-weight:900;font-size:14.5px">📦 اختر وحدة البيع: ' + esc(up.name) + '</div>' +
+            '<div class="mut" style="font-size:11px;margin-top:2px">الرصيد المتاح: <b style="color:var(--green)">' + liveStkU + '</b> ' + esc(up.unit || 'قطعة') + '</div></div>' +
+            '<button type="button" class="btn-sm btn-rose" onclick="_mavro.closeUnitPickerModal()">✕</button>' +
+          '</div>' +
+          '<div style="max-height:58vh;overflow-y:auto">' + uRows + '</div>' +
+        '</div></div>';
     })() : '') + (state.variantPickerModal && state.variantPickerModal.product ? (function(){
       var vp = state.variantPickerModal.product;
       var cur = (state.settings && state.settings.currency) || "ج.م";
@@ -18823,6 +19049,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     if (state.notFoundBarcodeModal) { _mavro.closeNotFoundBarcodeModal(); return; }
     if (state.phSubModal) { state.phSubModal = null; render(); return; }
   if (state.phShortageModal) { state.phShortageModal = false; render(); return; }
+  if (state.unitPickerModal) { state.unitPickerModal = null; render(); return; }
   if (state.variantPickerModal) { state.variantPickerModal = null; render(); return; }
     if (state.posQtyModal) { state.posQtyModal = null; render(); return; }
     if (state.posReceipt) { state.posReceipt = null; render(); return; }
@@ -19138,7 +19365,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       }
     });
   } catch(e){}
-  function _hasOpenModal(){ return !!(state.phSubModal || state.phShortageModal || state.variantPickerModal || state.notFoundBarcodeModal || state.receiptModal || state.advanceModal || state.empHistoryModal || state.editModal || state.relinkModal || state.auditDetailModal || state.partialReturnModal || state.deliveryReceiptModal || state.delPartialReturnModal || state.shiftModal || state.logoutConfirmModal || state.posCheckoutModal || state.posQtyModal || state.posReceipt || state.suppliersModal || state.poModal || state.barcodeScanTarget || state.printerUpgradeModal); }
+  function _hasOpenModal(){ return !!(state.phSubModal || state.phShortageModal || state.unitPickerModal || state.variantPickerModal || state.notFoundBarcodeModal || state.receiptModal || state.advanceModal || state.empHistoryModal || state.editModal || state.relinkModal || state.auditDetailModal || state.partialReturnModal || state.deliveryReceiptModal || state.delPartialReturnModal || state.shiftModal || state.logoutConfirmModal || state.posCheckoutModal || state.posQtyModal || state.posReceipt || state.suppliersModal || state.poModal || state.barcodeScanTarget || state.printerUpgradeModal); }
   try {
     var _markScroll = function(){ window._mavroLastScrollTs = Date.now(); };
     window.addEventListener("scroll", _markScroll, { passive: true });
@@ -19654,4 +19881,4 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </body>
 </html>
 
-<!-- MAVRO-OTA-SIG:cP0FQONUXA7xv7tf1v-hz-e34129qe55piktHQIamEy8zeEhX5Z1ze00KwgHf6vNOFVwrB_e_4SUmH5A3EewBg -->
+<!-- MAVRO-OTA-SIG:fgRnUgDZNGaNY-HzHBVyiyDTl6AGfs8EOlLZDVMzn6Z5VrroHBcBjxREx3f2B-5CXerR8W9whhWcwn2B5hjNBA -->
