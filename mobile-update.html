@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.452';
+  var BUNDLED_VER = '48.8.453';
   if (window.__MAVRO_OTA_ACTIVE__) {
     try {
       var _maxTid = setTimeout(function(){}, 0);
@@ -1092,7 +1092,7 @@ body.dark .hint {
 }
 /* === END BUG-205 SHIELD === */
 
-/* === BUG-227: UNIVERSAL INPUT / SELECT / TEXTAREA DUAL-THEME CONTRAST SHIELD (v48.8.452) === */
+/* === BUG-227: UNIVERSAL INPUT / SELECT / TEXTAREA DUAL-THEME CONTRAST SHIELD (v48.8.453) === */
 body:not(.light) input:not([type="checkbox"]):not([type="radio"]):not([type="color"]):not([type="file"]):not([type="range"]):not([type="hidden"]),
 body:not(.light) select,
 body:not(.light) textarea {
@@ -1516,7 +1516,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.452";
+const MAVRO_APP_VERSION = "48.8.453";
 
 function isPharmacyMob() {
   return String(state.activity || (state.settings && state.settings.activity) || "").trim().toLowerCase() === "pharmacy";
@@ -11845,6 +11845,26 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         toast("⚠️ تعذر حفظ الإعداد");
       }
     },
+    toggleAllowNegativeStock: async function(checked){
+      var nextVal = !!checked;
+      state.settings = Object.assign({}, state.settings || {}, { allowNegativeStock: nextVal });
+      saveCache();
+      render();
+      try {
+        var r = await api("/api/settings", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ allowNegativeStock: nextVal })
+        });
+        if (r && r.ok) {
+          toast(nextVal ? "✅ تم تفعيل السماح بالبيع بالسالب ومزامنته على كل الأجهزة" : "ℹ️ تم إيقاف البيع بالسالب — سيتم منع البيع عند صفر رصيد");
+        } else {
+          toast("⚠️ يتطلب صلاحية مدير النظام");
+        }
+      } catch(e){
+        toast("⚠️ تعذر حفظ الإعداد");
+      }
+    },
     posSetPriceMode: function(mode){
       var m = (mode === "semi" || mode === "wholesale") ? mode : "retail";
       state.posPriceMode = m;
@@ -15170,6 +15190,8 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '</div>' +
           '<span class="badge ' + ((!state.settings || state.settings.fifoBatchPricing !== false) ? 'b-green' : 'b-amber') + '" style="flex-shrink:0">' + ((!state.settings || state.settings.fifoBatchPricing !== false) ? 'مفعّل' : 'متوقف') + '</span>' +
         '</label>' +
+        ((state.user && (state.user.role === "admin" || state.user.role === "developer")) ? ('<label class="inv-tile" style="cursor:pointer;display:flex;align-items:center;justify-content:space-between;gap:10px"><div class="row" style="gap:10px;align-items:center;flex:1;min-width:0"><div class="inv-tile-ic" style="background:rgba(245,158,11,.16);color:#f59e0b">📦</div><div style="min-width:0"><div class="inv-tile-t">السماح بالبيع بالسالب (رصيد صفر)</div><div class="inv-tile-s" style="margin-top:2px;line-height:1.45">يتيح البيع حتى لو الرصيد صفر أو أقل قبل الجرد</div></div></div><span class="badge ' + ((state.settings && state.settings.allowNegativeStock) ? 'b-green' : 'b-amber') + '" style="flex-shrink:0">' + ((state.settings && state.settings.allowNegativeStock) ? 'مفعّل' : 'مغلق') + '</span><input type="checkbox" ' + ((state.settings && state.settings.allowNegativeStock) ? 'checked' : '') + ' onchange="_mavro.toggleAllowNegativeStock(this.checked)" style="display:none"></label>') : '') +
+        '' +
         '<button type="button" class="inv-tile" style="width:100%;margin-top:10px;flex-direction:row;align-items:center;justify-content:space-between;border:1.5px solid rgba(5,150,105,.35)" onclick="_mavro.setInvView(\'purchases\')">' +
           '<div class="row" style="gap:12px"><div class="inv-tile-ic" style="background:rgba(5,150,105,.16);color:var(--c-green)">🛒</div><div><div class="inv-tile-t">المشتريات والتوريد للمخزن</div><div class="inv-tile-s">تسجيل فواتير الشراء ومرتجع الموردين وتحديث الرصيد فوراً</div></div></div>' +
           '<span class="badge b-green">'+(Array.isArray(state.purchases)?state.purchases.length:0)+' عملية</span>' +
@@ -19634,4 +19656,4 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </body>
 </html>
 
-<!-- MAVRO-OTA-SIG:Aplo-z1aUi61rs3d9RywF6kWqP2gETcQA7bhAeZBVTFdrThlU7ftAvOtqCts9V-ocI2mMmR7VwGv1r9Bq4vpAg -->
+<!-- MAVRO-OTA-SIG:EFkAdmdUGNmD0hJqeJwBG0byDufcD-mTMFdZGTSecfqr8ZgB47gZ-IBPOJOt8I2mFuVQdF1zOBvpwHtExVTZDw -->
