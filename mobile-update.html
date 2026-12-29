@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.456';
+  var BUNDLED_VER = '48.8.459';
   if (window.__MAVRO_OTA_ACTIVE__) {
     try {
       var _maxTid = setTimeout(function(){}, 0);
@@ -1516,7 +1516,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.456";
+const MAVRO_APP_VERSION = "48.8.459";
 
 function isPharmacyMob() {
   return String(state.activity || (state.settings && state.settings.activity) || "").trim().toLowerCase() === "pharmacy";
@@ -2205,7 +2205,7 @@ function buildPrintableReceiptHtml(inv){
       '<div class="tot-row"><span>المجموع الفرعي</span><strong>' + num(sub) + ' ' + esc(cur) + '</strong></div>' +
       (Number(inv.discount || 0) > 0 ? '<div class="tot-row"><span>الخصم</span><strong>-' + num(inv.discount) + ' ' + esc(cur) + '</strong></div>' : '') +
       (Number(inv.tax || 0) > 0 ? '<div class="tot-row"><span>الضريبة</span><strong>' + num(inv.tax) + ' ' + esc(cur) + '</strong></div>' : '') +
-      '<div class="tot-row grand"><span>الإجمالي المطلوب</span><span>' + num(inv.total || 0) + ' ' + esc(cur) + '</span></div>' +
+      '<div class="tot-row grand"><span>الإجمالي المطلوب بعد الخصم</span><span>' + num(inv.total || 0) + ' ' + esc(cur) + '</span></div>' +
     '</div>' +
     '<div class="thanks">شكراً لتسوقكم معنا!</div>' +
     ftrHtml + '</div>');
@@ -5218,6 +5218,91 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
   }
 
   window._mavro = {
+    loadMobSalesRewards: async function(force){
+      try {
+        if (!state.salesRewards) state.salesRewards = { loaded: false, loading: false, rules: [], employees: [], ledger: [], autoMerge: false };
+        if (state.salesRewards.loading && !force) return;
+        state.salesRewards.loading = true;
+        var r = await api("/api/sales-rewards?_t=" + Date.now(), { timeoutMs: 7000 });
+        state.salesRewards.loading = false;
+        state.salesRewards.loaded = true;
+        if (r && r.ok && r.data) {
+          state.salesRewards.rules = Array.isArray(r.data.rules) ? r.data.rules : (state.salesRewards.rules || []);
+          state.salesRewards.employees = Array.isArray(r.data.employees) ? r.data.employees.map(function(e){
+            return Object.assign({}, e, {
+              currentBalance: Number(e.currentBalance != null ? e.currentBalance : (e.balance || 0)),
+              totalTransferred: Number(e.totalTransferred != null ? e.totalTransferred : (e.transferred || 0))
+            });
+          }) : (state.salesRewards.employees || []);
+          state.salesRewards.ledger = Array.isArray(r.data.ledger) ? r.data.ledger.map(function(l){
+            return Object.assign({}, l, {
+              amount: Number(l.amount || 0),
+              txType: String(l.txType || l.type || ""),
+              invoiceNumber: String(l.invoiceNumber || l.ref || "")
+            });
+          }) : (state.salesRewards.ledger || []);
+          if (typeof r.data.autoMerge === "boolean") state.salesRewards.autoMerge = r.data.autoMerge;
+        }
+        render();
+      } catch(_e){ if (state.salesRewards) state.salesRewards.loading = false; }
+    },
+    openProductRewardModal: function(prodId, prodName){
+      state.mobRewardModal = { type: "product", productId: String(prodId || ""), productName: String(prodName || "") };
+      render();
+    },
+    toggleMobRewardAutoMerge: async function(){
+      if (!state.salesRewards) state.salesRewards = { loaded: true, loading: false, rules: [], employees: [], ledger: [], autoMerge: false };
+      var nextVal = !state.salesRewards.autoMerge;
+      var r = await api("/api/sales-rewards", { method: "POST", body: JSON.stringify({ action: "setAutoMerge", autoMerge: nextVal }) });
+      if (r && r.ok) { state.salesRewards.autoMerge = nextVal; toast(nextVal ? "✅ تم تفعيل الدمج التلقائي للمكافآت" : "تم إيقاف الدمج التلقائي للمكافآت"); render(); }
+      else toast("تعذّر تحديث إعداد المكافآت", true);
+    },
+    openMobRewardPayout: function(empId, empName, bal){
+      state.mobRewardModal = { type: "payout", employeeId: String(empId || ""), employeeName: String(empName || ""), balance: Number(bal || 0) };
+      render();
+    },
+    openMobRewardTransfer: function(empId, empName, bal){
+      state.mobRewardModal = { type: "transfer", employeeId: String(empId || ""), employeeName: String(empName || ""), balance: Number(bal || 0) };
+      render();
+    },
+    openMobRewardLedger: function(empId, empName){
+      state.mobRewardModal = { type: "ledger", employeeId: String(empId || ""), employeeName: String(empName || "") };
+      render();
+    },
+    saveMobProductReward: async function(){
+      var m = state.mobRewardModal || {};
+      var amtEl = document.getElementById("mobRewAmtInp");
+      var amount = Number(amtEl ? amtEl.value : 0);
+      if (!(amount >= 0)) return toast("أدخل قيمة المكافأة بشكل صحيح", true);
+      var r = await api("/api/sales-rewards", { method: "POST", body: JSON.stringify({ action: "setProductReward", productId: m.productId, amount: amount }) });
+      if (!r || !r.ok) return toast("تعذّر حفظ مكافأة الصنف", true);
+      state.mobRewardModal = null;
+      toast("✅ تم حفظ مكافأة الصنف");
+      await window._mavro.loadMobSalesRewards(true);
+    },
+    confirmMobRewardPayout: async function(){
+      var m = state.mobRewardModal || {};
+      var amtEl = document.getElementById("mobRewPayoutInp");
+      var amount = Number(amtEl ? amtEl.value : (m.balance || 0));
+      if (!(amount > 0)) return toast("أدخل مبلغ الصرف بشكل صحيح", true);
+      var r = await api("/api/sales-rewards", { method: "POST", body: JSON.stringify({ action: "payout", employeeId: m.employeeId, amount: amount }) });
+      if (!r || !r.ok) return toast("تعذّر صرف المكافأة", true);
+      state.mobRewardModal = null;
+      toast("✅ تم صرف المكافأة بنجاح");
+      await window._mavro.loadMobSalesRewards(true);
+    },
+    confirmMobRewardTransfer: async function(){
+      var m = state.mobRewardModal || {};
+      var amtEl = document.getElementById("mobRewTransferInp");
+      var amount = Number(amtEl ? amtEl.value : (m.balance || 0));
+      if (!(amount > 0)) return toast("أدخل مبلغ التحويل بشكل صحيح", true);
+      var r = await api("/api/sales-rewards", { method: "POST", body: JSON.stringify({ action: "transferToSalary", employeeId: m.employeeId, amount: amount }) });
+      if (!r || !r.ok) return toast("تعذّر تحويل المكافأة للراتب", true);
+      state.mobRewardModal = null;
+      toast("✅ تم تحويل المكافأة للراتب بنجاح");
+      await window._mavro.loadMobSalesRewards(true);
+    },
+
     flushQueue: function(){ flushOfflineQueue(true); },
     startCam: startQrCamera,
     stopCam: function(){ stopCamera(); render(); },
@@ -5619,7 +5704,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       else if (s === "routes") { window._mavro.loadRoutesData(); }
       else if (s === "production") { window._mavro.loadProductionData(); }
       else if (s === "employees") { if (window._mavro && window._mavro.loadMobSalesRewards) window._mavro.loadMobSalesRewards(); }
-      else if (s === "finance") { if (window._mavro && window._mavro.loadFinanceOverview) window._mavro.loadFinanceOverview(); }
+      else if (s === "finance") { if (window._mavro && window._mavro.loadAccountingValuationMob) window._mavro.loadAccountingValuationMob(); if (window._mavro && window._mavro.loadFinanceOverview) window._mavro.loadFinanceOverview(); }
       
       render();
     },
@@ -6973,7 +7058,11 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             });
           }
         }
-        var grandTot = Number(allItems.reduce(function(s, x){ return s + Number(x.lineTotal || 0); }, 0).toFixed(2));
+        var _dLc = document.getElementById("mPurLandedInp");
+        if (_dLc && String(_dLc.value || "").trim() !== "") f.landedCost = toEnDigits(_dLc.value).trim();
+        var _lcParsedM = _pN(f.landedCost);
+        var _lcValM = (f.type === "return" || !Number.isFinite(_lcParsedM) || _lcParsedM <= 0) ? 0 : Number(_lcParsedM.toFixed(2));
+        var grandTot = Number((allItems.reduce(function(s, x){ return s + Number(x.lineTotal || 0); }, 0) + _lcValM).toFixed(2));
         var isCr = f.payMode === "credit";
         var _pParsed = _pN(f.paidAmount);
         var paidV = f.type === "return" ? (!Number.isFinite(_pParsed) ? 0 : Math.max(0, _pParsed)) : (isCr ? (!Number.isFinite(_pParsed) ? 0 : Math.max(0, _pParsed)) : grandTot);
@@ -6987,6 +7076,8 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               supplierId: f.supplierId,
               paidAmount: paidV,
               type: f.type === "return" ? "return" : "purchase",
+              landedCost: _lcValM,
+              landedCostMode: f.landedCostMode === "qty" ? "qty" : "value",
               items: allItems.map(function(x){
                 return {
                   productId: x.productId,
@@ -7027,7 +7118,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               saveCache();
             }
             state.purCart = [];
-            f.productId = ""; f.prodSearch = ""; f.qty = ""; f.cost = ""; f.sellPrice = ""; f.paidAmount = ""; f.expiry = ""; f.purchaseUnit = ""; f.purchaseFactor = "1"; f.purchaseBaseUnit = ""; f.batches = [];
+            f.productId = ""; f.prodSearch = ""; f.qty = ""; f.cost = ""; f.sellPrice = ""; f.paidAmount = ""; f.landedCost = ""; f.landedCostMode = "value"; f.expiry = ""; f.purchaseUnit = ""; f.purchaseFactor = "1"; f.purchaseBaseUnit = ""; f.batches = [];
             toast(rm.queued ? "⏳ تم حفظ الفاتورة محلياً (" + allItems.length + " أصناف) — ستتزامن فور الاتصال" : "✅ تم حفظ فاتورة المشتريات (" + allItems.length + " أصناف) بإجمالي " + num(grandTot) + " " + _cur());
             await _mavro.loadPurchasesData(false);
           } else {
@@ -7058,7 +7149,10 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       var cNum = _parseN(f.cost || 0);
       if (!Number.isFinite(qNum) || qNum <= 0) return toast("⚠️ أدخل كمية صحيحة أكبر من صفر");
       if (!Number.isFinite(cNum) || cNum < 0) return toast("⚠️ أدخل تكلفة وحدة صحيحة");
-      var totalAmt = Number((qNum * cNum).toFixed(2));
+      var _domLandEl = document.getElementById("mPurLandedInp");
+      if (_domLandEl && String(_domLandEl.value || "").trim() !== "") f.landedCost = toEnDigits(_domLandEl.value).trim();
+      var _landNum = f.type !== "return" ? (Number.isFinite(_parseN(f.landedCost)) && _parseN(f.landedCost) > 0 ? Number(_parseN(f.landedCost).toFixed(2)) : 0) : 0;
+      var totalAmt = Number((qNum * cNum + _landNum).toFixed(2));
       var isCredit = f.payMode === "credit";
       var _paidParsed = _parseN(f.paidAmount);
       var paidVal = f.type === "return" ? (!Number.isFinite(_paidParsed) ? 0 : Math.max(0, _paidParsed)) : (isCredit ? (!Number.isFinite(_paidParsed) ? 0 : Math.max(0, _paidParsed)) : totalAmt);
@@ -7074,6 +7168,8 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             qty: qNum,
             cost: cNum,
             sellPrice: f.type !== "return" && String(f.sellPrice || "").trim() !== "" ? Number(f.sellPrice) : undefined,
+            landedCost: _landNum,
+            landedCostMode: f.landedCostMode === "qty" ? "qty" : "value",
             paidAmount: paidVal,
             type: f.type === "return" ? "return" : "purchase",
             expiry: String(f.expiry || "").trim(),
@@ -9633,7 +9729,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 2;
       ctx.strokeRect(32, y - 28, W - 64, 56);
       ctx.font = "bold 26px Arial";
-      ctx.textAlign = "right"; ctx.fillStyle = "#0f172a"; ctx.fillText("الإجمالي المطلوب (بعد الخصم)", W - 52, y + 9);
+      ctx.textAlign = "right"; ctx.fillStyle = "#0f172a"; ctx.fillText("الإجمالي المطلوب بعد الخصم", W - 52, y + 9);
       ctx.textAlign = "left"; ctx.fillStyle = "#1d4ed8"; ctx.fillText(num(rm.total) + " " + _cur(), 52, y + 9);
 
       y += 58;
@@ -9880,7 +9976,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 2;
       ctx.strokeRect(32, y - 28, W - 64, 56);
       ctx.font = "bold 24px Arial";
-      ctx.textAlign = "right"; ctx.fillStyle = "#0f172a"; ctx.fillText("المطلوب الإجمالي بعد الخصم:", W - 52, y + 8);
+      ctx.textAlign = "right"; ctx.fillStyle = "#0f172a"; ctx.fillText("الإجمالي المطلوب بعد الخصم:", W - 52, y + 8);
       ctx.textAlign = "left"; ctx.fillStyle = "#1d4ed8"; ctx.fillText(num(tot) + " " + _cur(), 52, y + 8);
 
       y += 58;
@@ -12106,8 +12202,99 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       state.financeLoading = false;
       render();
     },
-    setFinancePeriod: function(p){ _mavro.loadFinanceOverview(p, state.financeYear); },
-    setFinanceYear: function(y){ _mavro.loadFinanceOverview(state.financePeriod, Number(y)); },
+    setFinancePeriod: function(p){
+      _mavro.loadFinanceOverview(p, state.financeYear);
+      _mavro.loadAccountingValuationMob(p, state.financeYear);
+    },
+    setFinanceYear: function(y){
+      _mavro.loadFinanceOverview(state.financePeriod, Number(y));
+      _mavro.loadAccountingValuationMob(state.financePeriod, Number(y));
+    },
+    setAcctSubTab: function(t){
+      state.acctSubTab = t || "valuation";
+      if (state.acctSubTab === "valuation" && !state.acctValData) _mavro.loadAccountingValuationMob();
+      if (state.acctSubTab === "cashflow" && !state.financeData) _mavro.loadFinanceOverview();
+      render();
+    },
+    loadAccountingValuationMob: async function(periodArg, yearArg){
+      var p = periodArg || state.financePeriod || "month";
+      var y = Number(yearArg || state.financeYear || new Date().getFullYear());
+      var wh = state.acctWarehouseId || "all";
+      if (!state.acctValData) {
+        try {
+          var cached = localStorage.getItem("mavro_apk_acct_val_cache");
+          if (cached) state.acctValData = JSON.parse(cached);
+        } catch(_e){}
+      }
+      state.acctValLoading = true;
+      render();
+      try {
+        var r = await api("/api/accounting-costing?mode=valuation&period=" + encodeURIComponent(p) + "&year=" + encodeURIComponent(String(y)) + "&warehouseId=" + encodeURIComponent(wh) + "&_t=" + Date.now());
+        if (r && r.ok && r.data && r.data.ok) {
+          state.acctValData = r.data;
+          try { localStorage.setItem("mavro_apk_acct_val_cache", JSON.stringify(r.data)); } catch(_e){}
+        }
+      } catch(_e){}
+      state.acctValLoading = false;
+      render();
+    },
+    setAcctWarehouseMob: function(whId){
+      state.acctWarehouseId = whId || "all";
+      _mavro.loadAccountingValuationMob();
+    },
+    openAcctItemCardMob: async function(pid){
+      if (!pid) return;
+      state.acctSubTab = "card";
+      state.acctCardProdId = pid;
+      state.acctCardLoading = true;
+      render();
+      try {
+        var r = await api("/api/accounting-costing?mode=card&productId=" + encodeURIComponent(String(pid)) + "&_t=" + Date.now());
+        if (r && r.ok && r.data && r.data.ok) {
+          state.acctCardData = r.data;
+        } else {
+          toast((r && r.data && r.data.error) || "تعذر تحميل كارت الصنف");
+        }
+      } catch(_e) {
+        toast("تعذر الاتصال بالسيرفر لتحميل كارت الصنف");
+      } finally {
+        state.acctCardLoading = false;
+        render();
+      }
+    },
+    setCostingMethodMob: async function(nextMethod){
+      var lbl = nextMethod === "fifo" ? "الوارد أولاً يصرف أولاً (FIFO)" : "المتوسط المرجح للتكلفة (AVCO)";
+      var ok = await mavroConfirm({
+        title: "تغيير طريقة تقييم المخزون",
+        message: "هل تريد اعتماد طريقة «" + lbl + "» لاحتساب تكلفة البضاعة المباعة وتقييم المخزون؟",
+        confirmText: "نعم، اعتماد",
+        cancelText: "إلغاء"
+      });
+      if (!ok) return;
+      try {
+        var r = await api("/api/accounting-costing", {
+          method: "POST",
+          body: JSON.stringify({ action: "setCostingMethod", method: nextMethod })
+        });
+        if (r && r.ok && r.data && r.data.ok) {
+          toast(r.data.message || "✅ تم تحديث طريقة التقييم بنجاح");
+          await _mavro.loadAccountingValuationMob();
+          if (state.acctCardProdId) await _mavro.openAcctItemCardMob(state.acctCardProdId);
+        } else {
+          toast((r && r.data && r.data.error) || "تعذر تحديث طريقة التقييم");
+        }
+      } catch(_e) {
+        toast("تعذر الاتصال بالسيرفر");
+      }
+    },
+    exportAcctValuationXlsxMob: function(){
+      var d = state.acctValData;
+      if (!d || !Array.isArray(d.items)) return toast("يرجى تحميل تقييم المخزون أولاً");
+      var rows = d.items.map(function(it){
+        return [String(it.name || ""), String(it.category || ""), Number(it.stock || 0), Math.trunc(Number(it.unitCost || 0)), Math.trunc(Number(it.stockValueCost || 0)), Number(it.soldQty || 0), Math.trunc(Number(it.cogs || 0)), Math.trunc(Number(it.grossProfit || 0)), (it.marginPct || 0) + "%"];
+      });
+      exportXlsx("تقييم_المخزون_COGS_" + (state.financePeriod || "month") + ".xlsx", "تقييم المخزون", ["الصنف", "القسم", "الرصيد", "تكلفة الوحدة", "قيمة المخزون", "مباع", "COGS", "مجمل الربح", "الهامش"], rows);
+    },
     closeFiscalYearMob: async function(){
       var y = Number(state.financeYear || new Date().getFullYear());
       var ok = await mavroConfirm({
@@ -15497,6 +15684,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               '</div>';
             })() +
             (pf.type !== "return" ? '<div><label class="muted" style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px">🏷️ سعر بيع الدفعة الجديدة (اختياري)</label><input id="mPurSellPriceInp" type="text" inputmode="decimal" dir="ltr" value="'+esc(pf.sellPrice||"")+'" oninput="_mavro.purSetField(\'sellPrice\',this.value)" placeholder="اتركه فارغاً للإبقاء على السعر الحالي" style="margin:0;text-align:center"/></div>' : '') +
+            (pf.type !== "return" ? '<div class="grid2" style="gap:7px"><div><label class="muted" style="display:block;font-size:11px;font-weight:800;margin-bottom:4px">🚚 شحن / نولون (اختياري)</label><input id="mPurLandedInp" type="text" inputmode="decimal" dir="ltr" value="'+esc(pf.landedCost||"")+'" oninput="_mavro.purSetField(\'landedCost\',this.value)" placeholder="0" style="margin:0;text-align:center"/></div><div><label class="muted" style="display:block;font-size:11px;font-weight:800;margin-bottom:4px">توزيع الشحن</label><select id="mPurLandedModeSel" onchange="_mavro.purSetField(\'landedCostMode\',this.value)" style="margin:0;font-size:11.5px"><option value="value"'+(pf.landedCostMode!=="qty"?' selected':'')+'>بالقيمة</option><option value="qty"'+(pf.landedCostMode==="qty"?' selected':'')+'>بالكمية</option></select></div></div>' : '') +
             ((isPurCredit || pf.type === "return") ? (
               '<div><label class="muted" style="display:block;font-size:11.5px;font-weight:800;margin-bottom:4px">'+(pf.type==="return"?'المبلغ المسترد نقداً من المورد (اختياري)':'المدفوع الآن نقداً (اتركه فارغاً للآجل الكامل)')+'</label><input id="mPurPaidInp" type="text" inputmode="decimal" dir="ltr" value="'+esc(pf.paidAmount)+'" oninput="_mavro.purSetField(\'paidAmount\',this.value)" placeholder="0" style="margin:0;text-align:center"/></div>'
             ) : '') +
@@ -15620,7 +15808,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     } else if (state.tab === "manage"){
       var manageHubItems = [
         { id: "shifts",     icon: "🏦", label: "الوردية والخزينة", bg: "linear-gradient(135deg,rgba(79,70,229,.18),rgba(37,99,235,.10))",  brd: "rgba(99,102,241,.42)", icBg: "linear-gradient(135deg,#4f46e5,#2563eb)" },
-        { id: "finance",    icon: "💹", label: "التدفقات والإقفال المالي", bg: "linear-gradient(135deg,rgba(16,185,129,.18),rgba(37,99,235,.12))", brd: "rgba(16,185,129,.45)", icBg: "linear-gradient(135deg,#059669,#2563eb)" },
+        { id: "finance",    icon: "📊", label: "المحاسبة والتكاليف", bg: "linear-gradient(135deg,rgba(16,185,129,.18),rgba(37,99,235,.12))", brd: "rgba(16,185,129,.45)", icBg: "linear-gradient(135deg,#059669,#2563eb)" },
       { id: "restaurant", icon: "🍽️", label: "الصالات والمطبخ", bg: "linear-gradient(135deg,rgba(245,158,11,.22),rgba(239,68,68,.16))", brd: "rgba(245,158,11,.45)", icBg: "linear-gradient(135deg,#f59e0b,#ef4444)" },
         { id: "apparel", icon: "👗", label: "الملابس والمقاسات", bg: "linear-gradient(135deg,rgba(236,72,153,.20),rgba(168,85,247,.16))", brd: "rgba(236,72,153,.45)", icBg: "linear-gradient(135deg,#ec4899,#a855f7)" },
         { id: "electronics", icon: "📱", label: "الموبايلات والصيانة", bg: "linear-gradient(135deg,rgba(6,182,212,.20),rgba(99,102,241,.16))", brd: "rgba(6,182,212,.45)", icBg: "linear-gradient(135deg,#06b6d4,#6366f1)" },
@@ -16527,16 +16715,80 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         var act = _fPer === pair[0];
         return '<button type="button" class="btn-sm ' + (act ? 'btn-blue' : '') + '" style="flex:1;min-width:52px;font-weight:900" onclick="_mavro.setFinancePeriod(\'' + pair[0] + '\')">' + pair[1] + '</button>';
       }).join("");
+      var _aSub = state.acctSubTab || "valuation";
+      var _avd = state.acctValData || null;
+      var _avs = (_avd && _avd.summary) || {};
+      var _aMethod = (_avd && _avd.costingMethod === "fifo") ? "fifo" : "avco";
+      var _subTabsHtml = [
+        ["valuation", "📦 تقييم COGS"],
+        ["card", "📋 كارت صنف"],
+        ["cashflow", "💹 التدفقات والإقفال"],
+        ["settings", "⚙️ FIFO/AVCO"]
+      ].map(function(pair){
+        var act = _aSub === pair[0];
+        return '<button type="button" class="btn-sm ' + (act ? 'btn-blue' : '') + '" style="flex:1;min-width:74px;font-weight:900;font-size:11px;padding:7px 4px" onclick="_mavro.setAcctSubTab(\'' + pair[0] + '\')">' + pair[1] + '</button>';
+      }).join("");
       bodyHtml += '<div class="card" style="border-color:rgba(16,185,129,.42)">' +
         '<div class="row" style="justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px">' +
-          '<strong style="font-size:14px">💹 التدفقات النقدية والمركز المالي</strong>' +
+          '<strong style="font-size:14px">📊 المحاسبة والتكاليف</strong>' +
           '<div class="row" style="gap:6px;align-items:center">' +
             '<select onchange="_mavro.setFinanceYear(this.value)" style="padding:5px 8px;border-radius:9px;font-weight:900;font-size:12px">' + _yrsHtml + '</select>' +
-            '<button type="button" class="btn-sm btn-green" onclick="_mavro.exportFinanceXlsxMob()">📊 Excel</button>' +
+            (_aSub === "valuation"
+              ? '<button type="button" class="btn-sm btn-green" onclick="_mavro.exportAcctValuationXlsxMob()">📊 Excel</button>'
+              : '<button type="button" class="btn-sm btn-green" onclick="_mavro.exportFinanceXlsxMob()">📊 Excel</button>') +
           '</div>' +
         '</div>' +
+        '<div class="row" style="gap:5px;flex-wrap:wrap;margin-bottom:8px">' + _subTabsHtml + '</div>' +
         '<div class="row" style="gap:5px;flex-wrap:wrap">' + _pBtns + '</div>' +
       '</div>';
+      if (_aSub === "valuation") {
+        if (state.acctValLoading && !_avd) {
+          bodyHtml += '<div class="card" style="text-align:center;padding:22px"><div class="mut">⏳ جاري احتساب تقييم المخزون وتكلفة المبيعات...</div></div>';
+        } else if (_avd) {
+          var _whOpts = '<option value="all">كل المخازن</option>' + ((_avd.warehouses || []).map(function(w){ return '<option value="'+esc(w.id)+'"'+(state.acctWarehouseId===w.id?' selected':'')+'>'+esc(w.name)+'</option>'; }).join(""));
+          bodyHtml += '<div class="card" style="padding:10px;margin-bottom:10px"><div class="row" style="justify-content:space-between;align-items:center;gap:8px"><span class="b b-blue" style="font-size:11px">الطريقة: ' + (_aMethod === "fifo" ? "FIFO" : "المتوسط المرجح AVCO") + '</span><select onchange="_mavro.setAcctWarehouseMob(this.value)" style="margin:0;width:auto;min-width:130px;padding:5px 8px;font-size:11.5px">' + _whOpts + '</select></div></div>';
+          bodyHtml += '<div class="grid2" style="gap:8px;margin-bottom:10px">' +
+            '<div class="card" style="margin:0;border-color:rgba(59,130,246,.4)"><div class="mut" style="font-size:11px">📦 قيمة المخزون بالتكلفة</div><div style="font-size:16px;font-weight:900;color:var(--accent);margin-top:4px" dir="ltr">' + num(_avs.totalInventoryCost || 0) + ' ' + _curFin + '</div></div>' +
+            '<div class="card" style="margin:0;border-color:rgba(16,185,129,.4)"><div class="mut" style="font-size:11px">💰 القيمة البيعية للمخزون</div><div style="font-size:16px;font-weight:900;color:var(--green);margin-top:4px" dir="ltr">' + num(_avs.totalInventoryRetail || 0) + ' ' + _curFin + '</div></div>' +
+            '<div class="card" style="margin:0;border-color:rgba(245,158,11,.4)"><div class="mut" style="font-size:11px">📉 تكلفة المبيعات (COGS)</div><div style="font-size:16px;font-weight:900;color:var(--amber);margin-top:4px" dir="ltr">' + num(_avs.totalPeriodCogs || 0) + ' ' + _curFin + '</div></div>' +
+            '<div class="card" style="margin:0;border-color:rgba(139,92,246,.4)"><div class="mut" style="font-size:11px">📈 مجمل الربح (' + (_avs.grossMarginPct || 0) + '%)</div><div style="font-size:16px;font-weight:900;color:var(--green);margin-top:4px" dir="ltr">' + num(_avs.grossProfit || 0) + ' ' + _curFin + '</div></div>' +
+          '</div>';
+          var _vItems = Array.isArray(_avd.items) ? _avd.items.slice(0, 60) : [];
+          bodyHtml += '<div class="card"><strong style="display:block;font-size:13px;margin-bottom:8px">أعلى الأصناف قيمة وحركة (' + (_avd.items ? _avd.items.length : 0) + ')</strong>' +
+            _vItems.map(function(it){
+              return '<div class="subcard" style="padding:9px;margin-bottom:7px;border-radius:11px"><div class="row" style="justify-content:space-between;align-items:center;gap:6px"><div style="min-width:0"><div style="font-weight:900;font-size:12.5px">' + esc(it.name) + '</div><div class="mut" style="font-size:11px">رصيد: ' + it.stock + ' | تكلفة: ' + num(it.unitCost) + ' | قيمة: ' + num(it.stockValueCost) + ' ' + _curFin + '</div><div class="mut" style="font-size:11px">COGS: ' + num(it.cogs) + ' | ربح: ' + num(it.grossProfit) + ' (' + (it.marginPct || 0) + '%)</div></div><button type="button" class="btn-sm btn-blue" style="flex-shrink:0;font-size:11px;padding:6px 9px" onclick="_mavro.openAcctItemCardMob(\'' + escJs(it.id) + '\')">📋 كارت</button></div></div>';
+            }).join("") +
+          '</div>';
+        } else {
+          bodyHtml += '<div class="card" style="text-align:center;padding:20px"><button type="button" class="btn btn-blue" onclick="_mavro.loadAccountingValuationMob()">🔄 تحميل تقييم المخزون و COGS</button></div>';
+        }
+      } else if (_aSub === "card") {
+        var _cList = (_avd && Array.isArray(_avd.items)) ? _avd.items.slice(0, 120) : (state.products || []).slice(0, 120);
+        var _cOpts = '<option value="">اختر صنفاً لعرض كارت التكلفة...</option>' + _cList.map(function(it){ return '<option value="'+esc(it.id)+'"'+(state.acctCardProdId===it.id?' selected':'')+'>'+esc(it.name)+'</option>'; }).join("");
+        bodyHtml += '<div class="card"><strong style="display:block;font-size:13px;margin-bottom:6px">📋 كارت الصنف المحاسبي بالتكلفة والقيمة</strong><select onchange="if(this.value)_mavro.openAcctItemCardMob(this.value)" style="margin:0">' + _cOpts + '</select></div>';
+        if (state.acctCardLoading) {
+          bodyHtml += '<div class="card" style="text-align:center;padding:20px"><div class="mut">⏳ جاري تحميل سجل حركات الصنف...</div></div>';
+        } else if (state.acctCardData && state.acctCardData.product) {
+          var _cp = state.acctCardData.product;
+          var _cs = state.acctCardData.summary || {};
+          bodyHtml += '<div class="grid2" style="gap:8px;margin-bottom:10px">' +
+            '<div class="card" style="margin:0"><div class="mut" style="font-size:11px">الرصيد الحالي</div><div style="font-size:16px;font-weight:900;color:var(--accent)" dir="ltr">' + (_cs.currentStock || 0) + '</div></div>' +
+            '<div class="card" style="margin:0"><div class="mut" style="font-size:11px">قيمة الرصيد بالتكلفة</div><div style="font-size:16px;font-weight:900;color:var(--green)" dir="ltr">' + num(_cp.currentValue || 0) + ' ' + _curFin + '</div></div>' +
+          '</div>';
+          var _cmvs = Array.isArray(state.acctCardData.movements) ? state.acctCardData.movements.slice(-40).reverse() : [];
+          bodyHtml += '<div class="card"><strong style="display:block;font-size:13px;margin-bottom:8px">سجل الحركات (الأحدث أولاً)</strong>' +
+            _cmvs.map(function(m){
+              return '<div class="subcard" style="padding:8px;margin-bottom:6px;border-radius:10px"><div class="row" style="justify-content:space-between"><strong style="font-size:12px">' + esc(m.label) + '</strong><span dir="ltr" style="font-weight:900;font-size:12px;color:' + (m.delta >= 0 ? 'var(--green)' : 'var(--rose)') + '">' + (m.delta >= 0 ? '+' : '') + m.delta + '</span></div><div class="mut" style="font-size:11px">' + esc(m.party || '') + ' | تكلفة: ' + num(m.unitCost) + ' | الرصيد: ' + m.balanceQty + '</div></div>';
+            }).join("") +
+          '</div>';
+        }
+      } else if (_aSub === "settings") {
+        bodyHtml += '<div class="card"><strong style="display:block;font-size:13.5px;margin-bottom:8px">⚙️ طريقة تقييم المخزون واحتساب التكلفة</strong>' +
+          '<div class="subcard" style="padding:10px;border-radius:11px;margin-bottom:8px"><div class="row" style="justify-content:space-between;align-items:center"><strong style="font-size:12.5px">📊 المتوسط المرجح (AVCO)</strong>' + (_aMethod === "avco" ? '<span class="b b-green">مُفعّل</span>' : '<button type="button" class="btn-sm btn-blue" onclick="_mavro.setCostingMethodMob(\'avco\')">تفعيل</button>') + '</div><div class="mut" style="font-size:11px;margin-top:4px">يحسب متوسط تكلفة القطعة تلقائياً مع كل فاتورة مشتريات جديدة.</div></div>' +
+          '<div class="subcard" style="padding:10px;border-radius:11px"><div class="row" style="justify-content:space-between;align-items:center"><strong style="font-size:12.5px">📦 الوارد أولاً يصرف أولاً (FIFO)</strong>' + (_aMethod === "fifo" ? '<span class="b b-green">مُفعّل</span>' : '<button type="button" class="btn-sm btn-green" onclick="_mavro.setCostingMethodMob(\'fifo\')">تفعيل</button>') + '</div><div class="mut" style="font-size:11px;margin-top:4px">يحسب تكلفة البيع من أقدم دفعة فعلية تم السحب منها في المخزن.</div></div>' +
+        '</div>';
+      }
+      if (_aSub === "cashflow") {
       if (state.financeLoading && !_fd) {
         bodyHtml += '<div class="card" style="text-align:center;padding:24px"><div class="mut">⏳ جاري احتساب التدفقات النقدية والمركز المالي...</div></div>';
       } else if (_fd) {
@@ -16585,6 +16837,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
         '</div>';
       } else {
         bodyHtml += '<div class="card" style="text-align:center;padding:20px"><div class="mut">اضغط لتحديث البيانات المالية من الكمبيوتر</div><button type="button" class="btn btn-blue" style="margin-top:8px" onclick="_mavro.loadFinanceOverview()">🔄 تحميل الآن</button></div>';
+      }
       }
     }
     if (state.manageSub === "shifts"){
@@ -17882,7 +18135,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
               '<div style="background:#f8fafc;border:1px solid #cbd5e1;border-radius:12px;padding:9px 11px;font-size:12px">' +
                 '<div class="row" style="margin-bottom:4px"><span style="color:#334155;font-weight:700">إجمالي الأصناف (قبل التوصيل):</span><strong style="color:#000000;white-space:nowrap">' + num(dmItemsSub) + ' '+esc(_cur())+'</strong></div>' +
                 '<div class="row" style="margin-bottom:6px"><span style="color:#334155;font-weight:700">رسوم التوصيل:</span><strong style="color:#000000;white-space:nowrap">' + num(dmFee) + ' '+esc(_cur())+'</strong></div>' +
-                '<div class="row" style="padding-top:7px;border-top:2px solid #0f172a;font-size:13px"><strong style="color:#000000;white-space:nowrap">المطلوب الإجمالي بعد الخصم:</strong><strong style="color:#000000;white-space:nowrap;font-size:14px">' + num(dmTot) + ' '+esc(_cur())+'</strong></div>' +
+                '<div class="row" style="padding-top:7px;border-top:2px solid #0f172a;font-size:13px"><strong style="color:#000000;white-space:nowrap">الإجمالي المطلوب بعد الخصم:</strong><strong style="color:#000000;white-space:nowrap;font-size:14px">' + num(dmTot) + ' '+esc(_cur())+'</strong></div>' +
               '</div>' +
               buildReturnSummaryHtml("delivery", dm.id, dmTot) +
             '</div>' +
@@ -18171,7 +18424,7 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '<div style="border-top:1px dashed #94a3b8;padding-top:5px;margin-top:2px;font-size:12px;color:#0f172a;line-height:1.5">' +
             '<div class="row" style="color:#334155"><span>الفرعي: <strong style="color:#0f172a">'+num(subVal)+'</strong></span><span>الخصم: <strong style="color:'+(Number(rm.discount||0)>0?'#dc2626':'#475569')+'">'+(Number(rm.discount||0)>0?'-':'')+num(rm.discount||0)+'</strong></span><span>الضريبة: <strong style="color:#475569">'+num(rm.tax||0)+'</strong></span></div>' +
             '<div class="row" style="font-size:13px;font-weight:900;margin-top:4px;padding:6px 9px;background:#f1f5f9;border-radius:9px;border:1px solid #cbd5e1">' +
-              '<span>الإجمالي المطلوب</span><span style="color:var(--c-blue);white-space:nowrap">'+num(rm.total)+' '+esc(curLbl)+'</span>' +
+              '<span>الإجمالي المطلوب بعد الخصم</span><span style="color:var(--c-blue);white-space:nowrap">'+num(rm.total)+' '+esc(curLbl)+'</span>' +
             '</div>' +
           '</div>')) +
           (rm._docType === "wallet" ? (function(){
@@ -19881,4 +20134,4 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
 </body>
 </html>
 
-<!-- MAVRO-OTA-SIG:fgRnUgDZNGaNY-HzHBVyiyDTl6AGfs8EOlLZDVMzn6Z5VrroHBcBjxREx3f2B-5CXerR8W9whhWcwn2B5hjNBA -->
+<!-- MAVRO-OTA-SIG:yLdq3wOgpspgyoxbur15P_PA_i54mJgCMyJpN0G_MlcTlhrYfRba1BVcfwI9AK7Bos6G05mdtKqTTYfcKLswCw -->
