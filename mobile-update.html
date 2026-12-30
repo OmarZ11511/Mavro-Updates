@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.464';
+  var BUNDLED_VER = '48.8.468';
   if (window.__MAVRO_OTA_ACTIVE__) {
     try {
       var _maxTid = setTimeout(function(){}, 0);
@@ -1516,7 +1516,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.464";
+const MAVRO_APP_VERSION = "48.8.468";
 
 function isPharmacyMob() {
   return String(state.activity || (state.settings && state.settings.activity) || "").trim().toLowerCase() === "pharmacy";
@@ -3637,9 +3637,12 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     return Array.isArray(state.enabledModules) && state.enabledModules.indexOf("routes") !== -1;
   }
   function isSmartManagerActive(){
-    if (state.user && state.user.role === "developer") return true;
-    return Array.isArray(state.enabledModules) && state.enabledModules.indexOf("smart_manager") !== -1;
-  }
+  if (state.isDeveloper) return true;
+  var hc = (state.uiConfig && Array.isArray(state.uiConfig.hiddenCards)) ? state.uiConfig.hiddenCards : [];
+  if (hc.indexOf("sidebar.smart_manager") !== -1 || hc.indexOf("tab.smart_manager") !== -1) return false;
+  if (Array.isArray(state.enabledModules) && state.enabledModules.length > 0 && state.enabledModules.indexOf("smart_manager") === -1) return false;
+  return true;
+}
   function isProductionActive(){
     if (state.user && state.user.role === "developer") return true;
     var act = String((state.settings && state.settings.activity) || "");
@@ -9322,17 +9325,29 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
     },
     addDeliveryDriver: async function(){
       var inp = document.getElementById("newDrvMobInp");
+      var phInp = document.getElementById("newDrvPhoneMobInp");
+      var vhInp = document.getElementById("newDrvVehMobInp");
+      var ntInp = document.getElementById("newDrvNoteMobInp");
       var name = inp ? String(inp.value || "").trim() : "";
+      var phone = phInp ? String(phInp.value || "").trim() : "";
+      var vehicle = vhInp ? String(vhInp.value || "").trim() : "";
+      var notes = ntInp ? String(ntInp.value || "").trim() : "";
       if (!name) { toast("اكتب اسم المندوب أولاً"); return; }
       if ((state.deliveryDrivers || []).indexOf(name) === -1) {
         state.deliveryDrivers = (state.deliveryDrivers || []).concat([name]);
       }
+      state.deliveryDriverProfiles = state.deliveryDriverProfiles || {};
+      state.deliveryDriverProfiles[name] = { name: name, phone: phone, vehicle: vehicle, notes: notes };
       if (inp) inp.value = "";
+      if (phInp) phInp.value = "";
+      if (vhInp) vhInp.value = "";
+      if (ntInp) ntInp.value = "";
       render();
-      var r = await api("/api/delivery", { method: "POST", body: JSON.stringify({ action: "addDriver", name: name }) });
+      var r = await api("/api/delivery", { method: "POST", body: JSON.stringify({ action: "addDriver", name: name, phone: phone, vehicle: vehicle, notes: notes }) });
       if (r.ok && r.data && Array.isArray(r.data.drivers)) {
         state.deliveryDrivers = r.data.drivers;
-        toast("✅ تمت إضافة المندوب «" + name + "» بنجاح");
+        if (r.data.driverProfiles) state.deliveryDriverProfiles = r.data.driverProfiles;
+        toast("✅ تمت إضافة المندوب «" + name + "» ببياناته بنجاح");
       } else if (r.queued) {
         toast("✅ تمت إضافة المندوب «" + name + "» (سيتم التزامن تلقائياً)");
       }
@@ -13089,12 +13104,26 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
       }
       var sc = _mavro.parseScaleBarcode(clean);
       if (sc) {
-        var sp = (state.products || []).find(function(x){
+        var _isWeighedMob = function(x){
+          if (!x) return false;
+          if (x.isWeighted === true) return true;
+          var u = String(x.unit || "").trim().toLowerCase();
+          return /^(كجم|كيلو|كيلوجرام|جرام|جم|وزن|kg|g|gm|gram|kilo)$/.test(u);
+        };
+        var _matchScaleMob = function(x, exactOnly){
           var xb = String(x.barcode || "").trim().replace(/[٠-٩۰-۹]/g, function(d){ return arMap[d] || d; });
           if (!xb) return false;
+          if (xb === sc.plu) return true;
+          if (exactOnly) return false;
           var xTrim = xb.replace(/^0+/, "") || "0";
-          return xb === sc.plu || xTrim === sc.pluTrimmed;
-        });
+          return xTrim === sc.pluTrimmed;
+        };
+        var _prodsMob = state.products || [];
+        var sp =
+          _prodsMob.find(function(x){ return _isWeighedMob(x) && _matchScaleMob(x, true); }) ||
+          _prodsMob.find(function(x){ return _isWeighedMob(x) && _matchScaleMob(x, false); }) ||
+          _prodsMob.find(function(x){ return _matchScaleMob(x, true); }) ||
+          _prodsMob.find(function(x){ return _matchScaleMob(x, false); });
         if (sp) {
           var qtyToAdd = 1;
           var ovPrice = 0;
@@ -17598,9 +17627,9 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
             var isLastAdmin = isAdm && state.users.filter(function(x){ return x.role === "admin"; }).length <= 1;
             var _uWh = u.assignedWarehouseId || "";
             return '<div class="subcard"><div class="row"><div><strong>'+esc(u.fullName||u.username)+'</strong> <span class="badge '+(isAdm?'b-green':'b-amber')+'">'+(isAdm?'مالك / مدير':'كاشير')+'</span>'+(u._pendingSync?' <span class="badge b-amber">⏳ بانتظار المزامنة</span>':'')+'<div class="muted" dir="ltr" style="text-align:right">@'+esc(u.username)+'</div></div>' +
-              '<div class="row" style="gap:5px;flex-shrink:0">' +
-              '<button type="button" class="btn-sm btn-amber" onclick="_mavro.openResetPw(\''+escJs(u.id)+'\',\''+escJs(u.username)+'\',\''+escJs(u.fullName||u.username)+'\')">🔑 تغيير كلمة المرور</button>' +
-              (!isLastAdmin ? '<button type="button" class="btn-sm btn-rose" onclick="_mavro.deleteAccount(\''+escJs(u.id)+'\',\''+escJs(u.username)+'\')">🗑️</button>' : '<span class="badge b-green">🔒 رئيسي</span>') +
+              '<div style="display:grid;grid-template-columns:122px 58px;gap:5px;flex-shrink:0;align-items:center">' +
+              '<button type="button" class="btn-sm btn-amber" style="width:100%;height:28px;display:inline-flex;align-items:center;justify-content:center;padding:0 4px" onclick="_mavro.openResetPw(\''+escJs(u.id)+'\',\''+escJs(u.username)+'\',\''+escJs(u.fullName||u.username)+'\')">🔑 تغيير كلمة المرور</button>' +
+              (!isLastAdmin ? '<button type="button" class="btn-sm btn-rose" style="width:100%;height:28px;display:inline-flex;align-items:center;justify-content:center;padding:0" onclick="_mavro.deleteAccount(\''+escJs(u.id)+'\',\''+escJs(u.username)+'\')">🗑️</button>' : '<span class="badge b-green" style="width:100%;height:28px;display:inline-flex;align-items:center;justify-content:center;padding:0">🔒 رئيسي</span>') +
               '</div></div>' +
               ((state.warehouses || []).length ? ('<div style="margin-top:8px"><select class="inp" style="margin:0;padding:7px 9px;font-size:12px'+(_uWh?';border-color:#10b981;font-weight:900':'')+'" onchange="_mavro.setUserWarehouse(\''+escJs(u.id)+'\',this.value)"><option value="">🏭 مخزن الصرف: غير مقيد (تلقائي)</option>' +
                 (state.warehouses || []).map(function(w){ return '<option value="'+esc(w.id)+'"'+(String(_uWh)===String(w.id)?' selected':'')+'>🔒 يصرف من: '+esc(w.name)+'</option>'; }).join('') +
@@ -17635,15 +17664,25 @@ function escJs(s){ return esc(String(s==null?"":s).replace(/\\/g,"\\\\").replace
           '<div class="card">' +
             '<strong style="display:block;margin-bottom:6px;font-size:13.5px">🏍️ إدارة مناديب التوصيل (متزامنة مع شاشة الكاشير)</strong>' +
             '<div class="muted" style="font-size:12.5px;margin-bottom:10px">الأسماء المسجلة هنا تظهر فوراً في قائمة اختيار المندوب بشاشة الدليفري على الكمبيوتر</div>' +
-            '<div class="row" style="gap:8px">' +
-              '<input id="newDrvMobInp" placeholder="اكتب اسم المندوب الجديد..." style="margin:0;flex:1"/>' +
-              '<button type="button" class="btn-sm btn-blue" style="white-space:nowrap;padding:10px 14px" onclick="_mavro.addDeliveryDriver()">+ إضافة</button>' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">' +
+              '<input id="newDrvMobInp" placeholder="اسم المندوب الجديد..." style="margin:0"/>' +
+              '<input id="newDrvPhoneMobInp" placeholder="رقم الهاتف (010...)" dir="ltr" style="margin:0;text-align:right"/>' +
             '</div>' +
+            '<div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px">' +
+              '<input id="newDrvVehMobInp" placeholder="وسيلة التوصيل / اللوحة" style="margin:0"/>' +
+              '<input id="newDrvNoteMobInp" placeholder="ملاحظات / العنوان" style="margin:0"/>' +
+            '</div>' +
+            '<button type="button" class="btn btn-blue" style="width:100%;padding:10px" onclick="_mavro.addDeliveryDriver()">+ إضافة المندوب ببياناته</button>' +
           '</div>' +
           '<div class="card">' +
             '<strong style="display:block;margin-bottom:8px;font-size:13px">المناديب المسجلون (' + drvs.length + ')</strong>' +
             (drvs.length ? drvs.map(function(dName){
-              return '<div class="subcard row" style="margin-bottom:6px"><strong>🏍️ ' + esc(dName) + '</strong><button type="button" class="btn-sm btn-rose" onclick="_mavro.removeDeliveryDriver(\'' + escJs(dName).replace(/\x27/g, "") + '\')">✕ حذف</button></div>';
+              var _dp = (state.deliveryDriverProfiles && state.deliveryDriverProfiles[dName]) || {};
+              var _meta = [];
+              if (_dp.phone) _meta.push('<a href="tel:' + esc(_dp.phone) + '" style="color:#38bdf8;text-decoration:none;font-family:monospace">📞 ' + esc(_dp.phone) + '</a>');
+              if (_dp.vehicle) _meta.push('<span>🛵 ' + esc(_dp.vehicle) + '</span>');
+              if (_dp.notes) _meta.push('<span>📝 ' + esc(_dp.notes) + '</span>');
+              return '<div class="subcard row" style="margin-bottom:6px;align-items:center;gap:8px"><div style="flex:1;min-width:0"><strong>🏍️ ' + esc(dName) + '</strong>' + (_meta.length ? '<div class="muted" style="font-size:11.5px;margin-top:3px;display:flex;flex-wrap:wrap;gap:8px">' + _meta.join("") + '</div>' : '') + '</div><button type="button" class="btn-sm btn-rose" onclick="_mavro.removeDeliveryDriver(\'' + escJs(dName).replace(/\x27/g, "") + '\')">✕ حذف</button></div>';
             }).join("") : '<div class="muted" style="text-align:center;padding:14px">لا يوجد مناديب مضافون بعد — أضف أول مندوب من الأعلى</div>') +
           '</div>';
       } else if (state.manageSub === "categories"){
@@ -20359,4 +20398,4 @@ if(!window.__mavroNoWheelNumberGuard){window.__mavroNoWheelNumberGuard=true;docu
 </body>
 </html>
 
-<!-- MAVRO-OTA-SIG:6AjoLjT4VgGbiRN-k-R4qBj8uoIgrI7B2vOoENyl5l1B8CuCixfxQvVJtwvxwMednCCPBO8jxPJYSkBASaBLDg -->
+<!-- MAVRO-OTA-SIG:5o1VjNWoC7KrZMTO0hflKVR-eOGT6HelyWNTAiLi3Ii4g_dGOxVUD0Ad0RHhSlb3DMjGNtLr1FIp5_JDNJQSBw -->
