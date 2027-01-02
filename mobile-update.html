@@ -3,7 +3,7 @@
 <head>
 <script>
 (function(){
-  var BUNDLED_VER = '48.8.486';
+  var BUNDLED_VER = '48.8.487';
   if (window.__MAVRO_OTA_ACTIVE__) {
     try {
       var _maxTid = setTimeout(function(){}, 0);
@@ -1152,6 +1152,15 @@ body.light .modal.modal-receipt-white select option {
   color: #0f172a !important;
 }
 
+
+  /* MAVRO Atelier Signature Identity (v48.8.487) */
+  :root{--bg:#101216;--card:#171A20;--sub:#1D2129;--txt:#F3F4F6;--mut:#A1A8B5;--brd:rgba(255,255,255,0.09);--inp:#1C2028;--accent:#2DD4BF;--cyan:#2DD4BF}
+  body.light{--bg:#F5F6F8;--card:#FFFFFF;--sub:#F9FAFB;--txt:#111827;--mut:#4B5563;--brd:#E5E9F0;--inp:#FFFFFF;--accent:#0F766E;--cyan:#0D9488}
+  input,select,textarea{border:1px solid var(--brd) !important;border-radius:10px !important;transition:border-color .16s ease,box-shadow .18s ease !important}
+  body.light input,body.light select,body.light textarea{border-color:#D5DCE6 !important}
+  input:focus,select:focus,textarea:focus{outline:none !important;border-color:var(--accent) !important;box-shadow:0 0 0 3.5px rgba(20,184,166,0.18),0 3px 10px -2px rgba(13,148,136,0.20) !important}
+  .logo-box{background:linear-gradient(135deg,#0f766e,#14b8a6) !important;box-shadow:0 10px 25px rgba(15,118,110,.36) !important}
+  .brand span{color:#2DD4BF !important}
 </style>
 </head>
 <body class="light">
@@ -1516,7 +1525,7 @@ window.onerror = function(msg, src, line) {
 
 
   // MAVRO Manager v48.8.121 (Production Release — Encrypted Secure Vault: Android Hardware Keystore AES-256-GCM)
-const MAVRO_APP_VERSION = "48.8.486";
+const MAVRO_APP_VERSION = "48.8.487";
 
 function isPharmacyMob() {
   return String(state.activity || (state.settings && state.settings.activity) || "").trim().toLowerCase() === "pharmacy";
@@ -20751,4 +20760,4 @@ if(!window.__mavroNoWheelNumberGuard){window.__mavroNoWheelNumberGuard=true;docu
 </body>
 </html>
 
-<!-- MAVRO-OTA-SIG:VWWRXpwc4lrkGx60Ha6pWtKAYN4gXFUOSd-y9d37PZXtpVoXVSguRZX0FP2R1Z0qS-SlspkyKmTJiF9KteVlAw -->
+<!-- MAVRO-OTA-SIG:XiURPgQwl9ciI2oEGepdw6xX-VeySTcuR3wbfcrggsdYwW2Yp3bpT44So_9iINwE4G1g_-EtlUXh4gDGLXiODg -->
